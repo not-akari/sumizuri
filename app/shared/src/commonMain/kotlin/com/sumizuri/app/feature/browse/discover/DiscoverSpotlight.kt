@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import com.sumizuri.app.navigation.LocalTabShown
+import com.sumizuri.app.navigation.LocalTabsCovered
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_popular
 import com.sumizuri.app.source.model.SourceEntry
@@ -84,7 +86,9 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
     var touched by remember { mutableStateOf(false) }
     if (dragged) touched = true
     val fill = remember { Animatable(0f) }
-    val running = !LocalReduceMotion.current && !touched && !hovered && picks.size > 1
+    // It also rests while its tab is out of sight or a page covers it, so nobody pays for frames nobody sees.
+    val inSight = LocalTabShown.current && !LocalTabsCovered.current
+    val running = !LocalReduceMotion.current && !touched && !hovered && inSight && picks.size > 1
     AutoTurn(pager, fill, running)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BoxWithConstraints(Modifier.bleed(PageGutter).fillMaxWidth().hoverable(hover)) {
@@ -108,7 +112,7 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
             }
         }
         val scope = rememberCoroutineScope()
-        TurnBars(picks.size, pager.currentPage, if (running) fill.value else 1f) { page ->
+        TurnBars(picks.size, pager.currentPage, { if (running) fill.value else 1f }) { page ->
             touched = true
             scope.launch { pager.animateScrollToPage(page) }
         }
@@ -137,17 +141,12 @@ private fun AutoTurn(pager: PagerState, fill: Animatable<Float, *>, running: Boo
 
 // One thin bar for each card: the ones before the card on show are full, its own fills with time, and a tap goes to that card.
 @Composable
-private fun TurnBars(count: Int, current: Int, fill: Float, onPick: (Int) -> Unit) {
+private fun TurnBars(count: Int, current: Int, fill: () -> Float, onPick: (Int) -> Unit) {
     val ink = MaterialTheme.colorScheme.primary
     val rest = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Row(Modifier.widthIn(max = 260.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(count) { index ->
-                val amount = when {
-                    index < current -> 1f
-                    index == current -> fill
-                    else -> 0f
-                }
                 Box(
                     Modifier
                         .weight(1f)
@@ -156,7 +155,15 @@ private fun TurnBars(count: Int, current: Int, fill: Float, onPick: (Int) -> Uni
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(rest)
-                        .drawBehind { drawRect(ink, size = size.copy(width = size.width * amount)) },
+                        .drawBehind {
+                            // The fill is read while drawing, so the card on show is not built again on every frame.
+                            val amount = when {
+                                index < current -> 1f
+                                index == current -> fill()
+                                else -> 0f
+                            }
+                            drawRect(ink, size = size.copy(width = size.width * amount))
+                        },
                 )
             }
         }

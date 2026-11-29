@@ -48,7 +48,7 @@ fun TitleScreen(state: TitleState, asked: TitleCallbacks) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val title = state.title
             if (title == null) {
-                TitleBar("", 1f, calls.onBack)
+                TitleBar("", { 1f }, calls.onBack)
             } else {
                 val wide = maxWidth >= WideWidth
                 val height = maxHeight

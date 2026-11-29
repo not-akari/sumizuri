@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.first
 // Whether the tab this is in is the one showing, so a kept tab that is out of sight leaves the search shortcut, the bottom bar and Back to the one in sight.
 val LocalTabShown = compositionLocalOf { true }
 
+// Whether a page lies over the tabs, so motion in a tab can rest while nobody sees it.
+val LocalTabsCovered = compositionLocalOf { false }
+
 // How long after the first screen has drawn the tabs not opened yet are made, once the opening is over, and how long the app must be left alone before each one, so making them never gets in the way. Each new tab is also laid out and drawn out of sight for a moment, so its first visit runs code that is already warm.
 private const val PrepareAfterMs = 1_200L
 private const val QuietMs = 800L
