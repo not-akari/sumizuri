@@ -170,7 +170,7 @@ internal fun PhoneTitle(
         } else {
             TitleBar(
                 title.displayName(),
-                (scroll / barAt).coerceIn(0f, 1f),
+                { (scroll / barAt).coerceIn(0f, 1f) },
                 calls.onBack,
                 Modifier.align(Alignment.TopCenter),
             ) { shade -> TitleBarActions(state, title, calls, onBackground, shade) }

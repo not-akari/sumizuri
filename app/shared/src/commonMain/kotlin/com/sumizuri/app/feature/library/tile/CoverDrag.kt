@@ -53,13 +53,14 @@ class CoverDrag {
 // Lets a cover be picked up with a long press and moved onto a shelf without lifting the finger or the button. It carries the titles that are picked when there are any, and itself otherwise.
 @Composable
 internal fun Modifier.coverDrag(drag: CoverDrag, title: Title, carried: () -> List<Title>, onDrop: (Set<Long>, Long) -> Unit): Modifier {
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    return onGloballyPositioned { origin = it.positionInRoot() }.pointerInput(title.id) {
+    // Kept outside the state of the page, since it changes on every frame of a scroll and only the drag reads it.
+    val origin = remember { arrayOf(Offset.Zero) }
+    return onGloballyPositioned { origin[0] = it.positionInRoot() }.pointerInput(title.id) {
         detectDragGesturesAfterLongPress(
             onDragStart = { offset ->
                 drag.shelves.clear()
                 drag.titles = carried().ifEmpty { listOf(title) }
-                drag.at = origin + offset
+                drag.at = origin[0] + offset
             },
             onDrag = { change, amount ->
                 change.consume()

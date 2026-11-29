@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -22,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -152,13 +152,12 @@ internal fun WideTitle(
                     chaptersWait()
                 }
             }
-            val panelTopDp = with(density) { panelTop.toDp() }
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
                     .offset { IntOffset(0, panelTop) }
                     .width(PanelWidth + PageGutter)
-                    .heightIn(max = (maxHeight - panelTopDp - 24.dp).coerceAtLeast(120.dp))
+                    .roomUnder { panelTop }
                     .verticalScroll(rememberScrollState())
                     .padding(end = PageGutter),
             ) {
@@ -175,13 +174,24 @@ internal fun WideTitle(
             )
         } else {
             // The name of the title takes the place of the banner in the bar once the banner has scrolled out of sight.
-            val named = scrolled > bannerPx - with(density) { 40.dp.roundToPx() }
+            val after = with(density) { 40.dp.roundToPx() }
+            val named by remember(after) { derivedStateOf { scrolled > bannerPx - after } }
             TitleBar(
                 if (named) title.displayName() else "",
-                (scrolled / BarFade).coerceIn(0f, 1f),
+                { (scrolled / BarFade).coerceIn(0f, 1f) },
                 calls.onBack,
                 Modifier.align(Alignment.TopCenter),
             ) { shade -> TitleBarActions(state, title, calls, onBackground, shade) }
         }
     }
+}
+
+// Keeps the side panel above the bottom of the window from where it starts, read while laying out, so scrolling does not build the page again.
+private fun Modifier.roomUnder(top: () -> Int): Modifier = layout { measurable, constraints ->
+    val most = (constraints.maxHeight - top() - 24.dp.roundToPx()).coerceAtLeast(120.dp.roundToPx())
+    val tall = most.coerceAtMost(constraints.maxHeight)
+    val placeable = measurable.measure(
+        constraints.copy(minHeight = constraints.minHeight.coerceAtMost(tall), maxHeight = tall),
+    )
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }

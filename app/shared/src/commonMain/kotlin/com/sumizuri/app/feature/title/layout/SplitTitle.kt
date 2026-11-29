@@ -151,10 +151,11 @@ internal fun SplitTitle(
             if (state.selecting) {
                 SelectionBar(state.selected.size, model.shown.size, calls.selection, Modifier, calls.downloads)
             } else {
-                val named = scrolled > with(density) { NamedAfter.roundToPx() }
+                val after = with(density) { NamedAfter.roundToPx() }
+                val named by remember(after) { derivedStateOf { scrolled > after } }
                 TitleBar(
                     if (named) title.displayName() else "",
-                    (scrolled / BarFade).coerceIn(0f, 1f),
+                    { (scrolled / BarFade).coerceIn(0f, 1f) },
                     calls.onBack,
                     soft = true,
                 ) { shade -> TitleBarActions(state, title, calls, onBackground, shade) }

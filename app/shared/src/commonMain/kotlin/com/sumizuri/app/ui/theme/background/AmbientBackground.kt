@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.Lifecycle
@@ -93,11 +94,14 @@ fun Modifier.ambientBackground(slot: BackdropSlot? = null, onPage: Boolean = fal
     // The covers of the library need their pictures loaded, so they are drawn by a layer of their own.
     if (look.style == BackgroundStyle.Covers) {
         val covers = rememberBackdropCovers(look.count.coerceIn(6, 30))
-        return background(page).drawBehind { drawCovers(clock.value, look, covers, strength) }
+        return background(page).drawBehind { drawCovers(clock.value, look, covers, strength) }.graphicsLayer()
     }
     // The painter keeps what it made between frames, so it lives as long as the page.
     val painter = remember { BackdropPainter() }
-    return background(page).drawBehind { with(painter) { draw(clock.value, look, colors, strength, dark) } }
+    // What lies on the background is a layer of its own, so a step of the background draws only itself and not the page over it.
+    return background(
+        page,
+    ).drawBehind { with(painter) { draw(clock.value, look, colors, strength, dark) } }.graphicsLayer()
 }
 
 // The colors a background is drawn in, from the theme or its own.

@@ -14,6 +14,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -88,9 +90,11 @@ fun PullRefresh(
     val reach = with(LocalDensity.current) { PullToReach.dp.toPx() }
     val latestAsk = rememberUpdatedState(refresh)
     val listener = remember(reach) { MousePull(reach, pull, pulled) { latestAsk.value() } }
+    // Only whether the spinner shows is read here, so a pull moves it at draw time without building the page again.
+    val showing by remember { derivedStateOf { pulled.value || pull.value > 0f } }
     Box(modifier) {
         CompositionLocalProvider(LocalDragPull provides listener) { content() }
-        if (pulled.value || pull.value > 0f) {
+        if (showing) {
             Surface(
                 Modifier.align(Alignment.TopCenter).graphicsLayer {
                     translationY =

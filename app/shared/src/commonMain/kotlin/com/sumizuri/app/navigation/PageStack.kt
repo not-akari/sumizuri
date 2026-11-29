@@ -116,7 +116,7 @@ internal fun PageStack(
             .underPages(style, seekable, shift)
             .focusProperties { onEnter = { if (covered) cancelFocusChange() } }
             .focusGroup(),
-    ) { tabs() }
+    ) { CompositionLocalProvider(LocalTabsCovered provides covered) { tabs() } }
     transition.AnimatedContent(
         // Always the whole window, so a page never grows out of a corner when there was no page before it.
         modifier = Modifier.fillMaxSize(),

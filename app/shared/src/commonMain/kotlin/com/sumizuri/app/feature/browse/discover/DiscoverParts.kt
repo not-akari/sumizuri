@@ -44,7 +44,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -250,22 +252,22 @@ internal fun CoverPlace(
     modifier: Modifier = Modifier,
     aspect: Float? = LocalThemeSpec.current.options.covers.aspect.ratio,
 ) {
-    val glow = if (LocalReduceMotion.current) {
-        0.6f
+    // The glow is read while drawing, so the breathing never builds the place again.
+    val glow: State<Float> = if (LocalReduceMotion.current) {
+        remember { mutableFloatStateOf(0.6f) }
     } else {
-        val pulse by rememberInfiniteTransition(label = "waiting").animateFloat(
+        rememberInfiniteTransition(label = "waiting").animateFloat(
             0.35f,
             0.75f,
             infiniteRepeatable(tween(900), RepeatMode.Reverse),
             label = "waiting glow",
         )
-        pulse
     }
     Box(
         modifier
             .then(if (aspect != null) Modifier.aspectRatio(aspect) else Modifier)
             .clip(MaterialTheme.shapes.medium)
-            .alpha(glow)
+            .graphicsLayer { alpha = glow.value }
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     )
 }
