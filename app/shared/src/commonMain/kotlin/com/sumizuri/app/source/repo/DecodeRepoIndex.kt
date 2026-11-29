@@ -5,6 +5,7 @@ import com.sumizuri.app.source.host.string
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -28,8 +29,8 @@ fun decodeRepoIndex(text: String, indexUrl: String = ""): RepoIndex {
         )
     }
     val base = indexUrl.substringBeforeLast('/', "")
-    val sources = list.map { element ->
-        decodeSource(
+    val sources = list.flatMap { element ->
+        decodeSources(
             element as? JsonObject ?: throw RepoFormatException("Not a valid repo index, a source is not an object"),
             base,
         )
@@ -37,7 +38,31 @@ fun decodeRepoIndex(text: String, indexUrl: String = ""): RepoIndex {
     return RepoIndex(name = json.string("name") ?: json.string("repositoryName") ?: "Repo", sources = sources)
 }
 
-// One source of the index. Comics and the sources that serve both are listed as manga, and anime is an addition of Sumizuri for sources with videos.
+// The end of the id of the novel half of a source that serves both comics and novels.
+const val NovelHalf = ".novel"
+
+// One source of the index. A source that serves both comics and novels becomes two, one for each, which run the same file and each ask the source for its own catalog. The comics half keeps the id, so what was saved from it stays.
+private fun decodeSources(json: JsonObject, base: String): List<RepoSource> {
+    val source = decodeSource(json, base)
+    if (json.string("medium")?.trim()?.lowercase() != "both") return listOf(source)
+    return listOf(
+        source.copy(name = source.name + " (Manga)", extra = withMedium(source.extra, "comics")),
+        source.copy(
+            id = source.id + NovelHalf,
+            name = source.name + " (Novels)",
+            kind = Kind.Novel,
+            extra = withMedium(source.extra, "novel"),
+        ),
+    )
+}
+
+// The extra of a source with the catalog it asks for in every search.
+private fun withMedium(extra: String, medium: String): String {
+    val json = runCatching { Json.parseToJsonElement(extra).jsonObject }.getOrNull() ?: JsonObject(emptyMap())
+    return JsonObject(json + ("medium" to JsonPrimitive(medium))).toString()
+}
+
+// One source of the index. Comics are listed as manga, and anime is an addition of Sumizuri for sources with videos.
 private fun decodeSource(json: JsonObject, base: String): RepoSource {
     val id = json.string("id") ?: throw RepoFormatException("Not a valid repo index, a source has no \"id\"")
     val rating = json.string("contentRating")

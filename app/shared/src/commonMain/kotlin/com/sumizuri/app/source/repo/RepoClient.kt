@@ -60,15 +60,17 @@ class RepoClient(private val http: HttpHost) {
     private suspend fun fetchFile(source: RepoSource): HttpHost.Page {
         val first = http.get(source.fileUrl)
         if (first.statusCode in 200..299) return first
-        val root = source.fileUrl.removeSuffix("/${source.id}/index.js")
+        // The folder is named for the file, which the two halves of a source that serves both share.
+        val folder = source.fileUrl.removeSuffix("/index.js").substringAfterLast('/')
+        val root = source.fileUrl.removeSuffix("/$folder/index.js")
         val folders = when (source.kind) {
             Kind.Anime -> listOf("anime", "donghua", "drama", "western")
             Kind.Novel -> listOf("novels", "mixed")
             else -> listOf("comics", "mixed")
         } + RepoFolders
-        for (folder in folders.distinct()) {
+        for (kindFolder in folders.distinct()) {
             val page = try {
-                http.get("$root/$folder/${source.id}/index.js")
+                http.get("$root/$kindFolder/$folder/index.js")
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
