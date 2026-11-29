@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -30,19 +31,24 @@ fun PageGrid(
     content: LazyGridScope.() -> Unit,
 ) {
     RegisterScrollTarget(state)
-    LazyVerticalGrid(
-        columns = columns,
-        modifier = modifier.mouseDragScroll(state),
-        state = state,
-        contentPadding = PaddingValues(
-            start = PageGutter,
-            end = PageGutter,
-            top = 8.dp,
-            bottom =
-            8.dp + LocalBottomClearance.current,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(gap),
-        verticalArrangement = Arrangement.spacedBy(rowGap),
-        content = content,
-    )
+    FollowHidingBar(state)
+    val room = hidingBarRoom()
+    // The cells are not the list of the page, so a list in them keeps no room for the bar.
+    CompositionLocalProvider(LocalHidingBar provides null) {
+        LazyVerticalGrid(
+            columns = columns,
+            modifier = modifier.mouseDragScroll(state),
+            state = state,
+            contentPadding = PaddingValues(
+                start = PageGutter,
+                end = PageGutter,
+                top = 8.dp + room,
+                bottom =
+                8.dp + LocalBottomClearance.current,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(rowGap),
+            content = content,
+        )
+    }
 }

@@ -50,6 +50,8 @@ internal object PlaceJson {
 
                                 Page.Lists -> put("type", "lists")
 
+                                Page.ManageSources -> put("type", "manage_sources")
+
                                 is Page.ReadingList -> {
                                     put("type", "list")
                                     put("id", page.listId)
@@ -174,6 +176,8 @@ internal object PlaceJson {
                 "shelves" -> Page.Shelves
 
                 "lists" -> Page.Lists
+
+                "manage_sources" -> Page.ManageSources
 
                 "list" -> number("id")?.let { Page.ReadingList(it) }
 

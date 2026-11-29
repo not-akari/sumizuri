@@ -87,6 +87,9 @@ sealed interface Page {
     data object Lists : Page
     data class ReadingList(val listId: Long) : Page
 
+    // The sources and repos of Browse, where they are installed, updated, turned off and removed.
+    data object ManageSources : Page
+
     // The editor of the script of one block of the profile.
     data class BlockScript(val blockId: String) : Page
 }

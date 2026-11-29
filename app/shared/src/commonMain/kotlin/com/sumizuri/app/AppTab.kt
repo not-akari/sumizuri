@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.sumizuri.app.data.model.library.LibrarySection
+import com.sumizuri.app.feature.browse.discover.DiscoverRoute
 import com.sumizuri.app.feature.browse.hub.BrowseHubRoute
 import com.sumizuri.app.feature.history.HistoryRoute
 import com.sumizuri.app.feature.library.LibraryRoute
@@ -85,12 +86,17 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                 navigation.push(Page.Source(it))
             }, onOpenRepo = { navigation.push(Page.RepoSources(it)) })
         } else {
-            BrowseHubRoute(
+            DiscoverRoute(
                 onOpenSource = { navigation.push(Page.Source(it)) },
-                onOpenRepo = { navigation.push(Page.RepoSources(it)) },
-                onOpenSearch = { navigation.push(Page.GlobalSearch(it)) },
-                onNewExtension = { navigation.push(Page.ExtensionEditor(null)) },
-                onEditSource = { navigation.push(Page.ExtensionEditor(it.id)) },
+                onOpenEntry = { source, entry -> navigation.push(Page.Preview(source, entry)) },
+                onSearch = { kind -> navigation.push(Page.GlobalSearch("", kind?.code)) },
+                onManage = {
+                    if (navigation.state.value.top !=
+                        Page.ManageSources
+                    ) {
+                        navigation.push(Page.ManageSources)
+                    }
+                },
             )
         }
 

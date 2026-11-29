@@ -22,6 +22,8 @@ fun BrowseHubRoute(
     onOpenSearch: (String) -> Unit,
     onNewExtension: () -> Unit,
     onEditSource: (InstalledSource) -> Unit,
+    // The way back, now that the page opens from Browse.
+    onBack: (() -> Unit)? = null,
 ) {
     val container = LocalAppContainer.current
     val viewModel =
@@ -93,5 +95,5 @@ fun BrowseHubRoute(
                 onNewSource = onNewExtension,
             )
         }
-    BrowseHubScreen(state, actions)
+    BrowseHubScreen(state, actions, onBack)
 }

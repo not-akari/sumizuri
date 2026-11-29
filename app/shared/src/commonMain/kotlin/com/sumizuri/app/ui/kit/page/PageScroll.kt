@@ -20,5 +20,8 @@ fun Modifier.pageScroll(keep: String? = null, given: ScrollState? = null): Modif
     val state = given ?: rememberScrollState(keep?.let { keptScroll[it] } ?: 0)
     if (keep != null) DisposableEffect(state) { onDispose { keptScroll[keep] = state.value } }
     RegisterScrollTarget(state)
-    return mouseDragScroll(state).verticalScroll(state).padding(bottom = LocalBottomClearance.current)
+    FollowHidingBar(state)
+    return mouseDragScroll(
+        state,
+    ).verticalScroll(state).padding(top = hidingBarRoom(), bottom = LocalBottomClearance.current)
 }
