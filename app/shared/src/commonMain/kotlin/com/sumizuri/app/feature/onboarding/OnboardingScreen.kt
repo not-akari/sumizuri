@@ -1,6 +1,8 @@
 package com.sumizuri.app.feature.onboarding
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -28,6 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +64,7 @@ import com.sumizuri.app.ui.kit.art.MainButton
 import com.sumizuri.app.ui.kit.art.QuietButton
 import com.sumizuri.app.ui.kit.art.StretchDot
 import com.sumizuri.app.ui.kit.art.rise
+import com.sumizuri.app.ui.theme.background.HideBackdropBehind
 import com.sumizuri.app.ui.theme.background.ambientBackground
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -104,10 +110,12 @@ internal fun OnboardingScreen(
     }
     // Stands in the way of every touch, so nothing reaches the app under it while it shows. It only listens and takes none of them, since taking them would also cancel a press on a button of its own whenever the pointer or the page moved during it.
     Box(
-        modifier.fillMaxSize().ambientBackground().pointerInput(Unit) {
+        modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) awaitPointerEvent() }
         },
     ) {
+        // The moving background has a layer of its own, so each step of it redraws only itself and not the steps over it.
+        Box(Modifier.matchParentSize().graphicsLayer().ambientBackground())
         Column(
             Modifier
                 .fillMaxSize()
@@ -178,6 +186,17 @@ internal fun OnboardingScreen(
                 }
             }
         }
+    }
+}
+
+// Once the first steps have faded in over the whole window, the app and the background under them are not drawn, so a phone does not paint what nobody sees on every frame of their motion.
+@Composable
+internal fun AnimatedVisibilityScope.CoverWhileShown(covers: MutableState<Boolean>) {
+    val shown = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
+    HideBackdropBehind(shown)
+    DisposableEffect(shown) {
+        covers.value = shown
+        onDispose { covers.value = false }
     }
 }
 
