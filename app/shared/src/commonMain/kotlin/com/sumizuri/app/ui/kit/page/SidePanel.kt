@@ -7,11 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -28,7 +26,7 @@ private val SideMax = 420.dp
 // Whether a window this wide has room for a panel beside a readable list.
 fun sideFits(width: Dp): Boolean = width >= ReadableWidth + SideMin + PageGutter
 
-// A page with its bar on top and a list under it, with a panel on the right of the list that slides in when it is wanted and the window has room for it. A list keeps a readable width and sits in the middle with its bar and its panel, and a grid takes all the room the panel leaves.
+// A page with its bar on top and a list under it, the bar sliding away as the list scrolls, with a panel on the right of the list that slides in when it is wanted and the window has room for it. A list keeps a readable width and sits in the middle with its bar and its panel, and a grid takes all the room the panel leaves.
 @Composable
 fun ListWithSide(
     readable: Boolean,
@@ -44,9 +42,8 @@ fun ListWithSide(
     val ms = motionMs(AppMotion.Page)
     val room = (width - ReadableWidth - PageGutter).coerceIn(SideMin, SideMax)
     val frame: @Composable () -> Unit = {
-        Column(Modifier.fillMaxSize()) {
-            top()
-            Row(Modifier.weight(1f).fillMaxWidth()) {
+        HidingBarFrame(top = top) {
+            Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { content() }
                 AnimatedVisibility(
                     side,

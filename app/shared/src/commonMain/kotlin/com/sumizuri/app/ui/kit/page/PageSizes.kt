@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,4 +60,13 @@ fun LazyGridScope.readableLine(key: Any, content: @Composable () -> Unit) = full
     ) {
         content()
     }
+}
+
+// Lets a part reach past the side room of what holds it by the given amount on each side, such as a row that scrolls to the edges of the page.
+fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
+    val extra = by.roundToPx() * 2
+    val placeable = measurable.measure(
+        constraints.copy(maxWidth = constraints.maxWidth + extra, minWidth = constraints.minWidth + extra),
+    )
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }

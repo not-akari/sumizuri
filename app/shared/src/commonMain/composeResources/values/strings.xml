@@ -3397,4 +3397,23 @@
     <string name="sync_fig_sent">Sent</string>
     <string name="sync_run_when">%1$s, took %2$s</string>
     <string name="sync_run_inout">%1$d came in, %2$d went out</string>
+    <string name="browse_popular">Popular</string>
+    <string name="browse_latest">Latest</string>
+    <string name="browse_for_you">For you</string>
+    <string name="browse_for_you_hint">Matches %1$s from your library</string>
+    <string name="browse_from">From %1$s</string>
+    <string name="browse_manage">Manage sources</string>
+    <string name="browse_manage_title">Sources</string>
+    <string name="browse_refresh">Refresh</string>
+    <string name="browse_none_title">No sources yet</string>
+    <string name="browse_none_hint">Add a repo to get sources for manga, novels or video. Browse then shows what is popular and new on them.</string>
+    <string name="browse_add_sources">Add sources</string>
+    <string name="browse_retry">Try again</string>
+    <string name="browse_row_empty">Nothing came back from these sources.</string>
+    <string name="browse_all">All sources</string>
+    <string name="browse_feed_end">That is all for now.</string>
+    <string name="browse_top">Top 20</string>
+    <string name="browse_more">More to explore</string>
+    <string name="browse_popular_on">Popular on %1$s</string>
+    <string name="browse_see_all">See all</string>
 </resources>

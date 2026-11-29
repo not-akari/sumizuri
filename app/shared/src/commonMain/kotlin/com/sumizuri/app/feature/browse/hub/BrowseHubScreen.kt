@@ -41,6 +41,7 @@ import com.sumizuri.app.feature.browse.repo.RemoveSourceDialog
 import com.sumizuri.app.feature.share.ShareDialog
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_add
+import com.sumizuri.app.shared.resources.browse_manage_title
 import com.sumizuri.app.shared.resources.browse_share_repos
 import com.sumizuri.app.shared.resources.browse_title
 import com.sumizuri.app.shared.resources.ext_edit_new_row
@@ -66,7 +67,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // Browse: the installed sources on one page and the repos they come from on the other, under the bar the other main pages have, with a button that adds a repo, a file or a source of the person's own from either page. A swipe or a tap on a tab slides from one page to the other, and a wide window shows both side by side.
 @Composable
-fun BrowseHubScreen(state: BrowseHubState, actions: BrowseHubActions) {
+fun BrowseHubScreen(state: BrowseHubState, actions: BrowseHubActions, onBack: (() -> Unit)? = null) {
     val tabs = BrowseTab.entries
     val pager = rememberPagerState(initialPage = state.tab.ordinal) { tabs.size }
     // A tab picked from outside the pager, such as by the notice of updates, slides the pager there, and a page the pager settles on is the tab.
@@ -86,26 +87,38 @@ fun BrowseHubScreen(state: BrowseHubState, actions: BrowseHubActions) {
         // A wide window shows the repos beside the sources, so there are no tabs and no empty side.
         val room = maxWidth
         val both = sideFits(room)
-        Column(Modifier.fillMaxSize()) {
-            PageTopBar(
-                stringResource(Res.string.browse_title),
-                subtitle = if (state.loaded) subtitle(state) else null,
-            ) {
-                if (state.sourceCount > 0) {
-                    IconButton(
-                        { actions.onOpenSearch("") },
-                    ) { Icon(Icons.Outlined.Search, stringResource(Res.string.global_search_title)) }
+        val top: @Composable () -> Unit = {
+            Column {
+                PageTopBar(
+                    stringResource(Res.string.browse_manage_title),
+                    subtitle = if (state.loaded) subtitle(state) else null,
+                    onBack = onBack,
+                ) {
+                    if (state.sourceCount > 0) {
+                        IconButton(
+                            { actions.onOpenSearch("") },
+                        ) { Icon(Icons.Outlined.Search, stringResource(Res.string.global_search_title)) }
+                    }
+                    AddMenu(actions)
                 }
-                AddMenu(actions)
+                // With no room for both, the plain tabs under the bar pick the sources or the repos.
+                if (!both) {
+                    FilterTabs(
+                        BrowseTab.entries.map { it to stringResource(it.label) },
+                        state.tab,
+                        actions.onTab,
+                        Modifier.padding(horizontal = PageGutter),
+                    )
+                }
             }
-            ListWithSide(false, both, room, Modifier.weight(1f), panelGutter = 0.dp, panel = { place ->
-                Box(place) { ExtensionsRoute(actions.onOpenRepo, actions.onNewSource) }
-            }) {
-                if (both) {
-                    SourcesTab(state, actions)
-                } else {
-                    Tabbed(state, actions, pager)
-                }
+        }
+        ListWithSide(false, both, room, Modifier.fillMaxSize(), panelGutter = 0.dp, top = top, panel = { place ->
+            Box(place) { ExtensionsRoute(actions.onOpenRepo, actions.onNewSource) }
+        }) {
+            if (both) {
+                SourcesTab(state, actions)
+            } else {
+                Tabbed(state, actions, pager)
             }
         }
     }
@@ -116,25 +129,17 @@ fun BrowseHubScreen(state: BrowseHubState, actions: BrowseHubActions) {
 @Composable
 private fun Tabbed(state: BrowseHubState, actions: BrowseHubActions, pager: PagerState) {
     val tabs = BrowseTab.entries
-    Column(Modifier.fillMaxSize()) {
-        FilterTabs(
-            tabs.map { it to stringResource(it.label) },
-            state.tab,
-            actions.onTab,
-            Modifier.padding(horizontal = PageGutter),
-        )
-        HorizontalPager(
-            pager,
-            Modifier.weight(1f).fillMaxWidth(),
-            key = { tabs[it] },
-            verticalAlignment = Alignment.Top,
-        ) { page ->
-            when (tabs[page]) {
-                // The tiles of the sources fill the width, and the repos are a list that keeps a readable one.
-                BrowseTab.Sources -> SourcesTab(state, actions)
+    HorizontalPager(
+        pager,
+        Modifier.fillMaxSize(),
+        key = { tabs[it] },
+        verticalAlignment = Alignment.Top,
+    ) { page ->
+        when (tabs[page]) {
+            // The tiles of the sources fill the width, and the repos are a list that keeps a readable one.
+            BrowseTab.Sources -> SourcesTab(state, actions)
 
-                BrowseTab.Extensions -> ReadableColumn { ExtensionsRoute(actions.onOpenRepo, actions.onNewSource) }
-            }
+            BrowseTab.Extensions -> ReadableColumn { ExtensionsRoute(actions.onOpenRepo, actions.onNewSource) }
         }
     }
 }

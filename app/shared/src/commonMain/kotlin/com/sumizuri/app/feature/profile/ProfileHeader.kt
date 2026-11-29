@@ -56,6 +56,7 @@ import com.sumizuri.app.ui.kit.cover.SoftCover
 import com.sumizuri.app.ui.kit.cover.focus.focusAlignment
 import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
 import com.sumizuri.app.ui.kit.page.PageGutter
+import com.sumizuri.app.ui.kit.page.bleed
 import com.sumizuri.app.ui.kit.text.Figure
 import com.sumizuri.app.ui.text.compactCount
 import org.jetbrains.compose.resources.stringResource
@@ -217,19 +218,6 @@ private fun Modifier.meltIntoPage(): Modifier =
             blendMode = BlendMode.DstIn,
         )
     }
-
-// Lets a part reach past the side room of what holds it by the given amount on each side.
-private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
-    val extra = by.roundToPx() * 2
-    val placeable = measurable.measure(
-        constraints.copy(
-            maxWidth = constraints.maxWidth + extra,
-            minWidth =
-            constraints.minWidth + extra,
-        ),
-    )
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
-}
 
 // Draws a part higher by the given room and gives back that room below it, so it reaches over what is above.
 private fun Modifier.offsetUp(by: Dp): Modifier = layout { measurable, constraints ->

@@ -7,6 +7,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.page.LocalHidingBar
 import kotlinx.coroutines.delay
 
 // How long a pull waits for the work it asked for to start before it gives up, for work that has nothing to do.
@@ -60,8 +63,24 @@ fun PullRefresh(
         started.value = latestRunning.value
         latestRefresh.value()
     }
+    // Under a bar that lies over the page, the spinner comes out from under the bar.
+    val bar = LocalHidingBar.current
     if (pullsToRefresh) {
-        PullToRefreshBox(isRefreshing = pulled.value, onRefresh = refresh, modifier = modifier, content = content)
+        val box = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = pulled.value,
+            onRefresh = refresh,
+            modifier = modifier,
+            state = box,
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    box,
+                    pulled.value,
+                    Modifier.align(Alignment.TopCenter).graphicsLayer { translationY = bar?.shown ?: 0f },
+                )
+            },
+            content = content,
+        )
         return
     }
     // The wheel cannot let go of a pull, so on a desktop only a drag of the mouse pulls.
@@ -75,7 +94,7 @@ fun PullRefresh(
             Surface(
                 Modifier.align(Alignment.TopCenter).graphicsLayer {
                     translationY =
-                        (if (pulled.value) reach else pull.value) * 0.5f
+                        (bar?.shown ?: 0f) + (if (pulled.value) reach else pull.value) * 0.5f
                 },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
