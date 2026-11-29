@@ -61,6 +61,7 @@ import com.sumizuri.app.shared.resources.titles_count
 import com.sumizuri.app.shared.resources.trackers_hint
 import com.sumizuri.app.shared.resources.trackers_title
 import com.sumizuri.app.ui.kit.card.PageTile
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.pageScroll
@@ -99,17 +100,18 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
             ) { Icon(Icons.Outlined.Settings, stringResource(Res.string.nav_settings)) }
         }
     }
-    // With the banner on, the bar sits on its top and scrolls with it. Without it, the bar stays over the content.
+    // With the banner on, the bar sits on its top and scrolls with it. Without it, the bar lies over the content and slides away as it scrolls.
     val barOnBanner = banner && active != null
-    Column(Modifier.fillMaxSize()) {
+    HidingBarFrame(top = {
         if (!barOnBanner) {
             // Centered with the content on a wide window.
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = ContentWidth).fillMaxWidth()) { bar() }
             }
         }
+    }) {
         if (active != null) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= WideBreakpoint
                 Column(Modifier.fillMaxSize().pageScroll(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(

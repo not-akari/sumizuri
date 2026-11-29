@@ -44,6 +44,7 @@ import com.sumizuri.app.ui.kit.card.CardButton
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.SoftChip
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.PageGutter
@@ -61,7 +62,7 @@ private val ListWidth = 320.dp
 @Composable
 internal fun LayoutsScreen(state: LayoutsState, onUse: (ProfilePreset) -> Unit, onBack: () -> Unit) {
     var chosen by rememberSaveable { mutableStateOf(ProfilePreset.Overview) }
-    Column(Modifier.fillMaxSize()) {
+    HidingBarFrame(top = {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.widthIn(max = PageWidth).fillMaxWidth()) {
                 PageTopBar(stringResource(Res.string.blocks_layouts), onBack = onBack) {
@@ -72,7 +73,8 @@ internal fun LayoutsScreen(state: LayoutsState, onUse: (ProfilePreset) -> Unit, 
                 }
             }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    }) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val wide = maxWidth >= 860.dp
             val room = Modifier.widthIn(max = PageWidth).fillMaxWidth().padding(horizontal = PageGutter)
             val bottom = 24.dp + LocalBottomClearance.current

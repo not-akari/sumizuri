@@ -43,6 +43,7 @@ import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.page.AppSheet
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
+import com.sumizuri.app.ui.kit.page.hidingBarRoom
 import com.sumizuri.app.ui.kit.setting.PartTabs
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
@@ -70,7 +71,7 @@ internal fun UpcomingPanel(
     Column(
         modifier
             .verticalScroll(rememberScrollState())
-            .padding(top = 8.dp, bottom = 8.dp + LocalBottomClearance.current),
+            .padding(top = 8.dp + hidingBarRoom(), bottom = 8.dp + LocalBottomClearance.current),
     ) {
         // The card starts level with the first row of the list, and names itself like the headings of the days.
         Column(Modifier.softCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

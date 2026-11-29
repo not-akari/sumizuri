@@ -45,6 +45,7 @@ import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.shownName
 import com.sumizuri.app.ui.kit.input.AppSearchBar
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
@@ -67,8 +68,8 @@ fun MigrateScreen(
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     ReadableColumn {
-        Column(Modifier.fillMaxSize()) {
-            val title = state.title
+        val title = state.title
+        HidingBarFrame(top = {
             PageTopBar(
                 stringResource(Res.string.migrate_title),
                 subtitle = if (title ==
@@ -80,6 +81,7 @@ fun MigrateScreen(
                 },
                 onBack = onBack,
             )
+        }) {
             // How close each result is to the name of the title, with the results of each source in that order and the sources by their best.
             val name = title?.name.orEmpty()
             val ranked = state.results
@@ -93,7 +95,7 @@ fun MigrateScreen(
                                 )
                             }.sortedByDescending { it.second }
                 }.sortedByDescending { (_, entries) -> entries.firstOrNull()?.second ?: -1.0 }
-            PageList {
+            PageList(Modifier.fillMaxSize()) {
                 if (state.loaded &&
                     title == null
                 ) {

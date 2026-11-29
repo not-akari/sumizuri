@@ -51,6 +51,7 @@ import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.text.languageName
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 
 // The sources one repo lists, under a heading for each language, with a choice of kind, narrowed by typing, each tile with the one thing to do with it. The tiles use the whole width, while what stands above them keeps a readable one.
 @Composable
@@ -58,15 +59,16 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
     val kind = state.kind
     val groups = state.groups
     val updates = state.updates
-    Column(Modifier.fillMaxSize()) {
+    HidingBarFrame(top = {
         PageTopBar(state.repo.name, subtitle = state.repo.url, onBack = actions.onBack) {
             IconButton(
                 actions.onCopyAddress,
             ) { Icon(Icons.Outlined.ContentCopy, stringResource(Res.string.repo_copy_address)) }
         }
+    }) {
         // A tile here also holds a button, so it needs a little more room than a tile of Browse.
         PageGrid(
-            Modifier.weight(1f),
+            Modifier.fillMaxSize(),
             gap = SoftGap + 2.dp,
             rowGap = SoftGap + 2.dp,
             columns = GridCells.Adaptive(TileWidth + 60.dp),

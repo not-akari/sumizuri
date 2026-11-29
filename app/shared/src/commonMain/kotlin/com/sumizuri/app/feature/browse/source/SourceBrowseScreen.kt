@@ -25,6 +25,7 @@ import com.sumizuri.app.shared.resources.browse_nothing
 import com.sumizuri.app.shared.resources.browse_repeated
 import com.sumizuri.app.ui.kit.cover.CoverTile
 import com.sumizuri.app.ui.kit.cover.shownName
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGrid
 import com.sumizuri.app.ui.kit.page.fullSpan
@@ -41,7 +42,7 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
     var editing by remember { mutableStateOf<String?>(null) }
     LoadMoreWhenNear(grid, state.entries.size to state.loading, actions.onLoadMore)
 
-    Column(Modifier.fillMaxSize()) {
+    HidingBarFrame(top = {
         SourceBrowseTopBar(
             state,
             style,
@@ -60,7 +61,19 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
             onImport = actions.onImport,
             onRemove = actions.onRemove,
         )
-        PageGrid(maxCell = style.cell, state = grid, gap = if (style == BrowseStyle.Grid) 12.dp else 8.dp) {
+    }) {
+        PageGrid(
+            Modifier.fillMaxSize(),
+            maxCell = style.cell,
+            state = grid,
+            gap = if (style ==
+                BrowseStyle.Grid
+            ) {
+                12.dp
+            } else {
+                8.dp
+            },
+        ) {
             fullSpan {
                 // The header keeps a readable width at the left, while the covers under it fill the whole row.
                 Box(Modifier.fillMaxWidth()) { SourceBrowseHeader(state, actions, onEditTab = { editing = it }) }

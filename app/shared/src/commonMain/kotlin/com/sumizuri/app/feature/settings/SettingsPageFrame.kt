@@ -31,6 +31,7 @@ import com.sumizuri.app.shared.resources.advanced_reset_action
 import com.sumizuri.app.shared.resources.settings_reset_page
 import com.sumizuri.app.shared.resources.settings_reset_page_message
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
@@ -104,24 +105,27 @@ internal fun SettingsPageFrame(
         }
     }
     frame {
-        Column(Modifier.fillMaxSize()) {
-            PageTopBar(
-                title,
-                // The line about the page sits under its name, as the list beside it says the same.
-                subtitle = subtitle,
-                onBack = onBack,
-                actions = {
-                    actions()
-                    if (onReset !=
-                        null
-                    ) {
-                        IconButton(
-                            { asking = true },
-                        ) { Icon(Icons.Outlined.RestartAlt, stringResource(Res.string.settings_reset_page)) }
-                    }
-                },
-            )
-            if (jumps.isNotEmpty()) JumpPills(jumps, pageJumps)
+        HidingBarFrame(top = {
+            Column {
+                PageTopBar(
+                    title,
+                    // The line about the page sits under its name, as the list beside it says the same.
+                    subtitle = subtitle,
+                    onBack = onBack,
+                    actions = {
+                        actions()
+                        if (onReset !=
+                            null
+                        ) {
+                            IconButton(
+                                { asking = true },
+                            ) { Icon(Icons.Outlined.RestartAlt, stringResource(Res.string.settings_reset_page)) }
+                        }
+                    },
+                )
+                if (jumps.isNotEmpty()) JumpPills(jumps, pageJumps)
+            }
+        }) {
             val list: @Composable (Modifier) -> Unit = { outer ->
                 Column(
                     outer
@@ -140,9 +144,9 @@ internal fun SettingsPageFrame(
                 }
             }
             if (refresh == null) {
-                list(Modifier.weight(1f))
+                list(Modifier.fillMaxSize())
             } else {
-                PullRefresh(refresh.running, refresh.onRefresh, Modifier.weight(1f)) { list(Modifier.fillMaxSize()) }
+                PullRefresh(refresh.running, refresh.onRefresh, Modifier.fillMaxSize()) { list(Modifier.fillMaxSize()) }
             }
         }
     }
