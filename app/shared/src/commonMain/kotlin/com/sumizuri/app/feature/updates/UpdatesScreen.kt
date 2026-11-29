@@ -116,7 +116,11 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
             PullRefresh(state.progress != null, calls.onUpdate, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().swipeShelves(state.tabs, state.shelf, !rowSwipe, calls.onShelf)) {
                     // Rows keep their own room, so the line of the timeline runs on from one row to the next.
-                    PageGrid(maxCell = state.library.cellWidth.dp, rowGap = if (grid) 14.dp else 0.dp) {
+                    PageGrid(
+                        Modifier.fillMaxSize(),
+                        maxCell = state.library.cellWidth.dp,
+                        rowGap = if (grid) 14.dp else 0.dp,
+                    ) {
                         fullSpan("header") { UpdatesHeader(state, calls) { window = Window.Failures } }
                         if (state.loaded && state.items.isEmpty()) {
                             fullSpan("empty") {

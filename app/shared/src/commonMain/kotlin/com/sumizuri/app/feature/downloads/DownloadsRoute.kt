@@ -67,6 +67,7 @@ import com.sumizuri.app.ui.text.numberedUnit
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 
 // The chapters saved to the device and those on the way: the queue with how far each one is, the ones that failed with why, and the saved ones by title with how much room they take. The queue can be paused, a chapter taken out, and the failed ones asked for again.
 @Composable
@@ -84,7 +85,7 @@ fun DownloadsRoute(onBack: () -> Unit, onOptions: () -> Unit) {
     val saved = byState[DownloadState.Done].orEmpty()
     val remove: (DownloadRow) -> Unit = { row -> scope.launch { downloads.remove(listOf(row.download.chapterId)) } }
     ReadableColumn {
-        Column(Modifier.fillMaxSize()) {
+        HidingBarFrame(top = {
             PageTopBar(
                 stringResource(Res.string.download_title),
                 subtitle = stringResource(Res.string.download_summary, queue.size, saved.size, byteSizeText(saved.sumOf { it.download.bytes })),
@@ -96,6 +97,7 @@ fun DownloadsRoute(onBack: () -> Unit, onOptions: () -> Unit) {
                 }
                 IconButton(onOptions) { Icon(Icons.Outlined.Tune, stringResource(Res.string.settings_title)) }
             }
+        }) {
             PageList(Modifier.fillMaxSize()) {
                 if (rows.isEmpty()) {
                     item { Text(stringResource(Res.string.download_empty), Modifier.padding(vertical = 24.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline) }

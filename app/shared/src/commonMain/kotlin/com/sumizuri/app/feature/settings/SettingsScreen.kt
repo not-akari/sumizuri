@@ -38,6 +38,7 @@ import com.sumizuri.app.shared.resources.settings_title
 import com.sumizuri.app.ui.kit.card.ListChevron
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.input.AppSearchBar
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
@@ -61,10 +62,9 @@ internal fun SettingsScreen(
     var query by remember { mutableStateOf("") }
     val text = query.trim()
     val list: @Composable () -> Unit = {
-        Column(Modifier.fillMaxSize()) {
-            PageTopBar(stringResource(Res.string.settings_title), onBack = onBack)
+        HidingBarFrame(top = { PageTopBar(stringResource(Res.string.settings_title), onBack = onBack) }) {
             Column(
-                Modifier.weight(1f).pageScroll(keep = "settings").padding(horizontal = PageGutter, vertical = 8.dp),
+                Modifier.fillMaxSize().pageScroll(keep = "settings").padding(horizontal = PageGutter, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 AppSearchBar(query, { query = it }, stringResource(Res.string.settings_search_hint))

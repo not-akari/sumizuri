@@ -64,6 +64,7 @@ import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.image.imageRequest
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageList
@@ -112,34 +113,37 @@ private class CommentCalls(
 @Composable
 private fun CommentsScreen(target: CommentsTarget, state: CommentsState, calls: CommentCalls) {
     ReadableColumn {
-        Column(Modifier.fillMaxSize()) {
-            val names = listOfNotNull(target.name, target.chapterName).joinToString(" · ")
-            val count = state.total?.let { pluralStringResource(Res.plurals.comments_count, it, it) }
-            PageTopBar(
-                stringResource(
-                    if (target.chapterUrl !=
-                        null
-                    ) {
-                        Res.string.comments_chapter_title
-                    } else {
-                        Res.string.comments_title
-                    },
-                ),
-                subtitle = listOfNotNull(count, names).joinToString(" · "),
-                onBack = calls.onBack,
-            ) {
-                IconButton(calls.onRefresh, enabled = !state.loading) {
-                    Icon(Icons.Outlined.Refresh, stringResource(Res.string.refresh))
+        HidingBarFrame(top = {
+            Column {
+                val names = listOfNotNull(target.name, target.chapterName).joinToString(" · ")
+                val count = state.total?.let { pluralStringResource(Res.plurals.comments_count, it, it) }
+                PageTopBar(
+                    stringResource(
+                        if (target.chapterUrl !=
+                            null
+                        ) {
+                            Res.string.comments_chapter_title
+                        } else {
+                            Res.string.comments_title
+                        },
+                    ),
+                    subtitle = listOfNotNull(count, names).joinToString(" · "),
+                    onBack = calls.onBack,
+                ) {
+                    IconButton(calls.onRefresh, enabled = !state.loading) {
+                        Icon(Icons.Outlined.Refresh, stringResource(Res.string.refresh))
+                    }
                 }
+                FilterTabs(
+                    CommentSort.entries.map {
+                        it to stringResource(sortLabel(it))
+                    },
+                    state.sort,
+                    calls.onSort,
+                    Modifier.padding(horizontal = PageGutter),
+                )
             }
-            FilterTabs(
-                CommentSort.entries.map {
-                    it to stringResource(sortLabel(it))
-                },
-                state.sort,
-                calls.onSort,
-                Modifier.padding(horizontal = PageGutter),
-            )
+        }) {
             PageList(Modifier.fillMaxSize()) {
                 when {
                     state.missing -> item { Quiet(stringResource(Res.string.comments_missing_source)) }

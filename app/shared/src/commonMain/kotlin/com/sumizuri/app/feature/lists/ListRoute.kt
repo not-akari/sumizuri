@@ -48,10 +48,12 @@ import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.page.AppSheet
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGrid
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.page.hidingBarRoom
 import com.sumizuri.app.ui.kit.page.readableLine
 import com.sumizuri.app.ui.kit.scroll.ReorderCell
 import com.sumizuri.app.ui.kit.scroll.gridReorder
@@ -86,7 +88,7 @@ fun ListRoute(listId: Long, onBack: () -> Unit, onOpenSaved: (Long) -> Unit) {
     val look = libraryGrid()
     val reorder = rememberGridReorder(page.items, { it.item.id }, grid)
     ReadableColumn(GridWidth) {
-        Column(Modifier.fillMaxSize()) {
+        HidingBarFrame(top = {
             val count = pluralStringResource(Res.plurals.titles_count, list.size, list.size)
             PageTopBar(list.name, subtitle = count, onBack = onBack, actions = {
                 if (page.items.isNotEmpty()) {
@@ -113,9 +115,10 @@ fun ListRoute(listId: Long, onBack: () -> Unit, onOpenSaved: (Long) -> Unit) {
                     }
                 }
             })
+        }) {
             if (page.items.isEmpty()) {
                 Box(
-                    Modifier.padding(horizontal = PageGutter, vertical = 8.dp),
+                    Modifier.padding(top = hidingBarRoom()).padding(horizontal = PageGutter, vertical = 8.dp),
                 ) { EmptyCard(stringResource(Res.string.list_empty)) }
             } else {
                 val open = { shown: ShownItem ->
@@ -123,7 +126,7 @@ fun ListRoute(listId: Long, onBack: () -> Unit, onOpenSaved: (Long) -> Unit) {
                         ?: search(shown.item.title, shown.item.kind)
                 }
                 PageGrid(
-                    Modifier.weight(1f).gridReorder(
+                    Modifier.fillMaxSize().gridReorder(
                         reorder,
                         onTap = open,
                         onHold = { window = Window.Hold(it) },

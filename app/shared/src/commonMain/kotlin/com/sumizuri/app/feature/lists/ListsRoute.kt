@@ -47,10 +47,12 @@ import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.AppSheet
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGrid
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.page.hidingBarRoom
 import com.sumizuri.app.ui.kit.page.readableLine
 import com.sumizuri.app.ui.kit.scroll.ReorderCell
 import com.sumizuri.app.ui.kit.scroll.gridReorder
@@ -86,7 +88,7 @@ fun ListsRoute(onBack: () -> Unit, onOpen: (Long) -> Unit) {
     val look = libraryGrid()
     val reorder = rememberGridReorder(shown, { it.list.id }, grid)
     ReadableColumn(GridWidth) {
-        Column(Modifier.fillMaxSize()) {
+        HidingBarFrame(top = {
             PageTopBar(
                 stringResource(
                     Res.string.lists_title,
@@ -99,14 +101,15 @@ fun ListsRoute(onBack: () -> Unit, onOpen: (Long) -> Unit) {
                     ) { Icon(Icons.Outlined.Add, stringResource(Res.string.lists_new)) }
                 },
             )
+        }) {
             if (faces != null && all.isEmpty()) {
                 Box(
-                    Modifier.padding(horizontal = PageGutter, vertical = 8.dp),
+                    Modifier.padding(top = hidingBarRoom()).padding(horizontal = PageGutter, vertical = 8.dp),
                 ) { EmptyCard(stringResource(Res.string.lists_empty)) }
             }
             if (all.isNotEmpty()) {
                 PageGrid(
-                    Modifier.weight(1f).gridReorder(
+                    Modifier.fillMaxSize().gridReorder(
                         reorder,
                         onTap = { onOpen(it.list.id) },
                         onHold = { window = ListsWindow.Hold(it) },

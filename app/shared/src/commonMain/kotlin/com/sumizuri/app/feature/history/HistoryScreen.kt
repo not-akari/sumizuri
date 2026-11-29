@@ -53,6 +53,7 @@ import com.sumizuri.app.ui.kit.page.fullSpan
 import com.sumizuri.app.ui.motion.entrance
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 
 // The history page as in the Flutter app, built like the updates page: a bar on top with a search and the display choices, the kinds as chips, and what was read under a heading for each day. A row is taken out of the history by its button or a swipe, with a way to take that back for a moment.
 @Composable
@@ -79,7 +80,7 @@ internal fun HistoryScreen(state: HistoryState, calls: HistoryCalls) {
     Box(Modifier.fillMaxSize()) {
         // A list sits in the middle with its bar, and a grid and its bar span the window.
         ReadableWhen(!grid) {
-            Column(Modifier.fillMaxSize()) {
+            HidingBarFrame(top = {
                 PageTopBar(stringResource(Res.string.history_title)) {
                     if (state.library.collapsibleSearch) {
                         IconButton({
@@ -89,7 +90,8 @@ internal fun HistoryScreen(state: HistoryState, calls: HistoryCalls) {
                     }
                     IconButton({ displayOpen = true }) { Icon(Icons.Outlined.GridView, stringResource(Res.string.library_display)) }
                 }
-                PageGrid(Modifier.weight(1f), maxCell = state.library.cellWidth.dp, rowGap = if (grid) 14.dp else 0.dp) {
+            }) {
+                PageGrid(Modifier.fillMaxSize(), maxCell = state.library.cellWidth.dp, rowGap = if (grid) 14.dp else 0.dp) {
                     fullSpan("header") { Header(state, calls, showSearch) }
                     if (state.loaded && state.items.isEmpty()) {
                         fullSpan("empty") { Text(stringResource(Res.string.history_empty), Modifier.animateItem().entrance().fillMaxWidth().padding(32.dp), color = MaterialTheme.colorScheme.outline) }

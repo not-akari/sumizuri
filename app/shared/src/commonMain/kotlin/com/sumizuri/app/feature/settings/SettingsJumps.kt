@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.SoftChip
+import com.sumizuri.app.ui.kit.page.LocalHidingBar
 import com.sumizuri.app.ui.kit.page.PageGutter
 import kotlinx.coroutines.launch
 
@@ -69,6 +70,7 @@ internal fun JumpSection(name: String, content: @Composable ColumnScope.() -> Un
 @Composable
 internal fun JumpPills(names: List<String>, jumps: PageJumps) {
     val scope = rememberCoroutineScope()
+    val bar = LocalHidingBar.current
     val shown by remember(names, jumps) {
         derivedStateOf {
             val now = jumps.scroll.value + 24
@@ -78,7 +80,11 @@ internal fun JumpPills(names: List<String>, jumps: PageJumps) {
     ChipRow(Modifier.padding(horizontal = PageGutter).padding(bottom = 8.dp)) {
         for (name in names) {
             SoftChip(name == shown, {
-                jumps.top(name)?.let { y -> scope.launch { jumps.scroll.animateScrollTo(y) } }
+                // Going down hides the bar, so the part goes to the very top, and going up brings the bar back over its room.
+                jumps.top(name)?.let { y ->
+                    val to = if (y > jumps.scroll.value) y + (bar?.height ?: 0) else y
+                    scope.launch { jumps.scroll.animateScrollTo(to) }
+                }
             }, { Text(name) })
         }
     }

@@ -54,6 +54,7 @@ import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.image.SourceReferers
 import com.sumizuri.app.ui.kit.input.SoftField
 import com.sumizuri.app.ui.kit.input.rememberImagePicker
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
@@ -118,9 +119,9 @@ private fun EditTitleScreen(title: Title, onBack: () -> Unit) {
             true
     }
 
-    // The bar sits in the middle with the parts, like on every page that is a list.
+    // The bar sits in the middle with the parts, like on every page that is a list. Once something is changed it stays, so Save is always at hand.
     ReadableColumn {
-        Column(Modifier.fillMaxSize()) {
+        HidingBarFrame(hold = dirty, top = {
             PageTopBar(stringResource(Res.string.edit_title), subtitle = title.name, onBack = tryBack) {
                 InkTonalButton(
                     {
@@ -136,8 +137,9 @@ private fun EditTitleScreen(title: Title, onBack: () -> Unit) {
                     enabled = dirty && name.isNotBlank(),
                 ) { Text(stringResource(Res.string.save)) }
             }
+        }) {
             run {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxSize()) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
                     val wide = maxWidth >= 600.dp
                     Column(
                         Modifier
