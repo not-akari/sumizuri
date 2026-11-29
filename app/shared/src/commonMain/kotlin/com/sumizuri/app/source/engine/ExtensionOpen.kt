@@ -9,6 +9,7 @@ import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 // Loads an installed extension and reads what its repo entry and its Source say about it.
 suspend fun ExtensionSource.Companion.open(
@@ -43,6 +44,7 @@ suspend fun ExtensionSource.Companion.open(
             callTimeoutMs,
             installed.id,
             installed.settingImageHeaders(),
+            (extra?.get("medium") as? JsonPrimitive)?.content,
         )
     } catch (error: Throwable) {
         runtime.close()

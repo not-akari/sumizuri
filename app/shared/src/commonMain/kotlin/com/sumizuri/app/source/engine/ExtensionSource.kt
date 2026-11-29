@@ -58,6 +58,8 @@ class ExtensionSource internal constructor(
     // The id of the installed source and the picture headers it fills from its settings.
     private val scope: String,
     private val settingHeaders: Map<String, String>,
+    // The catalog a source that serves both comics and novels is asked for, or null for any other source.
+    private val medium: String? = null,
 ) : Source {
     private val methods = runtime.shape.methods
 
@@ -280,6 +282,7 @@ class ExtensionSource internal constructor(
             put("includedTags", buildJsonArray { tags.forEach { add(buildJsonObject { put("id", it) }) } })
             put("excludedTags", buildJsonArray { excluded.forEach { add(buildJsonObject { put("id", it) }) } })
             sort?.let { put("sortId", it) }
+            medium?.let { put("medium", it) }
         }
         return call("getSearchResults", request, metadata) { reply ->
             val answer = reply as? JsonObject ?: throw ParseException("The search results are not an object")
