@@ -12,6 +12,7 @@ import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.data.share.Incoming
+import com.sumizuri.app.data.storage.bringIntoSight
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.source.browser.IosChallengeSolver
 import com.sumizuri.app.source.browser.page.IosRenderPageFactory
@@ -67,6 +68,7 @@ object IosApp {
         started = true
         AppLog.sink = IosLogSink()
         CrashReport.install(appFolder().toPath())
+        bringIntoSight(appFolder().toPath())
         AppBuild.isDebug = Platform.isDebugBinary
         UNUserNotificationCenter.currentNotificationCenter().delegate = shower
         val center = NSNotificationCenter.defaultCenter

@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_filtered
 import com.sumizuri.app.shared.resources.browse_filters
@@ -40,6 +41,8 @@ import com.sumizuri.app.shared.resources.ext_edit_open_code
 import com.sumizuri.app.shared.resources.listing_latest
 import com.sumizuri.app.shared.resources.listing_popular
 import com.sumizuri.app.shared.resources.local_add_files
+import com.sumizuri.app.shared.resources.local_hint_files_manga
+import com.sumizuri.app.shared.resources.local_hint_files_novels
 import com.sumizuri.app.shared.resources.local_hint_folder_manga
 import com.sumizuri.app.shared.resources.local_hint_folder_novels
 import com.sumizuri.app.shared.resources.local_hint_manga
@@ -196,19 +199,28 @@ fun SourceBrowseHeader(state: SourceBrowseState, actions: SourceBrowseActions, o
             stringResource(Res.string.browse_search, source.shownName()),
             historyPlace = "source.${source.id}",
         )
-        // A source of files on the device says which files it reads, and on a computer the folder they can also be put in. A phone keeps that folder private, so there the files are added from the menu.
+        // A source of files on the device says which files it reads, and where they can also be put: the folder on a computer, the Files app on an iPhone. Android keeps that folder private, so there the files are added from the menu.
         state.localFolder?.let { folder ->
             val novels = source.kind == Kind.Novel
+            // An iPhone shows the folder in its Files app.
+            val inFilesApp = remember { visibleFolder() != null }
             val how = stringResource(if (novels) Res.string.local_hint_novels else Res.string.local_hint_manga)
             Text(
-                if (canOpenFolders()) {
-                    how + " " +
-                        stringResource(
-                            if (novels) Res.string.local_hint_folder_novels else Res.string.local_hint_folder_manga,
-                            folder,
-                        )
-                } else {
-                    how
+                when {
+                    canOpenFolders() ->
+                        how + " " +
+                            stringResource(
+                                if (novels) Res.string.local_hint_folder_novels else Res.string.local_hint_folder_manga,
+                                folder,
+                            )
+
+                    inFilesApp ->
+                        how + " " +
+                            stringResource(
+                                if (novels) Res.string.local_hint_files_novels else Res.string.local_hint_files_manga,
+                            )
+
+                    else -> how
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,

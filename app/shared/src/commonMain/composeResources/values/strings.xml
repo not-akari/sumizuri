@@ -1835,6 +1835,8 @@
     <string name="local_hint_novels">Add EPUB or TXT files with Add files in the ⋮ menu.</string>
     <string name="local_hint_folder_manga">You can also put files, or one folder of pictures per title, in %1$s</string>
     <string name="local_hint_folder_novels">You can also put files in %1$s</string>
+    <string name="local_hint_files_manga">You can also put files, or one folder of pictures per title, in the Files app under On My iPhone, Sumizuri, Local, Manga.</string>
+    <string name="local_hint_files_novels">You can also put files in the Files app under On My iPhone, Sumizuri, Local, Novels.</string>
 
     <!-- Profile blocks and their scripts -->
     <string name="blocks_add">Add block</string>

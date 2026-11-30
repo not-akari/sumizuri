@@ -71,9 +71,11 @@
 			</array>
 		</dict>
 	</array>
-	<!-- The system hands the app a copy of an opened file, which the app reads and then lets go. -->
+	<!-- The Documents folder of the app shows in the Files app under On My iPhone, Sumizuri, with the local files and the backups. Both keys are needed for that. An opened file is still copied by the app before it is read. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<false/>
+	<true/>
 	<!-- The lock of the app asks for Face ID. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Sumizuri uses Face ID to open the app lock.</string>
