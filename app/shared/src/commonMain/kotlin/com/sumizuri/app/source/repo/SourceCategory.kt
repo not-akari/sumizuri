@@ -95,7 +95,8 @@ fun categoryChanges(installed: List<InstalledSource>, indexes: Map<String, RepoI
         .mapNotNull { listed -> categoryText(listed.extra)?.let { listed.id to it } }
         .toMap()
     return installed.mapNotNull { source ->
-        val listed = indexes[source.repoUrl]?.sources?.firstOrNull { it.id == source.originId } ?: return@mapNotNull null
+        val listed =
+            indexes[source.repoUrl]?.sources?.firstOrNull { it.id == source.originId } ?: return@mapNotNull null
         val next = categoryText(listed.extra) ?: elsewhere[source.originId]
         if (categoryText(source.extra) == next) null else source.copy(extra = withCategory(source.extra, next))
     }
