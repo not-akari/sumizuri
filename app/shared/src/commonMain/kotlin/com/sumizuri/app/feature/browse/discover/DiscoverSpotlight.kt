@@ -108,17 +108,17 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
             hover = hover,
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                // The cards start in line with the page, and the ones after show to the right, stepped back.
+                // The cards start in line with the page. On a wide page the ones after show to the right, stepped back. On a narrow one each card fills the page and the next stays out of sight.
                 val room = maxWidth - side * 2
                 val wide = room >= 720.dp - PageGutter * 2
-                val width = min(room - 28.dp, CardMaxWidth)
+                val width = if (wide) min(room - 28.dp, CardMaxWidth) else room
                 HorizontalPager(
                     pager,
                     // A mouse drags the cards like a finger, which stops them turning by themselves as a touch does.
                     Modifier.mouseDragPager(pager) { touched = true },
                     pageSize = PageSize.Fixed(width),
                     contentPadding = PaddingValues(horizontal = side),
-                    pageSpacing = 12.dp,
+                    pageSpacing = if (wide) 12.dp else side * 2,
                     key = { picks[it].key },
                 ) { index ->
                     val pick = picks[index]

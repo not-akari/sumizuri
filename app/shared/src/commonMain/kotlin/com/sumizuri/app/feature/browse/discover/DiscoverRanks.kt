@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -22,6 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.page.EdgeRow
+import com.sumizuri.app.ui.kit.page.PageGutter
+import com.sumizuri.app.ui.kit.page.bleed
+import com.sumizuri.app.ui.kit.scroll.mouseDragPager
 
 // How many places one column of the chart holds, and how far apart the columns are.
 private const val PerColumn = 5
@@ -40,7 +48,7 @@ private val ColumnGap = 20.dp
 // How much paler the last place is than the first.
 private const val InkFade = 0.6f
 
-// Titles as a chart: columns of places with a small cover, the name and where it is from, that swipe sideways, with the number of each place or without it for a plain list. A wide window shows three columns whole, a narrow one a column with the edge of the next.
+// Titles as a chart: columns of places with a small cover, the name and where it is from, that swipe sideways, with the number of each place or without it for a plain list. A wide window shows three columns whole. A narrow one shows one column at a time that turns like a page, so no part of the next one shows at the edge, with a dash for each column under it.
 @Composable
 internal fun RankChart(
     picks: List<Shown>,
@@ -50,37 +58,87 @@ internal fun RankChart(
     numbers: Boolean,
     onOpen: (Shown) -> Unit,
 ) {
+    val columns = picks.chunked(PerColumn)
+    val column: @Composable (Int, Modifier) -> Unit = { index, modifier ->
+        ChartColumn(columns[index], index, picks.size, first, owned, showSource, numbers, onOpen, modifier)
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val room = maxWidth
-        val column = if (room >= 840.dp) (room - ColumnGap * 2) / 3 else room - 40.dp
-        val list = rememberLazyListState()
-        EdgeRow(list, ColumnGap) {
-            itemsIndexed(picks.chunked(PerColumn), key = { _, part -> part.first().key }) { index, part ->
-                Column(Modifier.width(column)) {
-                    part.forEachIndexed { row, pick ->
-                        if (row >
-                            0
-                        ) {
-                            HorizontalDivider(
-                                Modifier.padding(start = if (numbers) 44.dp else 0.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            )
-                        }
-                        val place = index * PerColumn + row
-                        // The ink thins down the chart, as a brush runs dry.
-                        val ink = 1f - InkFade * place / (picks.size - 1).coerceAtLeast(1)
-                        ChartRow(
-                            pick,
-                            if (numbers) first + place else null,
-                            ink,
-                            pick is Pick && pick.name in owned,
-                            showSource,
-                        ) {
-                            onOpen(pick)
-                        }
-                    }
+        if (room >= 840.dp) {
+            val list = rememberLazyListState()
+            EdgeRow(list, ColumnGap) {
+                itemsIndexed(columns, key = { _, part -> part.first().key }) { index, _ ->
+                    column(index, Modifier.width((room - ColumnGap * 2) / 3))
                 }
             }
+        } else {
+            val count by rememberUpdatedState(columns.size)
+            val pager = rememberPagerState { count }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                HorizontalPager(
+                    pager,
+                    Modifier.bleed(PageGutter).fillMaxWidth().mouseDragPager(pager),
+                    contentPadding = PaddingValues(horizontal = PageGutter),
+                    pageSpacing = PageGutter * 2,
+                    verticalAlignment = Alignment.Top,
+                    key = { columns[it].first().key },
+                ) { index -> column(index, Modifier.fillMaxWidth()) }
+                if (columns.size > 1) PageDashes(columns.size, pager.currentPage)
+            }
+        }
+    }
+}
+
+// One column of the chart: its places with a thin line between them.
+@Composable
+private fun ChartColumn(
+    part: List<Shown>,
+    index: Int,
+    total: Int,
+    first: Int,
+    owned: Set<String>,
+    showSource: Boolean,
+    numbers: Boolean,
+    onOpen: (Shown) -> Unit,
+    modifier: Modifier,
+) {
+    Column(modifier) {
+        part.forEachIndexed { row, pick ->
+            if (row > 0) {
+                HorizontalDivider(
+                    Modifier.padding(start = if (numbers) 44.dp else 0.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                )
+            }
+            val place = index * PerColumn + row
+            // The ink thins down the chart, as a brush runs dry.
+            val ink = 1f - InkFade * place / (total - 1).coerceAtLeast(1)
+            ChartRow(pick, if (numbers) first + place else null, ink, pick is Pick && pick.name in owned, showSource) {
+                onOpen(pick)
+            }
+        }
+    }
+}
+
+// A short dash for each column, the one on show in the accent.
+@Composable
+private fun PageDashes(count: Int, current: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        repeat(count) { at ->
+            Box(
+                Modifier
+                    .size(width = 18.dp, height = 3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(
+                        if (at ==
+                            current
+                        ) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
+                    ),
+            )
         }
     }
 }
