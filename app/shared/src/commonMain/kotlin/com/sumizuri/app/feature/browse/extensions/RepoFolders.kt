@@ -52,6 +52,7 @@ import com.sumizuri.app.shared.resources.folder_none
 import com.sumizuri.app.shared.resources.selection_all
 import com.sumizuri.app.shared.resources.sources_count
 import com.sumizuri.app.source.repo.InstalledSource
+import com.sumizuri.app.source.repo.categoryOf
 import com.sumizuri.app.ui.kit.card.SectionHead
 import com.sumizuri.app.ui.kit.card.softPress
 import kotlinx.coroutines.flow.first
@@ -59,10 +60,11 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The repos page shows the sources by folder unless the person asks for them by repo, as Akari lays them out. Folders of the person can be made, renamed and deleted here, and a source moves to a folder from its menu.
+// The repos page shows the sources by folder once there are folders, unless the person asks for them by repo. Folders of the person can be made, renamed and deleted here, and a source moves to a folder from its menu.
 
-// The folders as the page needs them: whether it shows them, the person's folders and where sources were moved, and what changes them.
+// The folders as the page needs them: whether there are any, whether it shows them, the person's folders and where sources were moved, and what changes them.
 internal class RepoFolders(
+    val available: Boolean,
     val on: Boolean,
     val own: List<OwnFolder>,
     val moved: Map<String, String>,
@@ -79,11 +81,18 @@ internal class RepoFolders(
 
 // The folders of the page, kept in the session, with the window that moves a source.
 @Composable
-internal fun rememberRepoFolders(session: SessionRepository): RepoFolders {
+internal fun rememberRepoFolders(
+    session: SessionRepository,
+    installed: List<InstalledSource> = emptyList(),
+): RepoFolders {
     val scope = rememberCoroutineScope()
     val own by remember(session) { session.browseFolders() }.collectAsStateWithLifecycle(emptyList())
     val moved by remember(session) { session.browseFolderOf() }.collectAsStateWithLifecycle(emptyMap())
-    var on by remember { mutableStateOf(true) }
+    // What the person chose, read before folders show, so a page set to repos never shows folders first.
+    var chosen by remember { mutableStateOf<Boolean?>(null) }
+    // With no folder from a repo and none of the person's, folders would only hold every source in No folder.
+    val available = own.isNotEmpty() || installed.any { categoryOf(it) != null }
+    val on = available && chosen == true
     var moving by remember { mutableStateOf<InstalledSource?>(null) }
     var open by remember { mutableStateOf<FolderKey?>(null) }
     // Back closes an open folder before it leaves the page.
@@ -91,7 +100,7 @@ internal fun rememberRepoFolders(session: SessionRepository): RepoFolders {
         open =
             null
     }
-    LaunchedEffect(session) { on = !session.reposByRepo() }
+    LaunchedEffect(session) { chosen = !session.reposByRepo() }
     moving?.let { source ->
         MoveToFolderDialog(
             source,
@@ -105,11 +114,12 @@ internal fun rememberRepoFolders(session: SessionRepository): RepoFolders {
         ) { moving = null }
     }
     return RepoFolders(
+        available = available,
         on = on,
         own = own,
         moved = moved,
         onShow = {
-            on = it
+            chosen = it
             scope.launch { session.setReposByRepo(!it) }
         },
         onCreate = { name -> scope.launch { session.addBrowseFolder(name) } },
@@ -143,6 +153,7 @@ internal fun rememberRepoFolders(session: SessionRepository): RepoFolders {
 // The button of the bar that shows the sources by folder or by repo.
 @Composable
 internal fun FolderSwitch(folders: RepoFolders) {
+    if (!folders.available) return
     IconButton({ folders.onShow(!folders.on) }) {
         Icon(
             if (folders.on) Icons.Outlined.Inventory2 else Icons.Outlined.Folder,

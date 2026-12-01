@@ -72,7 +72,7 @@ fun ReposRoute(
     val missing by remember(container) { container.library.unreachableTitles() }.collectAsStateWithLifecycle(emptyList())
     val linking by container.matcher.linking.collectAsStateWithLifecycle()
     val removingMany by care.removingMany.collectAsStateWithLifecycle()
-    val folders = rememberRepoFolders(container.session)
+    val folders = rememberRepoFolders(container.session, installed)
     // A link that asks to add a repo fills the window of adding one, which still waits for the person to press Add.
     val linkedRepo by AppLinks.addRepo.collectAsStateWithLifecycle()
     LaunchedEffect(linkedRepo) {
