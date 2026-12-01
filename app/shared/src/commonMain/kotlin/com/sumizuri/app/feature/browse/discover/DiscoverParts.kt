@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -70,6 +71,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.data.browse.text
+import com.sumizuri.app.feature.browse.extensions.folderIcon
+import com.sumizuri.app.feature.browse.extensions.folderTitle
 import com.sumizuri.app.feature.browse.manage.PinBadge
 import com.sumizuri.app.feature.browse.manage.SourceMenu
 import com.sumizuri.app.feature.browse.manage.onRightClick
@@ -113,29 +117,52 @@ internal fun rowLook(width: Dp, cell: Dp, gap: Dp): RowLook {
     return RowLook((room - gap * (columns - 1)) / columns, gap)
 }
 
-// The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them, and the ones sent to Hidden behind a circle at the end that opens them. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
+// The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. When the sources sit in two or more folders, each folder follows as a circle that opens its sources in place. The ones sent to Hidden wait behind a circle at the end that opens them the same way, and one circle is open at a time. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
 @Composable
 internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
     val list = rememberLazyListState()
-    var away by remember(state.kind) { mutableStateOf(false) }
+    var open by remember(state.kind) { mutableStateOf<String?>(null) }
+    val chosen = state.chosen?.id
+    val byFolder = state.folders.size > 1
     EdgeRow(list, 6.dp) {
         item("all") {
             StripItem(
                 stringResource(Res.string.browse_all),
-                state.chosen == null,
+                chosen == null,
                 { calls.onSource(null) },
             ) { MixedMark() }
         }
-        items(state.strip, key = { it.id }) { StripSource(it, state, calls, hidden = false) }
+        if (byFolder) {
+            items(state.strip.filter { it.id in state.pinned }, key = { "pin/" + it.id }) {
+                StripSource(it, state, calls, hidden = false)
+            }
+            for (folder in state.folders) {
+                val key = "folder:" + folder.key.text()
+                val opened = open == key
+                item(key) {
+                    StripItem(
+                        folderTitle(folder.key, folder.name),
+                        opened || folder.sources.any { it.id == chosen },
+                        { open = if (opened) null else key },
+                    ) { FolderMark(folderIcon(folder.key)) }
+                }
+                if (opened) {
+                    items(folder.sources, key = { "$key/${it.id}" }) { StripSource(it, state, calls, hidden = false) }
+                }
+            }
+        } else {
+            items(state.strip, key = { it.id }) { StripSource(it, state, calls, hidden = false) }
+        }
         if (state.hiddenSources.isEmpty()) return@EdgeRow
-        item("hidden") {
+        val hiddenOpen = open == HiddenKey
+        item(HiddenKey) {
             StripItem(
                 stringResource(Res.string.discover_hidden),
-                away || state.hiddenSources.any { it.id == state.chosen?.id },
-                { away = !away },
+                hiddenOpen || state.hiddenSources.any { it.id == chosen },
+                { open = if (hiddenOpen) null else HiddenKey },
             ) { HiddenMark() }
         }
-        if (away) {
+        if (hiddenOpen) {
             items(
                 state.hiddenSources,
                 key = { "hidden/" + it.id },
@@ -174,6 +201,18 @@ private fun HiddenMark() {
         )
     }
 }
+
+// The mark of a folder: its icon on a soft circle.
+@Composable
+private fun FolderMark(icon: ImageVector) {
+    Box(
+        Modifier.size(StripPicture).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+}
+
+// The key of the Hidden circle, which shares the one open circle with the folders.
+private const val HiddenKey = "hidden"
 
 // How big the picture of a source is in the strip.
 private val StripPicture = 44.dp

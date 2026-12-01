@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.browse.discover
 
 import com.sumizuri.app.data.browse.BrowseSection
 import com.sumizuri.app.data.browse.SectionContent
+import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.source.model.SourceEntry
@@ -44,6 +45,8 @@ internal data class DiscoverState(
     val hidden: Set<String> = emptySet(),
     // The sources sent to Hidden, which leave the strip and the mix of All and wait at the end of the strip.
     val hiddenSources: List<InstalledSource> = emptyList(),
+    // The sources of the strip in their folders, which the strip shows as circles that open when there are two or more.
+    val folders: List<SourceFolder> = emptyList(),
 ) {
     // The place the page keeps for each choice, so a new choice starts at its top.
     val place: String get() = "${kind?.code}|${chosen?.id}"
