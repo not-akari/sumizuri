@@ -111,6 +111,9 @@ class Trackers(
         set(tracker, state)
     }
 
+    // Notes that the person saw the login of the tracker had ended.
+    suspend fun markTold(tracker: TrackerId) = accounts.markTold(tracker)
+
     suspend fun signOut(tracker: TrackerId) {
         accounts.remove(tracker)
         onSignedOut(tracker)

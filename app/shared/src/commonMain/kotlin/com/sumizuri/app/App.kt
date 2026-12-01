@@ -347,7 +347,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                             if (LocalTv.current) TvOnboardingScreen(onOpenSettings = { navigation.push(Page.SettingsPage(it)) }) else OnboardingScreen(onMigrate = { navigation.push(Page.Migration(it)) }, onOpenSettings = { navigation.push(Page.SettingsPage(it)) })
                                         }
                                         // Prompts over everything, even the first steps: trackers of titles just removed, sending to a TV, and who is watching on a TV.
-                                        AppPrompts()
+                                        AppPrompts(onOpenSettings = { navigation.push(Page.SettingsPage(it)) })
                                         if (perfOverlay) {
                                             // The box stays where it was dragged to, and starts in a corner that suits the screen.
                                             val place = perfAt

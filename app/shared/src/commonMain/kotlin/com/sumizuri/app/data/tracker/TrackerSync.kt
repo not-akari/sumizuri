@@ -231,7 +231,8 @@ class TrackerSync(
     // Syncs every tracker this profile is signed in to, and says nothing of what goes wrong, which the page and the log show. A sync the app starts by itself keeps to Wi-Fi when the rules ask for that.
     suspend fun syncAll(auto: Boolean = false) {
         if (auto && settings.trackerRules().wifiOnly && canTellNetwork && !onUnmeteredNetwork()) return
-        for (tracker in accounts.accounts.first().keys) {
+        for ((tracker, account) in accounts.accounts.first()) {
+            if (auto && account.ended) continue
             try {
                 sync(tracker)
             } catch (error: CancellationException) {
@@ -265,6 +266,8 @@ class TrackerSync(
         } catch (error: Exception) {
             val problem = TrackerProblem.from(error)
             AppLog.warn(Tag, "sync of ${tracker.id} failed, ${error.message}")
+            // The login ended, so the syncs that run by themselves leave this tracker alone until the person signs in again.
+            if (problem == TrackerProblem.Refused) accounts.markEnded(tracker)
             set(tracker, TrackerRun.Failed(problem))
             record(tracker, TrackerLogEntry(nowMillis(), ok = false, message = problem.message.orEmpty()))
             throw problem
