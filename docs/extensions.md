@@ -278,12 +278,29 @@ othersource/index.js
 | `settingsSchema` | Optional. The settings page of the source. |
 | `status`, `statusNote` | Optional. Tells people a source is broken, and why. |
 | `imageHeaders` | Optional. Headers sent with every picture of the source, such as `{ "Sec-Fetch-Dest": "image" }` for a site whose pictures only load for a browser. |
+| `category` | Optional. The folder of the source, explained under Folders below. |
 
 Each setting in `settingsSchema` has a `key`, a `label` and a `type`. The type is `toggle`, `select`, `multiSelect` or `text`. A setting can have a `default`. A `select` or `multiSelect` has `options` as `[{ value, label }]`. A `text` setting can have a `placeholder`.
 
 A repo can also sort its sources into folders by kind, such as `comics/mysource/index.js`. When a source is not at the top, the app looks for it in `anime`, `donghua`, `drama`, `western`, `comics`, `novels` and `mixed`.
 
 To add the repo, people paste its address in **Browse**, on the **Repos** tab. The address of the folder works, and so does the address of `versioning.json`.
+
+### Folders
+
+A source with a `category` sits in that folder on the Repos page and in the strip of Browse:
+
+```json
+{ "id": "mysource", "name": "My Source", "medium": "comics", "category": "manhwa" }
+```
+
+| Medium | Categories |
+| --- | --- |
+| `comics` | `manga`, `manhwa`, `comics`, `scans`, `general`, `adult` |
+| `novel` | `books`, `fanfic`, `lightnovels` |
+| `anime` | `anime`, `donghua`, `dramas`, `movies`, `hentai` |
+
+A category the app does not know, or one of another medium, puts the source in no folder. A source of a repo with no `category` takes the one the same source has in another repo the person added. People can still move any source to another folder or one of their own.
 
 ### An Open in Sumizuri button
 
