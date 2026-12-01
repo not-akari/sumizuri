@@ -17,6 +17,7 @@ private const val BrowseKindKey = "session.browseKind"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
 private const val HiddenSuggestionsKey = "session.hiddenSuggestions"
+private const val HiddenSourcesKey = "session.hiddenSources"
 private const val LibraryKindKey = "session.libraryKind"
 private const val OldestFirstKey = "session.oldestFirst"
 private const val ChapterGridKey = "session.chapterGrid"
@@ -68,6 +69,20 @@ class SessionRepository(private val db: AppDatabase) {
         }.distinctUntilChanged()
 
     suspend fun setHiddenSuggestions(keys: Set<String>) = put(HiddenSuggestionsKey, keys.sorted().joinToString("\n"))
+
+    // The sources sent to Hidden on Browse, by id.
+    fun hiddenSources(): Flow<Set<String>> = db
+        .settings()
+        .observe(HiddenSourcesKey)
+        .map { text ->
+            text
+                .orEmpty()
+                .split(',')
+                .filter { it.isNotBlank() }
+                .toSet()
+        }.distinctUntilChanged()
+
+    suspend fun setHiddenSources(ids: Set<String>) = put(HiddenSourcesKey, ids.sorted().joinToString(","))
 
     // The kind chosen in the library tabs, or null for all of them.
     suspend fun libraryKind(): Int? = db.settings().get(LibraryKindKey)?.toIntOrNull()

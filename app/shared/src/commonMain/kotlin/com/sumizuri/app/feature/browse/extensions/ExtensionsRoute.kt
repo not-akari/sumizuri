@@ -104,7 +104,7 @@ fun ReposRoute(
             onUpdateAll = viewModel::onUpdateAll,
             onRemoveRepo = viewModel::onRemoveAsk,
             onMoveRepo = viewModel::onMoveAsk,
-            source = SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove) { migrateFrom(setOf(it.id)) },
+            source = SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove, onMigrate = { migrateFrom(setOf(it.id)) }),
             bulk = BulkCalls(care::onPinMany, care::onEnabledMany, care::onRemoveMany, migrateFrom),
             onLinkMissing = container.matcher::linkAll,
             onMigrate = onMigrate,
