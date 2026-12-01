@@ -106,7 +106,7 @@ private fun ChartColumn(
         part.forEachIndexed { row, pick ->
             if (row > 0) {
                 HorizontalDivider(
-                    Modifier.padding(start = if (numbers) 44.dp else 0.dp),
+                    Modifier.padding(start = if (numbers) 60.dp else 0.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 )
             }
@@ -147,10 +147,14 @@ private fun PageDashes(count: Int, current: Int) {
 @Composable
 private fun RankMark(rank: Int, ink: Float) {
     val color = MaterialTheme.colorScheme.primary.copy(alpha = ink)
-    Column(Modifier.width(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             rank.toString().padStart(2, '0'),
-            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum", letterSpacing = 0.5.sp),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 26.sp,
+                fontFeatureSettings = "tnum",
+                letterSpacing = 0.5.sp,
+            ),
             fontWeight = FontWeight.ExtraBold,
             color = color,
         )
@@ -178,7 +182,7 @@ private fun ChartRow(pick: Shown, rank: Int?, ink: Float, saved: Boolean, showSo
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (rank != null) RankMark(rank, ink)
-        CoverArt(pick.title, Modifier.width(48.dp), letterSize = 16)
+        CoverArt(pick.title, Modifier.width(40.dp), letterSize = 14)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 pick.label,
