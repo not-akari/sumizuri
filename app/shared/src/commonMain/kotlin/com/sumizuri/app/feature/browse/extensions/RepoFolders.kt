@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.browse.FolderKey
 import com.sumizuri.app.data.browse.OwnFolder
 import com.sumizuri.app.data.browse.SourceFolder
@@ -43,6 +44,7 @@ import com.sumizuri.app.data.browse.renameBrowseFolder
 import com.sumizuri.app.data.browse.text
 import com.sumizuri.app.data.browse.withoutFolder
 import com.sumizuri.app.data.local.LocalSources
+import com.sumizuri.app.data.net.siteNameOf
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_by_folder
@@ -68,6 +70,8 @@ internal class RepoFolders(
     val on: Boolean,
     val own: List<OwnFolder>,
     val moved: Map<String, String>,
+    // The names of the repos by their address, in the order they were added, for the folders of their sources with no category.
+    val repos: Map<String, String>,
     val onShow: (Boolean) -> Unit,
     val onCreate: (String) -> Unit,
     val onRename: (String, String) -> Unit,
@@ -85,6 +89,7 @@ internal fun rememberRepoFolders(session: SessionRepository, installed: List<Ins
     val scope = rememberCoroutineScope()
     val own by remember(session) { session.browseFolders() }.collectAsStateWithLifecycle(emptyList())
     val moved by remember(session) { session.browseFolderOf() }.collectAsStateWithLifecycle(emptyMap())
+    val repos = rememberRepoNames()
     // What the person chose, by repo or by folder, or null when they never chose. It is read before the sources show, so a page set to repos never shows folders first.
     var read by remember { mutableStateOf(false) }
     var byRepo by remember { mutableStateOf<Boolean?>(null) }
@@ -93,12 +98,9 @@ internal fun rememberRepoFolders(session: SessionRepository, installed: List<Ins
     val on = read && (byRepo?.not() ?: available)
     var open by remember { mutableStateOf<FolderKey?>(null) }
     // A folder that was deleted or emptied, or folders turned off, leave nothing open, so Back never closes a hidden one.
-    val folderKeys = remember(installed, own, moved) {
-        foldersOf(
-            installed.filter { it.enabled && !LocalSources.isLocal(it.id) },
-            own,
-            moved,
-        ).mapTo(HashSet()) { it.key }
+    val folderKeys = remember(installed, own, moved, repos) {
+        foldersOf(installed.filter { it.enabled && !LocalSources.isLocal(it.id) }, own, moved, repos)
+            .mapTo(HashSet()) { it.key }
     }
     val opened = open?.takeIf { on && it in folderKeys }
     // Back closes an open folder before it leaves the page.
@@ -113,6 +115,7 @@ internal fun rememberRepoFolders(session: SessionRepository, installed: List<Ins
         on = on,
         own = own,
         moved = moved,
+        repos = repos,
         onShow = {
             byRepo = !it
             open = null
@@ -141,11 +144,13 @@ internal fun rememberFolderMover(session: SessionRepository): (InstalledSource) 
     moving?.let { source ->
         val own by remember(session) { session.browseFolders() }.collectAsStateWithLifecycle(null)
         val moved by remember(session) { session.browseFolderOf() }.collectAsStateWithLifecycle(null)
+        val repos = rememberRepoNames()
         val folders = own ?: return@let
         val sources = moved ?: return@let
         MoveToFolderDialog(
             source,
             folders,
+            repos,
             folderOf(source, folders, sources),
             { name -> session.addBrowseFolder(name) },
             { to ->
@@ -159,7 +164,15 @@ internal fun rememberFolderMover(session: SessionRepository): (InstalledSource) 
 
 // The turned on sources of the list in their folders, which the device sources stay out of.
 internal fun shownFolders(shown: List<InstalledSource>, folders: RepoFolders): List<SourceFolder> =
-    foldersOf(shown.filter { it.enabled && !LocalSources.isLocal(it.id) }, folders.own, folders.moved)
+    foldersOf(shown.filter { it.enabled && !LocalSources.isLocal(it.id) }, folders.own, folders.moved, folders.repos)
+
+// The names of the repos by their address, in the order they were added.
+@Composable
+private fun rememberRepoNames(): Map<String, String> {
+    val repos = LocalAppContainer.current.repos
+    val list by remember(repos) { repos.repos }.collectAsStateWithLifecycle(emptyList())
+    return remember(list) { list.associate { it.url to it.name } }
+}
 
 // The button of the bar that shows the sources by folder or by repo.
 @Composable
@@ -294,11 +307,13 @@ private fun FolderHeader(folder: SourceFolder, onBack: () -> Unit) {
 internal fun folderTitle(key: FolderKey, name: String?): String = when (key) {
     is FolderKey.Factory -> stringResource(key.category.label)
     is FolderKey.Own -> name.orEmpty()
+    is FolderKey.Repo -> name?.takeIf { it.isNotBlank() } ?: siteNameOf(key.url)
     FolderKey.None -> stringResource(Res.string.folder_none)
 }
 
 internal fun folderIcon(key: FolderKey): ImageVector = when (key) {
     is FolderKey.Factory -> key.category.icon
     is FolderKey.Own -> Icons.Outlined.Folder
+    is FolderKey.Repo -> Icons.Outlined.Inventory2
     FolderKey.None -> Icons.Outlined.FolderOff
 }

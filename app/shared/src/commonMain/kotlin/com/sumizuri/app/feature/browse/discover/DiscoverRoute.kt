@@ -34,6 +34,7 @@ fun DiscoverRoute(
             container.session,
             container.updates,
             container.browseLayouts,
+            container.repos,
         )
     }
     val care = viewModel { SourceCare(container.sources, container.manager, container.session, container.library) }

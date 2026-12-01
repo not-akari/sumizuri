@@ -63,6 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MoveToFolderDialog(
     source: InstalledSource,
     own: List<OwnFolder>,
+    repos: Map<String, String>,
     current: FolderKey,
     onCreate: suspend (String) -> FolderKey,
     onMove: (FolderKey) -> Unit,
@@ -71,7 +72,7 @@ internal fun MoveToFolderDialog(
     val scope = rememberCoroutineScope()
     var picked by remember { mutableStateOf(current) }
     var name by remember { mutableStateOf("") }
-    val choices = moveChoices(source, own)
+    val choices = moveChoices(source, own, repos)
     AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.folder_move_title)) },
