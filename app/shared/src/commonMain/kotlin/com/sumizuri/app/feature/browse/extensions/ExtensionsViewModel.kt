@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.browse.extensions
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.data.sources.RepoMigration
@@ -9,6 +10,7 @@ import com.sumizuri.app.data.sources.RepoRepository
 import com.sumizuri.app.data.sources.SourceUpdate
 import com.sumizuri.app.data.sources.SourceUpdates
 import com.sumizuri.app.source.SourceResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -29,9 +31,6 @@ class ExtensionsViewModel(
         viewModelScope.launch {
             repos.repos.collect { list -> mutableState.update { it.copy(loaded = true, repos = list) } }
         }
-    }
-
-    init {
         viewModelScope.launch { updates.state.collect { now -> mutableState.update { it.copy(updates = now) } } }
     }
 
@@ -137,8 +136,20 @@ class ExtensionsViewModel(
         if (moving.busy) return
         mutableState.update { it.copy(moving = moving.copy(busy = true)) }
         viewModelScope.launch {
-            val result = migration.run(plan) { done, total ->
-                mutableState.update { state -> state.copy(moving = state.moving?.copy(done = done, total = total)) }
+            val result = try {
+                migration.run(plan) { done, total ->
+                    mutableState.update { state -> state.copy(moving = state.moving?.copy(done = done, total = total)) }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // A move that broke halfway lets the window close and says why, and the old repo stays.
+                AppLog.error("repos", "moving the sources of ${plan.from.url} failed", error)
+                val why = error.message ?: error::class.simpleName.orEmpty()
+                mutableState.update { state ->
+                    state.copy(moving = state.moving?.copy(busy = false, to = null, plan = null, problem = why))
+                }
+                return@launch
             }
             if (moving.removeOld) repos.remove(plan.from.url)
             mutableState.update { state -> state.copy(moving = state.moving?.copy(busy = false, result = result)) }
