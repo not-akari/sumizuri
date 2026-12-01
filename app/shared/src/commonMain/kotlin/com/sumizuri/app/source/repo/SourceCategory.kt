@@ -1,6 +1,7 @@
 package com.sumizuri.app.source.repo
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.Apps
@@ -9,7 +10,6 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Explicit
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.TheaterComedy
@@ -45,7 +45,7 @@ enum class SourceCategory(val key: String, val kind: Kind, val icon: ImageVector
     Scans("scans", Kind.Manga, Icons.Outlined.Groups, Res.string.folder_scans),
     General("general", Kind.Manga, Icons.Outlined.Apps, Res.string.folder_general),
     Adult("adult", Kind.Manga, Icons.Outlined.Explicit, Res.string.folder_adult),
-    Books("books", Kind.Novel, Icons.Outlined.LibraryBooks, Res.string.folder_books),
+    Books("books", Kind.Novel, Icons.AutoMirrored.Outlined.LibraryBooks, Res.string.folder_books),
     Fanfic("fanfic", Kind.Novel, Icons.Outlined.EditNote, Res.string.folder_fanfic),
     LightNovels("lightnovels", Kind.Novel, Icons.Outlined.Bookmark, Res.string.folder_lightnovels),
     Anime("anime", Kind.Anime, Icons.Outlined.LiveTv, Res.string.folder_anime),
