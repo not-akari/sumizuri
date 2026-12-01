@@ -2607,7 +2607,11 @@
     <string name="tracker_problem_no_key">This build was made without the key of %1$s, so it cannot sign in.</string>
     <string name="tracker_problem_offline">%1$s could not be reached. Check your connection and try again.</string>
     <string name="tracker_problem_refused">%1$s did not accept the sign in. Try again.</string>
-    <string name="tracker_problem_ended">%1$s no longer takes this login. Log out and log in again.</string>
+    <string name="tracker_problem_ended">%1$s no longer takes this login. Sign in again to keep syncing.</string>
+    <string name="tracker_ended_title">Sign in to %1$s again</string>
+    <string name="tracker_ended_message">%1$s no longer takes your login, so the app stopped syncing with it. Nothing is lost. Sign in again and it goes on where it stopped.</string>
+    <string name="tracker_ended_sign_in">Sign in again</string>
+    <string name="tracker_ended_later">Later</string>
     <string name="tracker_problem_limited">%1$s asked to wait a little. Try again in a minute.</string>
     <string name="tracker_problem_other">Signing in did not work. Try again.</string>
     <string name="tracker_sign_out_title">Log out of %1$s?</string>
