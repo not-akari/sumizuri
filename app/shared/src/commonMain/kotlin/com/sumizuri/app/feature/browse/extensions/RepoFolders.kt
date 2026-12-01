@@ -234,7 +234,7 @@ internal fun LazyListScope.folderShelves(
         Panel(Modifier.animateItem()) {
             SectionHead(stringResource(Res.string.browse_folders))
             // The last tile makes a new folder.
-            TileGrid(all + null, { it?.key?.text() ?: "new" }) { folder, place ->
+            TileGrid(all + null, { it?.key?.text() ?: "new" }, min = FolderTileMin) { folder, place ->
                 if (folder == null) {
                     NewFolderTile(folders.onCreate, place)
                 } else {
@@ -253,33 +253,6 @@ internal fun LazyListScope.folderShelves(
                 }
             }
         }
-    }
-}
-
-// One folder as a tile the size of a source: its icon, its name and how many sources it holds. A tap opens it.
-@Composable
-private fun FolderTile(folder: SourceFolder, onOpen: () -> Unit, modifier: Modifier, menu: @Composable () -> Unit) {
-    Row(
-        modifier.softPress(onOpen).padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(folderIcon(folder.key), null, Modifier.size(40.dp).padding(6.dp), tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                folderTitle(folder.key, folder.name),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                pluralStringResource(Res.plurals.sources_count, folder.sources.size, folder.sources.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-            )
-        }
-        menu()
     }
 }
 

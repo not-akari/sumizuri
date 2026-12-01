@@ -192,27 +192,3 @@ internal fun OwnFolderMenu(folder: OwnFolder, onRename: (String) -> Unit, onDele
         ) { deleting = false }
     }
 }
-
-// The tile at the end of the folders that makes a new one.
-@Composable
-internal fun NewFolderTile(onCreate: (String) -> Unit, modifier: Modifier = Modifier) {
-    var asking by remember { mutableStateOf(false) }
-    Row(
-        modifier.softPress({ asking = true }).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(Icons.Outlined.CreateNewFolder, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(
-            stringResource(Res.string.folder_new),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-    if (asking) {
-        FolderNameDialog("", {
-            asking = false
-            onCreate(it)
-        }) { asking = false }
-    }
-}
