@@ -73,7 +73,8 @@ internal fun slicesOf(state: DiscoverState, editing: Boolean, kept: MutableMap<S
             ?: (if (endless) null else section.style.restCount())
             ?: EditGridCount.takeIf { editing && section.style == SectionStyle.Grid }
         val page = key?.let { state.pages[it] }
-        val from = if (section.fromTop) 0 else key?.let { used[it] } ?: 0
+        // A chart is numbered from the top, so it always starts at the first title, whatever the parts above it showed.
+        val from = if (section.fromTop || section.style == SectionStyle.Chart) 0 else key?.let { used[it] } ?: 0
         val all: List<Shown> = when {
             section.content == SectionContent.Strip -> emptyList()
 

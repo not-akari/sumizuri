@@ -197,7 +197,7 @@ private fun Details(section: BrowseSection, onChange: (BrowseSection) -> Unit) {
             icon = Icons.Outlined.FormatSize,
         ) { onChange(section.copy(size = it)) }
     }
-    if (section.content.fromSources) {
+    if (section.content.fromSources && section.style != SectionStyle.Chart) {
         SwitchSetting(
             stringResource(Res.string.browse_section_from_top),
             section.fromTop,
