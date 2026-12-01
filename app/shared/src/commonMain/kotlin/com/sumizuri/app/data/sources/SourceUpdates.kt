@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.update
 // The repos are asked at most this often when the app opens, in milliseconds.
 private const val CheckEveryMs = 6 * 60 * 60 * 1000L
 
+// The pass over folders this version of the app wants done. Raising it makes every device look again once, as when the app first read folders.
+private const val FolderPass = 1
+
 // Finds the installed sources that have a newer version in the repo they came from, and updates one of them or all of them.
 class SourceUpdates(
     private val sources: SourceRepository,
@@ -81,6 +84,7 @@ class SourceUpdates(
             checked.value = true
             if (unanswered.isEmpty()) {
                 settings.setLastSourceCheck(nowMillis())
+                settings.setFolderPass(FolderPass)
                 AppLog.info("updates", "source check done, ${list.size} updates")
             } else {
                 // Not marked as done, so the check is tried again soon instead of in six hours.
@@ -94,9 +98,10 @@ class SourceUpdates(
         }
     }
 
-    // The check that runs when the app opens.
+    // The check that runs when the app opens. It also runs once when the folders were never looked at, so sources installed before the app read folders do not wait six hours for theirs.
     suspend fun checkIfDue() {
-        if (nowMillis() - settings.lastSourceCheck() >= CheckEveryMs) check()
+        val due = nowMillis() - settings.lastSourceCheck() >= CheckEveryMs
+        if (due || settings.folderPass() < FolderPass) check()
     }
 
     suspend fun update(update: SourceUpdate) {
