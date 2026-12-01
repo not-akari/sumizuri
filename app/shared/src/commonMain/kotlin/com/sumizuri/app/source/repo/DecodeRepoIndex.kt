@@ -71,6 +71,7 @@ private fun decodeSource(json: JsonObject, base: String): RepoSource {
         json["imageHeaders"]?.let { put("imageHeaders", it) }
         json["settingsSchema"]?.let { put("settingsSchema", it) }
         rating?.let { put("contentRating", it) }
+        json.string("category")?.let { put("category", it) }
         json.string("status")?.let { put("status", it) }
         json.string("statusNote")?.let { put("statusNote", it) }
     }

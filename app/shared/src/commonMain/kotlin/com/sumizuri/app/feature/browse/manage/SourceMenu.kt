@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PushPin
@@ -31,6 +32,7 @@ import com.sumizuri.app.shared.resources.browse_unpin
 import com.sumizuri.app.shared.resources.discover_bring_back
 import com.sumizuri.app.shared.resources.discover_send_hidden
 import com.sumizuri.app.shared.resources.ext_edit_open_code
+import com.sumizuri.app.shared.resources.folder_move
 import com.sumizuri.app.shared.resources.source_migrate_titles
 import com.sumizuri.app.shared.resources.source_remove_menu
 import com.sumizuri.app.shared.resources.title_action_web
@@ -52,6 +54,8 @@ internal class SourceCalls(
     val onMigrate: ((InstalledSource) -> Unit)? = null,
     // Sends a source to Hidden on Browse or brings it back, where the page offers it.
     val onHide: ((InstalledSource, Boolean) -> Unit)? = null,
+    // Moves a source to another folder, where the page offers it.
+    val onMove: ((InstalledSource) -> Unit)? = null,
 )
 
 // The menu of an installed source: pin it, turn it off or on, open its site, open its code, and remove it. The source for the files on the device is part of the app, so it keeps only the pin.
@@ -87,6 +91,12 @@ internal fun SourceMenu(
             }
         }
         if (local) return@AppMenu
+        calls.onMove?.let { move ->
+            Item(Res.string.folder_move, Icons.Outlined.DriveFileMove) {
+                onDismiss()
+                move(source)
+            }
+        }
         if (source.baseUrl.isNotBlank()) {
             Item(Res.string.title_action_web, Icons.Outlined.Public) {
                 onDismiss()

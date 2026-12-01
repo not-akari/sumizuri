@@ -78,6 +78,7 @@ internal fun ReposScreen(
     missing: List<Title>,
     linking: LinkRun,
     calls: ReposCalls,
+    folders: RepoFolders,
 ) {
     val updates = state.updates
     var query by rememberSaveable { mutableStateOf("") }
@@ -109,7 +110,7 @@ internal fun ReposScreen(
         },
         onSet = { picked = it },
     )
-    HidingBarFrame(top = { Bar(state, calls) { picking = true } }) {
+    HidingBarFrame(top = { Bar(state, calls, folders) { picking = true } }) {
         PageList(gap = 14.dp) {
             item(key = "find") {
                 AppSearchBar(
@@ -172,7 +173,10 @@ internal fun ReposScreen(
                     )
                 }
             }
+            if (folders.on) folderShelves(shown, words.isNotEmpty(), pinned, folders, calls, pick)
             for (shelf in shelves) {
+                // By folder, only the sources of the device keep their shelf, as they are in no folder.
+                if (folders.on && shelf.key != DeviceShelf) continue
                 item(key = "shelf:${shelf.key}") {
                     Panel(Modifier.animateItem()) {
                         ShelfHead(shelf, state.repos.size > 1, calls, pick)
@@ -255,7 +259,7 @@ private fun ShelfHead(
 
 // The name of the page, what the last look for updates found, and the buttons that look again and add.
 @Composable
-private fun Bar(state: ExtensionsState, calls: ReposCalls, onPick: () -> Unit) {
+private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders, onPick: () -> Unit) {
     val updates = state.updates
     val subtitle = when {
         updates.updates.isNotEmpty() -> pluralStringResource(
@@ -276,6 +280,7 @@ private fun Bar(state: ExtensionsState, calls: ReposCalls, onPick: () -> Unit) {
                 IconButton(calls.onCheck) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.sources_check)) }
             }
         }
+        FolderSwitch(folders)
         IconButton(onPick) { Icon(Icons.Outlined.Checklist, stringResource(Res.string.repos_select)) }
         AddMenu(calls)
     }

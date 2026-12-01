@@ -7,9 +7,12 @@ import com.sumizuri.app.data.work.BusyKind
 import com.sumizuri.app.data.work.BusyWork
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.RepoClient
+import com.sumizuri.app.source.repo.RepoIndex
 import com.sumizuri.app.source.repo.RepoSource
+import com.sumizuri.app.source.repo.categoryChanges
 import com.sumizuri.app.source.repo.originId
 import com.sumizuri.app.source.repo.updatesAvailable
+import com.sumizuri.app.source.repo.withCategoryFrom
 import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +57,7 @@ class SourceUpdates(
             val installed = sources.installed.first()
             val list = mutableListOf<SourceUpdate>()
             val unanswered = mutableListOf<String>()
+            val indexes = mutableMapOf<String, RepoIndex>()
             for (repo in repos.repos.first()) {
                 val index = client.fetchIndex(repo.url).valueOrNull()
                 if (index == null) {
@@ -62,10 +66,16 @@ class SourceUpdates(
                     list += found.value.filter { it.repoUrl == repo.url }
                     continue
                 }
+                indexes[repo.url] = index
                 for (newer in updatesAvailable(installed, index, repo.url)) {
                     val have = installed.firstOrNull { it.repoUrl == repo.url && it.originId == newer.id } ?: continue
                     list += SourceUpdate(have.id, have.name, repo.url, have.version, newer)
                 }
+            }
+            // The folder each repo now gives its sources reaches the installed ones without an update. The source is read again, so one updated meanwhile keeps its new code.
+            for (changed in categoryChanges(installed, indexes)) {
+                val fresh = sources.find(changed.id) ?: continue
+                sources.save(withCategoryFrom(fresh, changed))
             }
             found.value = list
             checked.value = true
