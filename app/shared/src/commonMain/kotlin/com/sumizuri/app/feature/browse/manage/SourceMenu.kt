@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PushPin
@@ -92,7 +92,7 @@ internal fun SourceMenu(
         }
         if (local) return@AppMenu
         calls.onMove?.let { move ->
-            Item(Res.string.folder_move, Icons.Outlined.DriveFileMove) {
+            Item(Res.string.folder_move, Icons.AutoMirrored.Outlined.DriveFileMove) {
                 onDismiss()
                 move(source)
             }
