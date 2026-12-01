@@ -74,7 +74,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 // How tall a spotlight card is on a narrow and a wide window, the widest it grows, and how long it stays before the next one comes.
-private val NarrowHeight = 236.dp
+private val NarrowHeight = 200.dp
 private val WideHeight = 280.dp
 private val CardMaxWidth = 960.dp
 private const val StayMs = 7_000
@@ -255,7 +255,7 @@ private fun SpotlightCard(
                         Modifier.widthIn(max = 560.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.72f),
-                        maxLines = if (wide) 4 else 3,
+                        maxLines = if (wide) 4 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
