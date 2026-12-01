@@ -91,6 +91,7 @@ class SessionRepository(private val db: AppDatabase) {
         }.distinctUntilChanged()
 
     suspend fun setHiddenSources(ids: Set<String>) = put(HiddenSourcesKey, ids.sorted().joinToString(","))
+
     // The folders the person made for the sources, and where they moved each source, by source id, as cat:<category> or own:<folder id>.
     fun browseFolders(): Flow<List<OwnFolder>> = db
         .settings()
