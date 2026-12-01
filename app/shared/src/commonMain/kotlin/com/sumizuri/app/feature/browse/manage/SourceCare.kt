@@ -14,10 +14,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// What the menu of an installed source does: pin it, turn it off or on, and remove it, which asks first when saved titles came from it.
 // Sources about to be removed together while saved titles still came from them.
 internal class ManyRemove(val ids: List<String>, val titles: Int)
 
+// What the menu of an installed source does: pin it, turn it off or on, and remove it, which asks first when saved titles came from it.
 internal class SourceCare(
     private val sources: SourceRepository,
     private val manager: SourceManager,
@@ -97,7 +97,5 @@ internal class SourceCare(
     private suspend fun remove(id: String) {
         manager.close(id)
         sources.remove(id)
-        val pinned = session.browsePinned().first()
-        if (id in pinned) session.setBrowsePinned(pinned - id)
     }
 }

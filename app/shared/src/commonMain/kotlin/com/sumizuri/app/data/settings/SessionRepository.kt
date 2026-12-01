@@ -12,6 +12,7 @@ import com.sumizuri.app.data.model.facetsText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -77,6 +78,19 @@ class SessionRepository(private val db: AppDatabase) {
         }.distinctUntilChanged()
 
     suspend fun setHiddenSuggestions(keys: Set<String>) = put(HiddenSuggestionsKey, keys.sorted().joinToString("\n"))
+
+    // Lets go of what Browse kept about a source that was removed: its pin, its place in Hidden, the folder it was moved to and its hidden suggestions.
+    suspend fun forgetSource(id: String) {
+        val pinned = browsePinned().first()
+        if (id in pinned) setBrowsePinned(pinned - id)
+        val away = hiddenSources().first()
+        if (id in away) setHiddenSources(away - id)
+        val moved = browseFolderOf().first()
+        if (id in moved) setBrowseFolderOf(moved - id)
+        val hidden = hiddenSuggestions().first()
+        val left = hidden.filterTo(HashSet()) { !it.startsWith("$id|") }
+        if (left.size != hidden.size) setHiddenSuggestions(left)
+    }
 
     // The sources sent to Hidden on Browse, by id.
     fun hiddenSources(): Flow<Set<String>> = db
