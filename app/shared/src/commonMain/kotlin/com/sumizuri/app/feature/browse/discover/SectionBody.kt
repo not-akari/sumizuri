@@ -57,6 +57,8 @@ internal class SectionPage(
     val cell: Dp,
     val gap: Dp,
     val editing: Boolean,
+    // What the strip keeps across choices.
+    val strip: StripMemory,
 )
 
 // The parts in order with the titles each shows. Parts that show the same list go on from each other, so each takes the next titles of it. A list that a part holds is kept as the same list while it has the same titles, so the part is not drawn again for nothing.
@@ -116,7 +118,7 @@ internal fun LazyListScope.sectionParts(slice: Slice, page: SectionPage) {
     val showSource =
         section.showSource && (section.content.fromSources.not() || (section.source == null && state.chosen == null))
     when (section.style) {
-        SectionStyle.Strip -> item(key = id) { SourceStrip(state, page.calls) }
+        SectionStyle.Strip -> item(key = id) { SourceStrip(state, page.calls, page.strip) }
 
         SectionStyle.Spotlight -> item(key = id) {
             val picks = slice.items.filterIsInstance<Pick>()
