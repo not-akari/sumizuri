@@ -82,12 +82,15 @@ fun moved(before: Map<String, String>, sourceId: String, to: FolderKey, factory:
 fun withoutFolder(before: Map<String, String>, folderId: String): Map<String, String> =
     before.filterValues { it != FolderKey.Own(folderId).text() }
 
-// Saving what the person does, the same on a phone, a computer and a TV.
+// Saving what the person does. It is kept on this device, as the session is not synced.
 suspend fun SessionRepository.moveSource(source: InstalledSource, to: FolderKey) =
     setBrowseFolderOf(moved(browseFolderOf().first(), source.id, to, factoryFolderOf(source)))
 
 suspend fun SessionRepository.addBrowseFolder(name: String): FolderKey {
+    val folders = browseFolders().first()
+    // A folder of the same name is the one meant, so no two folders share a name.
+    folders.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return FolderKey.Own(it.id) }
     val id = Random.nextLong().toULong().toString(36)
-    setBrowseFolders(browseFolders().first() + OwnFolder(id, name))
+    setBrowseFolders(folders + OwnFolder(id, name))
     return FolderKey.Own(id)
 }
