@@ -7,6 +7,7 @@ import com.sumizuri.app.data.browse.fromSources
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_for_you
 import com.sumizuri.app.shared.resources.browse_for_you_hint
+import com.sumizuri.app.shared.resources.browse_for_you_hint_two
 import com.sumizuri.app.shared.resources.browse_from
 import com.sumizuri.app.shared.resources.browse_latest
 import com.sumizuri.app.shared.resources.browse_more
@@ -23,7 +24,7 @@ internal class HeadText(val title: String, val note: String?)
 @Composable
 internal fun headOf(slice: Slice, state: DiscoverState): HeadText {
     val section = slice.section
-    val own = section.source?.let { id -> state.strip.firstOrNull { it.id == id } }
+    val own = section.source?.let { id -> (state.strip + state.hiddenSources).firstOrNull { it.id == id } }
     val one = if (section.content.fromSources) own ?: state.chosen else null
     val usual = when (section.content) {
         SectionContent.Popular -> when (section.style) {
@@ -44,17 +45,17 @@ internal fun headOf(slice: Slice, state: DiscoverState): HeadText {
         else -> stringResource(section.content.label())
     }
     val note = when {
+        section.content == SectionContent.ForYou && state.genres.size >= 2 ->
+            stringResource(Res.string.browse_for_you_hint_two, state.genres[0], state.genres[1])
+
         section.content == SectionContent.ForYou && state.genres.isNotEmpty() ->
-            stringResource(Res.string.browse_for_you_hint, state.genres.joinToString(" and "))
+            stringResource(Res.string.browse_for_you_hint, state.genres[0])
 
         !section.content.fromSources -> null
 
-        one != null -> if (section.content == SectionContent.Popular &&
-            section.style != SectionStyle.Chart
-        ) {
-            null
-        } else {
-            one.name
+        // A popular row already names its one source in its title.
+        one != null -> one.name.takeUnless {
+            section.content == SectionContent.Popular && section.style != SectionStyle.Chart
         }
 
         slice.from > 0 -> null
