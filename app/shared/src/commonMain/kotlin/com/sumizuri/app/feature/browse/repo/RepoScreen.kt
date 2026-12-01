@@ -19,23 +19,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.sumizuri.app.feature.browse.hub.UpdateNotice
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.all
 import com.sumizuri.app.shared.resources.remove
 import com.sumizuri.app.shared.resources.repo_copy_address
 import com.sumizuri.app.shared.resources.repo_empty
+import com.sumizuri.app.shared.resources.repo_install_all
 import com.sumizuri.app.shared.resources.repo_filtered_empty
 import com.sumizuri.app.shared.resources.repo_obsolete
 import com.sumizuri.app.shared.resources.repo_obsolete_hint
 import com.sumizuri.app.shared.resources.repo_search_hint
 import com.sumizuri.app.shared.resources.repo_show_nsfw
 import com.sumizuri.app.shared.resources.section_count
-import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.card.SoftGap
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
-import com.sumizuri.app.ui.kit.chips.ChipSeparator
 import com.sumizuri.app.ui.kit.chips.ChoiceChip
 import com.sumizuri.app.ui.kit.chips.ToggleChip
 import com.sumizuri.app.ui.kit.cover.SourceMark
@@ -52,8 +50,16 @@ import com.sumizuri.app.ui.text.languageName
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
+import com.sumizuri.app.ui.kit.card.SectionHead
+import com.sumizuri.app.ui.kit.cover.SourceRing
+import org.jetbrains.compose.resources.pluralStringResource
+import com.sumizuri.app.shared.resources.sources_count
+import com.sumizuri.app.ui.kit.chips.FilterTabs
+import com.sumizuri.app.ui.kit.page.ToolLine
+import com.sumizuri.app.shared.resources.sources_update_all
+import com.sumizuri.app.shared.resources.sources_updates_notice
 
-// The sources one repo lists, under a heading for each language, with a choice of kind, narrowed by typing, each tile with the one thing to do with it. The tiles use the whole width, while what stands above them keeps a readable one.
+// The sources one repo lists, under a heading for each language, with the kinds as tabs, a field that narrows them by name and the languages as chips, each tile with the one thing to do with it. Everything uses the whole width like Browse.
 @Composable
 fun RepoScreen(state: RepoState, actions: RepoActions) {
     val kind = state.kind
@@ -75,19 +81,18 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
         ) {
             readableLine("status") { LoadStatus(state.loading, state.error, actions.onLoad) }
             if (state.available.isNotEmpty()) {
-                readableLine(
-                    "search",
-                ) { AppSearchBar(state.query, actions.onQuery, stringResource(Res.string.repo_search_hint)) }
-                // The chips use the whole width, so a long row of languages does not need a sideways scroll on a wide window.
                 fullSpan("chips") {
                     Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChipRow {
-                            if (state.kinds.size > 1 && kind != null) {
-                                for (each in state.kinds) {
-                                    ChoiceChip(stringResource(each.label), each == kind) { actions.onKind(each) }
+                        ToolLine(
+                            field = {
+                                AppSearchBar(state.query, actions.onQuery, stringResource(Res.string.repo_search_hint), it)
+                            },
+                            tabs = {
+                                if (state.kinds.size > 1 && kind != null) {
+                                    FilterTabs(state.kinds.map { it to stringResource(it.label) }, kind, actions.onKind)
                                 }
-                                if (state.hasNsfw) ChipSeparator()
-                            }
+                            },
+                        ) {
                             if (state.hasNsfw) {
                                 ToggleChip(stringResource(Res.string.repo_show_nsfw), state.showNsfw, {
                                     actions.onShowNsfw(!state.showNsfw)
@@ -111,7 +116,14 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
                     }
                 }
                 if (updates.isNotEmpty()) {
-                    readableLine("updates") { UpdateNotice(updates.size, state.busy.isEmpty(), actions.onUpdateAll) }
+                    fullSpan("updates") {
+                        SectionHead(
+                            pluralStringResource(Res.plurals.sources_updates_notice, updates.size, updates.size),
+                            Modifier.animateItem(),
+                            action = stringResource(Res.string.sources_update_all).takeIf { state.busy.isEmpty() },
+                            onAction = actions.onUpdateAll,
+                        )
+                    }
                 }
             }
             if (!state.loading && state.error == null && state.available.isEmpty()) {
@@ -121,9 +133,13 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
             }
             for (group in groups) {
                 fullSpan("label:${group.language}") {
-                    AppSectionLabel(
-                        stringResource(Res.string.section_count, languageName(group.language), group.sources.size),
-                        Modifier.animateItem(),
+                    SectionHead(
+                        languageName(group.language),
+                        Modifier.animateItem().padding(bottom = 4.dp),
+                        note = pluralStringResource(Res.plurals.sources_count, group.sources.size, group.sources.size),
+                        action = stringResource(Res.string.repo_install_all)
+                            .takeIf { group.sources.any { state.installed[it.id] == null } && state.busy.isEmpty() },
+                        onAction = { actions.onInstallAll(group.sources) },
                     )
                 }
                 items(group.sources, key = { source -> "${group.language}:${source.id}" }) { source ->
@@ -141,13 +157,10 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
             val obsolete = state.obsolete
             if (obsolete.isNotEmpty()) {
                 fullSpan("label:obsolete") {
-                    AppSectionLabel(
-                        stringResource(
-                            Res.string.section_count,
-                            stringResource(Res.string.repo_obsolete),
-                            obsolete.size,
-                        ),
-                        Modifier.animateItem(),
+                    SectionHead(
+                        stringResource(Res.string.repo_obsolete),
+                        Modifier.animateItem().padding(bottom = 4.dp),
+                        note = pluralStringResource(Res.plurals.sources_count, obsolete.size, obsolete.size),
                     )
                 }
                 items(obsolete, key = { have -> "obsolete:${have.id}" }) { have ->
@@ -155,7 +168,7 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
                         have.name,
                         modifier = Modifier.animateItem().entrance().softCard(),
                         subtitle = stringResource(Res.string.repo_obsolete_hint),
-                        leading = { SourceMark(have.iconUrl, size = 40.dp) },
+                        leading = { SourceRing(have.iconUrl, have.id, size = 34.dp) },
                         trailing = {
                             IconButton({
                                 actions.onRemove(have.id, have.name)

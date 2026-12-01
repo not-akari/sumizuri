@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -45,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -66,9 +66,12 @@ import com.sumizuri.app.ui.kit.cover.focus.rememberSoftCover
 import com.sumizuri.app.ui.kit.image.imageRequest
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed
+import com.sumizuri.app.ui.kit.scroll.SideArrows
+import com.sumizuri.app.ui.kit.scroll.mouseDragPager
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
 // How tall a spotlight card is on a narrow and a wide window, the widest it grows, and how long it stays before the next one comes.
 private val NarrowHeight = 236.dp
@@ -90,28 +93,51 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
     val inSight = LocalTabShown.current && !LocalTabsCovered.current
     val running = !LocalReduceMotion.current && !touched && !hovered && inSight && picks.size > 1
     AutoTurn(pager, fill, running)
+    val side = PageGutter
+    val page = MaterialTheme.colorScheme.background
+    val scope = rememberCoroutineScope()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BoxWithConstraints(Modifier.bleed(PageGutter).fillMaxWidth().hoverable(hover)) {
-            val wide = maxWidth >= 720.dp
-            val width = min(maxWidth - PageGutter * 2 - 28.dp, CardMaxWidth)
-            HorizontalPager(
-                pager,
-                pageSize = PageSize.Fixed(width),
-                contentPadding = PaddingValues(horizontal = PageGutter),
-                pageSpacing = 12.dp,
-                key = { picks[it].key },
-            ) { index ->
-                val pick = picks[index]
-                SpotlightCard(
-                    pick,
-                    details[pick.key],
-                    index + 1,
-                    if (wide) WideHeight else NarrowHeight,
-                    wide,
-                ) { onOpen(pick) }
+        SideArrows(
+            pager.canScrollBackward,
+            pager.canScrollForward,
+            { forward ->
+                touched = true
+                pager.animateScrollToPage((pager.currentPage + if (forward) 1 else -1).coerceIn(0, picks.size - 1))
+            },
+            Modifier.bleed(side).fillMaxWidth(),
+            hover = hover,
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // The cards start in line with the page, and the ones after show to the right, stepped back.
+                val room = maxWidth - side * 2
+                val wide = room >= 720.dp - PageGutter * 2
+                val width = min(room - 28.dp, CardMaxWidth)
+                HorizontalPager(
+                    pager,
+                    // A mouse drags the cards like a finger, which stops them turning by themselves as a touch does.
+                    Modifier.mouseDragPager(pager) { touched = true },
+                    pageSize = PageSize.Fixed(width),
+                    contentPadding = PaddingValues(horizontal = side),
+                    pageSpacing = 12.dp,
+                    key = { picks[it].key },
+                ) { index ->
+                    val pick = picks[index]
+                    SpotlightCard(
+                        pick,
+                        details[pick.key],
+                        index + 1,
+                        if (wide) WideHeight else NarrowHeight,
+                        wide,
+                        // A shade of the page color rather than a see-through layer, which would cost a picture of its own every frame.
+                        Modifier.drawWithContent {
+                            drawContent()
+                            val away = abs(pager.currentPage - index + pager.currentPageOffsetFraction).coerceAtMost(1f)
+                            if (away > 0f) drawRect(page.copy(alpha = away * 0.55f))
+                        },
+                    ) { onOpen(pick) }
+                }
             }
         }
-        val scope = rememberCoroutineScope()
         TurnBars(picks.size, pager.currentPage, { if (running) fill.value else 1f }) { page ->
             touched = true
             scope.launch { pager.animateScrollToPage(page) }
@@ -172,7 +198,15 @@ private fun TurnBars(count: Int, current: Int, fill: () -> Float, onPick: (Int) 
 
 // One title large: a blurred copy of its cover behind, its seal with its place, name, rating, source, genres and the start of its story, and the cover itself laid on the right at a slight turn.
 @Composable
-private fun SpotlightCard(pick: Pick, detail: SourceEntry?, rank: Int, height: Dp, wide: Boolean, onClick: () -> Unit) {
+private fun SpotlightCard(
+    pick: Pick,
+    detail: SourceEntry?,
+    rank: Int,
+    height: Dp,
+    wide: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val entry = detail ?: pick.entry
     val shape = RoundedCornerShape(28.dp)
     val url = pick.title.coverUrl
@@ -182,6 +216,7 @@ private fun SpotlightCard(pick: Pick, detail: SourceEntry?, rank: Int, height: D
             .fillMaxWidth()
             .height(height)
             .clip(shape)
+            .then(modifier)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick),
     ) {
@@ -191,7 +226,8 @@ private fun SpotlightCard(pick: Pick, detail: SourceEntry?, rank: Int, height: D
                 null,
                 Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.High,
+                // The picture is already blurred, so the cheapest smoothing looks the same.
+                filterQuality = FilterQuality.Low,
             )
         }
         // A dark wash, so the words read the same over any cover and in any theme.

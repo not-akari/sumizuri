@@ -10,9 +10,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,41 +29,49 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.feature.browse.manage.PinBadge
+import com.sumizuri.app.feature.browse.manage.SourceMenu
+import com.sumizuri.app.feature.browse.manage.onRightClick
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_add_sources
 import com.sumizuri.app.shared.resources.browse_all
@@ -75,29 +84,37 @@ import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverTile
 import com.sumizuri.app.ui.kit.cover.SourceMark
+import com.sumizuri.app.ui.kit.page.EdgeRow
 import com.sumizuri.app.ui.kit.page.PageGutter
-import com.sumizuri.app.ui.kit.page.bleed
-import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import com.sumizuri.app.ui.theme.LocalThemeSpec
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.ceil
 
-// How wide a cover is in a row, and how close to the end of a row the next page is asked for.
-internal val RowCover = 124.dp
+// How wide a cover is in a row unless the page says, and how close to the end of a row the next page is asked for.
+private val RowCover = 124.dp
 private const val RowMoreWithin = 4
 
-// The sources of the kind as round icons, all of them mixed first. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
+// How wide a cover in a row is and the space between them, which the page sets to match its grid.
+@Immutable
+internal class RowLook(val cover: Dp, val gap: Dp)
+
+internal val LocalRowLook = staticCompositionLocalOf { RowLook(RowCover, 12.dp) }
+
+// The size the grid of a page this wide gives each cell, so the rows above it have covers just as big.
+internal fun rowLook(width: Dp, cell: Dp, gap: Dp): RowLook {
+    val room = (width - PageGutter * 2).coerceAtLeast(cell)
+    val columns = ceil(room / (cell + gap)).toInt().coerceAtLeast(1)
+    return RowLook((room - gap * (columns - 1)) / columns, gap)
+}
+
+// The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
 @Composable
 internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
     val list = rememberLazyListState()
-    LazyRow(
-        Modifier.bleed(PageGutter).fillMaxWidth().mouseDragScroll(list, horizontal = true),
-        state = list,
-        contentPadding = PaddingValues(horizontal = PageGutter),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    EdgeRow(list, 6.dp) {
         item("all") {
             StripItem(
                 stringResource(Res.string.browse_all),
@@ -106,7 +123,13 @@ internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
             ) { MixedMark() }
         }
         items(state.strip, key = { it.id }) { source ->
-            StripItem(source.name, state.chosen?.id == source.id, { calls.onSource(source.id) }) {
+            StripItem(
+                source.name,
+                state.chosen?.id == source.id,
+                { calls.onSource(source.id) },
+                source.id in state.pinned,
+                { open, dismiss -> SourceMenu(source, source.id in state.pinned, open, dismiss, calls.source) },
+            ) {
                 SourceMark(source.iconUrl, Modifier.clip(CircleShape), size = StripPicture, sourceId = source.id)
             }
         }
@@ -126,7 +149,17 @@ private fun MixedMark() {
 }
 
 @Composable
-private fun StripItem(name: String, chosen: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun StripItem(
+    name: String,
+    chosen: Boolean,
+    onClick: () -> Unit,
+    pinned: Boolean = false,
+    // The menu of the source, which a long press or a right click opens.
+    menu: (@Composable (open: Boolean, dismiss: () -> Unit) -> Unit)? = null,
+    picture: @Composable () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
     val ink = MaterialTheme.colorScheme.primary
     val still = LocalReduceMotion.current
     val ring by animateColorAsState(if (chosen) ink else Color.Transparent, label = "strip ring")
@@ -139,20 +172,34 @@ private fun StripItem(name: String, chosen: Boolean, onClick: () -> Unit, pictur
     val touch = remember { MutableInteractionSource() }
     Column(
         Modifier
-            .clickable(touch, indication = null, role = Role.Tab, onClick = onClick)
+            .combinedClickable(
+                touch,
+                indication = null,
+                role = Role.Tab,
+                onLongClick = menu?.let { { open = true } },
+                onClick = onClick,
+            ).then(if (menu != null) Modifier.onRightClick { open = true } else Modifier)
             .semantics { contentDescription = name }
             .padding(horizontal = 2.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier
-                .size(StripPicture + 10.dp)
-                .clip(CircleShape)
-                .indication(touch, ripple())
-                .border(2.dp, ring, CircleShape)
-                .graphicsLayer { alpha = shown },
-            contentAlignment = Alignment.Center,
-        ) { picture() }
+        Box {
+            Box(
+                Modifier
+                    .size(StripPicture + 10.dp)
+                    .clip(CircleShape)
+                    .indication(touch, ripple())
+                    .border(2.dp, ring, CircleShape)
+                    .graphicsLayer {
+                        alpha = shown
+                        // The fade is put on each stroke, so the faded icons need no picture of their own.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+                contentAlignment = Alignment.Center,
+            ) { picture() }
+            if (pinned) PinBadge(Modifier.align(Alignment.TopEnd))
+            menu?.invoke(open) { open = false }
+        }
         // A short stroke of the brush, thicker at its start, as ink leaves it.
         Box(
             Modifier
@@ -163,31 +210,6 @@ private fun StripItem(name: String, chosen: Boolean, onClick: () -> Unit, pictur
                 .clip(RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 1.dp, bottomEnd = 6.dp))
                 .background(ink),
         )
-    }
-}
-
-// The name of a part of the page, a quiet line under it, and a way to more of it.
-@Composable
-internal fun SectionHead(title: String, note: String? = null, action: String? = null, onAction: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (note != null) {
-                Text(
-                    note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (action != null) {
-            TextButton(onAction) {
-                Text(action, Modifier.widthIn(max = 200.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
-            }
-        }
     }
 }
 
@@ -207,37 +229,34 @@ internal fun MoreNearEnd(list: LazyListState, onMore: () -> Unit) {
 // A row of covers that scrolls sideways to the edges of the page and asks for more as it nears its end.
 @Composable
 internal fun CoverRow(
-    picks: List<Pick>,
+    picks: List<Shown>,
     loading: Boolean,
     owned: Set<String>,
     showSource: Boolean,
-    onOpen: (Pick) -> Unit,
+    cover: Dp,
+    onOpen: (Shown) -> Unit,
     onMore: () -> Unit,
 ) {
     val list = rememberLazyListState()
+    val look = LocalRowLook.current
     MoreNearEnd(list, onMore)
-    LazyRow(
-        Modifier.bleed(PageGutter).fillMaxWidth().mouseDragScroll(list, horizontal = true),
-        state = list,
-        contentPadding = PaddingValues(horizontal = PageGutter),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    EdgeRow(list, look.gap) {
         items(picks, key = { it.key }) { pick ->
-            Column(Modifier.animateItem().width(RowCover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CoverTile(pick.title, { onOpen(pick) }, saved = pick.name in owned, showUnread = false)
+            Column(Modifier.animateItem().width(cover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                CoverTile(pick.title, { onOpen(pick) }, saved = pick is Pick && pick.name in owned, showUnread = false)
                 if (showSource) SourceLabel(pick)
             }
         }
         // The places have no key, so covers that arrive in front of them do not move the row.
-        if (loading) items(if (picks.isEmpty()) 6 else 2) { CoverPlace(Modifier.width(RowCover)) }
+        if (loading) items(if (picks.isEmpty()) 6 else 2) { CoverPlace(Modifier.width(cover)) }
     }
 }
 
 // The name of the source under a cover, for lists that mix sources.
 @Composable
-internal fun SourceLabel(pick: Pick, modifier: Modifier = Modifier) {
+internal fun SourceLabel(pick: Shown, modifier: Modifier = Modifier) {
     Text(
-        pick.source.name,
+        pick.from,
         modifier,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline,
@@ -267,8 +286,10 @@ internal fun CoverPlace(
         modifier
             .then(if (aspect != null) Modifier.aspectRatio(aspect) else Modifier)
             .clip(MaterialTheme.shapes.medium)
-            .graphicsLayer { alpha = glow.value }
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .graphicsLayer {
+                alpha = glow.value
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }.background(MaterialTheme.colorScheme.surfaceContainerHigh),
     )
 }
 

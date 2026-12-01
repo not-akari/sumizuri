@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private const val BrowseKindKey = "session.browseKind"
-private const val BrowseGroupingKey = "session.browseGrouping"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
 private const val LibraryKindKey = "session.libraryKind"
@@ -35,11 +34,6 @@ class SessionRepository(private val db: AppDatabase) {
     suspend fun browseKind(): Int? = db.settings().get(BrowseKindKey)?.toIntOrNull()
 
     suspend fun setBrowseKind(code: Int) = put(BrowseKindKey, code.toString())
-
-    // How the Browse wall puts its sources under headings, by the name of the way, or null while none was chosen.
-    suspend fun browseGrouping(): String? = db.settings().get(BrowseGroupingKey)
-
-    suspend fun setBrowseGrouping(name: String) = put(BrowseGroupingKey, name)
 
     // The name of the listing, such as Popular or Latest.
     suspend fun browseListing(): String? = db.settings().get(BrowseListingKey)
