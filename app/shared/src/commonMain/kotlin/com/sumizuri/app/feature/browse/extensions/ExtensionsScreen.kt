@@ -98,6 +98,10 @@ internal fun ReposScreen(
     val shelves = remember(shown, state.repos, words) {
         shelvesOf(shown, state.repos).filter { words.isEmpty() || it.sources.isNotEmpty() }
     }
+    // Worked out only when the folders show, and again only when the sources or the folders change.
+    val inFolders = remember(shown, folders.on, folders.own, folders.moved) {
+        if (folders.on) shownFolders(shown, folders) else emptyList()
+    }
     val off = remember(shown) {
         shown.filter { !it.enabled && !LocalSources.isLocal(it.id) }.sortedBy { it.name.lowercase() }
     }
@@ -173,7 +177,7 @@ internal fun ReposScreen(
                     )
                 }
             }
-            if (folders.on) folderShelves(shown, words.isNotEmpty(), pinned, folders, calls, pick)
+            if (folders.on) folderShelves(inFolders, words.isNotEmpty(), pinned, folders, calls, pick)
             for (shelf in shelves) {
                 // By folder, only the sources of the device keep their shelf, as they are in no folder.
                 if (folders.on && shelf.key != DeviceShelf) continue
