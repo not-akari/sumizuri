@@ -257,20 +257,19 @@ class LibrarySyncer(
                 null
             }
             // With nothing agreed on yet, both sides are joined and nothing is taken as removed.
-            val base =
-                saved?.state
-                    ?: if (legacy !=
-                        null
-                    ) {
-                        readOldBase("$databasePath.sync-${account.userId}-$libraryId.json".toPath())
-                    } else {
-                        SyncState()
-                    }
+            val oldBase = "$databasePath.sync-${account.userId}-$libraryId.json".toPath()
+            val base = saved?.state ?: if (legacy != null) readOldBase(oldBase) else SyncState()
             val rowsServer = SyncRowCodec.overlay(saved?.state ?: SyncState(), pulled.rows.values)
             val server = legacy?.let(::stateOf) ?: rowsServer
             val insertFrom = legacy ?: SyncRowCodec.backupOf(pulled.rows.values)
             val serverExtras = pulled.rows[RowKind.Extras]?.extras ?: saved?.extras
-            val localBackup = readSumizuriBackup(packLibrary(writer, withSources, withSettings))
+            val localText = packLibrary(writer, withSources, withSettings)
+            // Nothing came from the server and the library is as it was at the last sync, so reading it all to merge would change nothing.
+            if (pulled.rows.isEmpty() && saved?.print == printOf(localText)) {
+                AppLog.info("sync", "nothing changed on either side")
+                return SyncRun.Done(nowMillis(), 0, sent = false, fetchedBytes = fetchedBytes)
+            }
+            val localBackup = readSumizuriBackup(localText)
             val localState = stateOf(localBackup)
             val names = (insertFrom?.titles.orEmpty() + localBackup.titles).filter { it.sourceId != null }.associate {
                 syncKey(it.sourceId!!, it.url) to
@@ -295,11 +294,13 @@ class LibrarySyncer(
                     restorer.restoreExtras(BackupExtras(repos = it.repos, values = it.values), withSettings = false)
                 }
             }
-            val afterText = packLibrary(writer, withSources, withSettings)
+            // When the merge changed nothing here, the library is still as it was packed above.
+            val unchanged = changed == 0 && pulled.rows.isEmpty() && insertFrom?.extras == null
+            val afterText = if (unchanged) localText else packLibrary(writer, withSources, withSettings)
             val after = stateOf(readSumizuriBackup(afterText))
             val send = SyncRowCodec.changed(after, rowsServer, parts, SyncRowCodec.entriesOf(afterText), serverExtras)
             if (send.isEmpty()) {
-                writeRowBase(rowsPath, RowBase(after.only(parts), pulled.head, serverExtras))
+                writeRowBase(rowsPath, RowBase(after.only(parts), pulled.head, serverExtras, printOf(afterText)))
                 AppLog.info("sync", "nothing to send")
                 return SyncRun.Done(
                     nowMillis(),
@@ -322,6 +323,7 @@ class LibrarySyncer(
                         after.only(parts),
                         head,
                         send.lastOrNull { it.kind == RowKind.Extras }?.extras ?: serverExtras,
+                        printOf(afterText),
                     ),
                 )
                 AppLog.info(
