@@ -180,7 +180,7 @@ private fun DetailLine(row: LogRow, time: String, modifier: Modifier) {
 
 // How many times the line was written in a row, shown only when more than once.
 @Composable
-private fun Repeats(count: Int) {
+internal fun Repeats(count: Int) {
     if (count < 2) return
     Text(
         stringResource(Res.string.logs_repeats, count),
@@ -196,7 +196,7 @@ private fun Repeats(count: Int) {
 
 // What a line says, cut after a few lines when it is long, such as the stack of a freeze, with a way to see all of it.
 @Composable
-private fun Message(text: String, detail: Boolean) {
+internal fun Message(text: String, detail: Boolean) {
     var open by remember(text) { mutableStateOf(false) }
     var cut by remember(text) { mutableStateOf(false) }
     Text(
@@ -227,7 +227,7 @@ private fun Message(text: String, detail: Boolean) {
 
 // The time of a line: minutes and seconds into this run, or how long ago for a line of an earlier run.
 @Composable
-private fun whenOf(time: Long, startedAt: Long): String {
+internal fun whenOf(time: Long, startedAt: Long): String {
     if (time < startedAt) return agoText(time)
     val seconds = (time - startedAt) / 1000
     val minutes = seconds / 60
