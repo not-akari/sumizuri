@@ -203,7 +203,10 @@ internal class DiscoverViewModel(
     fun onNeed(key: String, count: Int) {
         val feed = current.value[key] ?: return
         val now = feed.state.value
-        if (now.picks.size < count && !now.loading && !now.ended) feed.more()
+        // Hidden suggestions are left out of the part, so only the ones it can show count.
+        val hidden = state.value.hidden
+        val shown = if (hidden.isEmpty()) now.picks.size else now.picks.count { it.key !in hidden }
+        if (shown < count && !now.loading && !now.ended) feed.more()
     }
 
     // The full details of the titles of a spotlight.
