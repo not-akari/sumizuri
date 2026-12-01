@@ -146,20 +146,33 @@ internal fun CoverRow(
     MoreNearEnd(list, onMore)
     EdgeRow(list, look.gap) {
         items(picks, key = { it.key }) { pick ->
-            Column(Modifier.animateItem().width(cover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CoverTile(
-                    pick.title,
-                    { onOpen(pick) },
-                    Modifier.menuPress(hideOf(pick)),
-                    saved = pick is Pick && pick.name in owned,
-                    showUnread = false,
-                    onLongClick = hideOf(pick),
-                )
-                if (showSource) SourceLabel(pick)
-            }
+            SuggestionCover(pick, owned, showSource, onOpen, Modifier.animateItem().width(cover))
         }
         // The places have no key, so covers that arrive in front of them do not move the row.
         if (loading) items(if (picks.isEmpty()) 6 else 2) { CoverPlace(Modifier.width(cover)) }
+    }
+}
+
+// One title of a row or a grid: its cover, marked when the library has it, with the name of its source under it when the list mixes sources. A long press or the right button offers to hide it.
+@Composable
+internal fun SuggestionCover(
+    pick: Shown,
+    owned: Set<String>,
+    showSource: Boolean,
+    onOpen: (Shown) -> Unit,
+    modifier: Modifier,
+) {
+    val hide = hideOf(pick)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        CoverTile(
+            pick.title,
+            { onOpen(pick) },
+            Modifier.menuPress(hide),
+            saved = pick is Pick && pick.name in owned,
+            showUnread = false,
+            onLongClick = hide,
+        )
+        if (showSource) SourceLabel(pick)
     }
 }
 

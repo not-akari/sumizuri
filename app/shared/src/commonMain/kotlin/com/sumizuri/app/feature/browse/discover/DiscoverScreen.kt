@@ -132,7 +132,9 @@ internal fun DiscoverScreen(state: DiscoverState, calls: DiscoverCalls) {
             asking = null
         }, { asking = null })
     }
-    CompositionLocalProvider(LocalHideSuggestion provides { asking = it }) { DiscoverPage(state, calls) }
+    // Made once, so every title that reads it is not drawn again each time the page changes.
+    val onAsk = remember { { pick: Pick -> asking = pick } }
+    CompositionLocalProvider(LocalHideSuggestion provides onAsk) { DiscoverPage(state, calls) }
 }
 
 @Composable

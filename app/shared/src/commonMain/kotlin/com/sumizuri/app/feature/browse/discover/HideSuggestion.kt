@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.browse.discover
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.sumizuri.app.feature.browse.manage.onRightClick
 import com.sumizuri.app.shared.resources.Res
@@ -26,7 +27,8 @@ internal fun Modifier.menuPress(onMenu: (() -> Unit)?): Modifier = if (onMenu ==
 @Composable
 internal fun hideOf(shown: Shown): (() -> Unit)? {
     val hide = LocalHideSuggestion.current ?: return null
-    return (shown as? Pick)?.let { { hide(it) } }
+    val pick = shown as? Pick ?: return null
+    return remember(pick, hide) { { hide(pick) } }
 }
 
 // A title that opens with a tap and offers to be hidden with a long press or the right button.
