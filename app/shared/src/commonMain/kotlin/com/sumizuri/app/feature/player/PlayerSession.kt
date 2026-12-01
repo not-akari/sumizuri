@@ -134,7 +134,11 @@ internal class PlayerSession(
         extraSubtitles = extraSubtitles + track
         val before = engine.state.value
         log.add("Subtitle file: $name")
-        engine.open(mediaOf(current, extraSubtitles, mutable.value.playingName), before.positionMs, play = before.playing)
+        engine.open(
+            mediaOf(current, extraSubtitles, mutable.value.playingName),
+            before.positionMs,
+            play = before.playing,
+        )
         scope.launch { engine.selectAddedSubtitle(before, name) }
     }
 
