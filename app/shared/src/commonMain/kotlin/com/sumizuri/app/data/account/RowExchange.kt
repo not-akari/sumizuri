@@ -15,9 +15,14 @@ import okio.Path.Companion.toPath
 // How far a sync is: fetching or sending, and how many rows of how many.
 data class SyncProgress(val sending: Boolean, val done: Int, val total: Int)
 
-// What this device and the server last agreed on, the number of the last change it fetched, and the repos and source values the server had then.
+// What this device and the server last agreed on, the number of the last change it fetched, the repos and source values the server had then, and a print of the library as it was packed then.
 @Serializable
-internal data class RowBase(val state: SyncState, val head: Long, val extras: JsonObject? = null)
+internal data class RowBase(
+    val state: SyncState,
+    val head: Long,
+    val extras: JsonObject? = null,
+    val print: Long? = null,
+)
 
 // The rows fetched in one sync by key, the newest of each, with the number of the last change fetched and the newest number of the library.
 internal class Pulled(val rows: Map<String, RowBody>, val head: Long, val serverHead: Long)
