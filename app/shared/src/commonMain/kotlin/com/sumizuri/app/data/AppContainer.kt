@@ -111,7 +111,7 @@ class AppContainer(
     // The searches typed lately, kept on this device for each place that searches.
     val searchHistory = SearchHistory(settings, reading)
     val catalogs = CatalogRepository(database)
-    val sources = SourceRepository(database)
+    val sources = SourceRepository(database, session)
     val hostStore = DatabaseHostStore(database)
     val manager = SourceManager(pages, hostStore, hostStore, localFolder(databasePath))
 

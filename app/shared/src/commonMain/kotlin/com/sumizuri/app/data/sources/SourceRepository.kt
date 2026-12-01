@@ -4,6 +4,7 @@ import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.source.SourceEntity
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.InstalledSource
@@ -12,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 // The installed sources, and the settings kept for them.
-class SourceRepository(private val db: AppDatabase) {
+class SourceRepository(private val db: AppDatabase, private val session: SessionRepository) {
     // The installed sources, and after them the sources of files on the device, which are built in.
     val installed: Flow<List<InstalledSource>> = db.sources().observeAll().map { rows ->
         rows.map(::toInstalled) +
@@ -49,10 +50,12 @@ class SourceRepository(private val db: AppDatabase) {
     suspend fun markUsed(id: String) = db.sources().touch(id, nowMillis())
 
     // Removing a source also removes what it saved, its settings and its cookies.
+    // Every way a source is removed comes here, so nothing kept for it is left behind.
     suspend fun remove(id: String) {
         db.sources().delete(id)
         db.values().clearScope(id)
         db.cookies().clearScope(id)
+        session.forgetSource(id)
     }
 
     private fun toInstalled(row: SourceEntity) = InstalledSource(
