@@ -16,6 +16,9 @@ private const val ThemeKey = "themeMode"
 private const val UpdateCheckKey = "lastUpdateCheck"
 private const val SourceCheckKey = "lastSourceCheck"
 
+// Which pass over the folders of the installed sources this device has done, so sources installed before the app read folders get theirs once.
+private const val FolderPassKey = "sourceFolderPass"
+
 class SettingsRepository(private val db: AppDatabase, scope: CoroutineScope? = null) {
     // All the settings read in one query and kept for every screen, so writing one setting asks the database once and not once for every setting that is watched. Each setting then passes on only a change of its own value.
     private val all: Flow<Map<String, String>> = db
@@ -50,6 +53,10 @@ class SettingsRepository(private val db: AppDatabase, scope: CoroutineScope? = n
     suspend fun lastSourceCheck(): Long = db.settings().get(SourceCheckKey)?.toLongOrNull() ?: 0L
 
     suspend fun setLastSourceCheck(time: Long) = db.settings().put(SettingEntity(SourceCheckKey, time.toString()))
+
+    suspend fun folderPass(): Int = db.settings().get(FolderPassKey)?.toIntOrNull() ?: 0
+
+    suspend fun setFolderPass(pass: Int) = db.settings().put(SettingEntity(FolderPassKey, pass.toString()))
 
     suspend fun setThemeMode(mode: ThemeMode) = db.settings().put(SettingEntity(ThemeKey, mode.name))
 

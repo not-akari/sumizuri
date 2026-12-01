@@ -8,7 +8,7 @@ import kotlinx.serialization.json.put
 
 // What a file of settings leaves out: where the app was and when it last checked, the lock and its PIN, notes about covers, and what one title chose for itself. These belong to one device or one title, not to the way a person likes the app.
 private val LocalPrefixes = listOf("sync.", "session.place", "session.hidden.", "memo.", "security.", "reader.title.", "debug.perfOverlayAt", "appupdate.lastCheck", "appupdate.lastRun")
-private val LocalNames = setOf("lastUpdateCheck", "lastSourceCheck", SettingKey.NoticeAsked, SettingKey.DownloadsPaused)
+private val LocalNames = setOf("lastUpdateCheck", "lastSourceCheck", "sourceFolderPass", SettingKey.NoticeAsked, SettingKey.DownloadsPaused)
 
 private fun shared(name: String) = name !in LocalNames && LocalPrefixes.none { name.startsWith(it) }
 
