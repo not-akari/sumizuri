@@ -27,8 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -47,6 +49,9 @@ import kotlin.math.roundToInt
 private const val RestMs = 140L
 private val FadeReach = 28.dp
 private val FadeSide = 2000.dp
+
+// How far the bar may draw past its sides and bottom, which only its top edge cuts.
+private const val OpenEdge = 4000f
 
 // Where the bar on top of a page is: how tall it is, how much of it has slid away, and the list under it that moved it last.
 @Stable
@@ -108,6 +113,12 @@ fun HidingBarFrame(
                         translationY = -bar.hidden
                         val gone = if (bar.height > 0) bar.hidden / bar.height else 0f
                         alpha = 1f - gone * 0.7f
+                    }
+                    // What slid past the top of the page is cut off, so it never shows through the see-through status bar of a phone.
+                    .drawWithContent {
+                        clipRect(-OpenEdge, bar.hidden, size.width + OpenEdge, size.height + OpenEdge) {
+                            this@drawWithContent.drawContent()
+                        }
                     },
             ) { top() }
         }
