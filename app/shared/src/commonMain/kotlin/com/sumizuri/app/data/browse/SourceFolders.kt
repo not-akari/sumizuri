@@ -94,3 +94,10 @@ suspend fun SessionRepository.addBrowseFolder(name: String): FolderKey {
     setBrowseFolders(folders + OwnFolder(id, name))
     return FolderKey.Own(id)
 }
+
+// A new name for a folder of the person. A name another folder has already is left alone, as no two folders share one.
+suspend fun SessionRepository.renameBrowseFolder(id: String, name: String) {
+    val folders = browseFolders().first()
+    if (folders.any { it.id != id && it.name.equals(name, ignoreCase = true) }) return
+    setBrowseFolders(folders.map { if (it.id == id) it.copy(name = name) else it })
+}
