@@ -59,7 +59,7 @@ fun folderOf(source: InstalledSource, own: List<OwnFolder>, moved: Map<String, S
     return factoryFolderOf(source)
 }
 
-// The folders in the order of the table of categories, then the person's by name, then one for each repo in the order the repos were added, then the sources with no repo. A folder of a repo with nothing in it is left out, one of the person's is not. A repo that was removed is named by its site.
+// The person's folders by name, then the folders in the order of the table of categories, then one for each repo in the order the repos were added, then the sources with no repo. A folder of a repo with nothing in it is left out, one of the person's is not. A repo that was removed is named by its site.
 fun foldersOf(
     shown: List<InstalledSource>,
     own: List<OwnFolder>,
@@ -83,7 +83,7 @@ fun foldersOf(
         .sortedWith(compareBy<FolderKey.Repo> { order[it.url] ?: Int.MAX_VALUE }.thenBy { it.url })
         .map { key -> SourceFolder(key, repos[key.url], inFolder.getValue(key)) }
     val none = inFolder[FolderKey.None]?.let { listOf(SourceFolder(FolderKey.None, null, it)) }.orEmpty()
-    return factory + mine + ofRepos + none
+    return mine + factory + ofRepos + none
 }
 
 // The folders a source can be moved to, with their names: the category folders of its kind, the person's, and the folder of its repo or no folder when its repo gives it no category, so it can go back there.
