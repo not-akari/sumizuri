@@ -39,6 +39,7 @@ import com.sumizuri.app.data.browse.addBrowseFolder
 import com.sumizuri.app.data.browse.folderOf
 import com.sumizuri.app.data.browse.foldersOf
 import com.sumizuri.app.data.browse.moveSource
+import com.sumizuri.app.data.browse.renameBrowseFolder
 import com.sumizuri.app.data.browse.text
 import com.sumizuri.app.data.browse.withoutFolder
 import com.sumizuri.app.data.local.LocalSources
@@ -81,10 +82,7 @@ internal class RepoFolders(
 
 // The folders of the page, kept in the session, with the window that moves a source.
 @Composable
-internal fun rememberRepoFolders(
-    session: SessionRepository,
-    installed: List<InstalledSource> = emptyList(),
-): RepoFolders {
+internal fun rememberRepoFolders(session: SessionRepository, installed: List<InstalledSource>): RepoFolders {
     val scope = rememberCoroutineScope()
     val own by remember(session) { session.browseFolders() }.collectAsStateWithLifecycle(emptyList())
     val moved by remember(session) { session.browseFolderOf() }.collectAsStateWithLifecycle(emptyMap())
@@ -93,26 +91,17 @@ internal fun rememberRepoFolders(
     // With no folder from a repo and none of the person's, folders would only hold every source in No folder.
     val available = own.isNotEmpty() || installed.any { categoryOf(it) != null }
     val on = available && chosen == true
-    var moving by remember { mutableStateOf<InstalledSource?>(null) }
     var open by remember { mutableStateOf<FolderKey?>(null) }
+    // A folder that was deleted or emptied, or folders turned off, leave nothing open, so Back never closes a hidden one.
+    val folderKeys = remember(installed, own, moved) {
+        foldersOf(installed.filter { it.enabled && !LocalSources.isLocal(it.id) }, own, moved).map { it.key }.toSet()
+    }
+    val opened = open?.takeIf { on && it in folderKeys }
     // Back closes an open folder before it leaves the page.
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = open != null) {
-        open =
-            null
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = opened != null) {
+        open = null
     }
     LaunchedEffect(session) { chosen = !session.reposByRepo() }
-    moving?.let { source ->
-        MoveToFolderDialog(
-            source,
-            own,
-            folderOf(source, own, moved),
-            { name -> session.addBrowseFolder(name) },
-            { to ->
-                moving = null
-                scope.launch { session.moveSource(source, to) }
-            },
-        ) { moving = null }
-    }
     return RepoFolders(
         available = available,
         on = on,
@@ -120,34 +109,46 @@ internal fun rememberRepoFolders(
         moved = moved,
         onShow = {
             chosen = it
+            open = null
             scope.launch { session.setReposByRepo(!it) }
         },
         onCreate = { name -> scope.launch { session.addBrowseFolder(name) } },
-        onRename = { id, name ->
-            scope.launch {
-                session.setBrowseFolders(
-                    session.browseFolders().first().map {
-                        if (it.id ==
-                            id
-                        ) {
-                            it.copy(name = name)
-                        } else {
-                            it
-                        }
-                    },
-                )
-            }
-        },
+        onRename = { id, name -> scope.launch { session.renameBrowseFolder(id, name) } },
         onDelete = { id ->
             scope.launch {
                 session.setBrowseFolders(session.browseFolders().first().filterNot { it.id == id })
                 session.setBrowseFolderOf(withoutFolder(session.browseFolderOf().first(), id))
             }
         },
-        onMove = { moving = it },
-        open = open,
+        onMove = rememberFolderMover(session),
+        open = opened,
         onOpen = { open = it },
     )
+}
+
+// The window that moves a source to a folder, for the repos page and Browse alike, with the way to open it. The folders are read only while it is open.
+@Composable
+internal fun rememberFolderMover(session: SessionRepository): (InstalledSource) -> Unit {
+    // The move outlives the window, which closes as it starts.
+    val scope = rememberCoroutineScope()
+    var moving by remember { mutableStateOf<InstalledSource?>(null) }
+    moving?.let { source ->
+        val own by remember(session) { session.browseFolders() }.collectAsStateWithLifecycle(null)
+        val moved by remember(session) { session.browseFolderOf() }.collectAsStateWithLifecycle(null)
+        val folders = own ?: return@let
+        val sources = moved ?: return@let
+        MoveToFolderDialog(
+            source,
+            folders,
+            folderOf(source, folders, sources),
+            { name -> session.addBrowseFolder(name) },
+            { to ->
+                moving = null
+                scope.launch { session.moveSource(source, to) }
+            },
+        ) { moving = null }
+    }
+    return remember { { moving = it } }
 }
 
 // The button of the bar that shows the sources by folder or by repo.
