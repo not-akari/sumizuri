@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.Lifecycle
@@ -27,6 +28,7 @@ import com.sumizuri.app.ui.theme.spec.BackgroundPalette
 import com.sumizuri.app.ui.theme.spec.BackgroundStyle
 import com.sumizuri.app.ui.theme.spec.ThemeBackground
 import com.sumizuri.app.ui.theme.spec.toColor
+import com.sumizuri.app.ui.tv.LocalTv
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,18 +86,22 @@ fun Modifier.ambientBackground(slot: BackdropSlot? = null, onPage: Boolean = fal
     val dark = scheme.background.luminance() < 0.5f
     val page = if (dark) scheme.background else scheme.surfaceContainerLow
     if (options.effects.bloom <= 0f && look.vignette <= 0f) return background(page)
-    val still = LocalReduceMotion.current || (onPage && look.pagesStill)
+    // A TV keeps it still, since redrawing the whole big screen makes a TV box lag.
+    val still = LocalReduceMotion.current || LocalTv.current || (onPage && look.pagesStill)
     val clock = rememberBackdropClock(look.speed, look.fps, still)
     val colors = backdropColors(look, scheme)
     val strength = (if (dark) DarkInk else 1f) * options.effects.bloom * (if (onPage) look.pageStrength else 1f)
     // The covers of the library need their pictures loaded, so they are drawn by a layer of their own.
     if (look.style == BackgroundStyle.Covers) {
         val covers = rememberBackdropCovers(look.count.coerceIn(6, 30))
-        return background(page).drawBehind { drawCovers(clock.value, look, covers, strength) }
+        return background(page).drawBehind { drawCovers(clock.value, look, covers, strength) }.graphicsLayer()
     }
     // The painter keeps what it made between frames, so it lives as long as the page.
     val painter = remember { BackdropPainter() }
-    return background(page).drawBehind { with(painter) { draw(clock.value, look, colors, strength, dark) } }
+    // What lies on the background is a layer of its own, so a step of the background draws only itself and not the page over it.
+    return background(
+        page,
+    ).drawBehind { with(painter) { draw(clock.value, look, colors, strength, dark) } }.graphicsLayer()
 }
 
 // The colors a background is drawn in, from the theme or its own.

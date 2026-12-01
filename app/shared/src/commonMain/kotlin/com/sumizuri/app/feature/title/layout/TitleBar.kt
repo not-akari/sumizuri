@@ -2,9 +2,9 @@ package com.sumizuri.app.feature.title.layout
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -19,16 +19,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -46,10 +50,14 @@ import com.sumizuri.app.shared.resources.back
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.motion.motionMs
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 // How long the name takes to come into the bar, and how far below it starts.
 private const val NameMs = 220
 private val NameRise = 8.dp
+
+// How many steps the round shade behind the buttons fades in.
+private const val ShadeSteps = 12
 
 // How tall the bar is without the room the system takes at the top.
 private val BarHeight = 56.dp
@@ -71,27 +79,28 @@ internal fun titleListPadding(): PaddingValues {
     )
 }
 
-// The back arrow over the top of the page. Over the cover it sits on a round shade, and as the page scrolls up the bar turns into a plain strip and the name of the title shows in it. A soft bar has no strip, as the list fades out under it. Progress from 0 to 1 tells how far.
+// The back arrow over the top of the page, and the buttons of the page at its right. Over the cover it sits on a round shade, and as the page scrolls up the bar turns into a plain strip and the name of the title shows in it. A soft bar has no strip, as the list fades out under it. Progress from 0 to 1 tells how far.
 @Composable
 internal fun TitleBar(
     title: String,
-    progress: Float,
+    progress: () -> Float,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     soft: Boolean = false,
+    actions: @Composable RowScope.(IconButtonColors) -> Unit = {},
 ) {
     val page = MaterialTheme.colorScheme.background
     // A soft bar keeps the shade of its button, since no strip comes in behind it.
-    val shade = IconButtonDefaults.iconButtonColors(
-        containerColor = page.copy(
-            alpha =
-            0.55f * (if (soft) 1f else 1f - progress),
-        ),
-    )
+    // The shade moves in a few steps, so scrolling only builds the bar again when it changes a step and the strip and the name follow at draw time.
+    val latest by rememberUpdatedState(progress)
+    val step by remember(soft) {
+        derivedStateOf { if (soft) 1f else ((1f - latest()) * ShadeSteps).roundToInt() / ShadeSteps.toFloat() }
+    }
+    val shade = IconButtonDefaults.iconButtonColors(containerColor = page.copy(alpha = 0.55f * step))
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (soft) Modifier else Modifier.background(page.copy(alpha = progress)))
+            .then(if (soft) Modifier else Modifier.drawBehind { drawRect(page.copy(alpha = latest())) })
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -111,7 +120,7 @@ internal fun TitleBar(
         Text(
             shownName,
             Modifier.weight(1f).padding(horizontal = 8.dp).graphicsLayer {
-                alpha = progress * named
+                alpha = latest() * named
                 translationY = (1f - named) * NameRise.toPx()
             },
             style = MaterialTheme.typography.titleMedium,
@@ -119,6 +128,7 @@ internal fun TitleBar(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        actions(shade)
     }
 }
 

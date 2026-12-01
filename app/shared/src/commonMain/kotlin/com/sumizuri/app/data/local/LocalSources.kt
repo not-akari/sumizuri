@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.local
 
+import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.InstalledSource
@@ -35,8 +36,9 @@ object LocalSources {
     )
 }
 
-// The folder of local files: beside the database of the main profile, so every profile sees the same files, or in the temporary folder when there is no database file.
+// The folder of local files: in the folder the person sees in the files app when the device has one, else beside the database of the main profile, so every profile sees the same files, or in the temporary folder when there is no database file.
 fun localFolder(databasePath: String): Path {
+    visibleFolder()?.let { return it / "Local" }
     val parent = databasePath.takeIf { it.isNotBlank() }?.toPath()?.parent ?: return FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri-local"
     val home = if (parent.name == "profiles") parent.parent ?: parent else parent
     return home / "local"

@@ -49,9 +49,12 @@ import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.ChoiceChip
 import com.sumizuri.app.ui.kit.input.AppSearchBar
+import com.sumizuri.app.ui.kit.page.FollowHidingBar
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.page.hidingBarRoom
 import com.sumizuri.app.ui.kit.scroll.RegisterScrollTarget
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import org.jetbrains.compose.resources.StringResource
@@ -81,34 +84,43 @@ fun LogsScreen(
                 )
     }
     ReadableColumn {
-        Column(Modifier.fillMaxSize()) {
-            PageTopBar(
-                stringResource(Res.string.logs_title),
-                subtitle = stringResource(Res.string.logs_lines, entries.size),
-                onBack = onBack,
-            ) {
-                IconButton(onCopy) { Icon(Icons.Outlined.ContentCopy, stringResource(Res.string.logs_copy)) }
-                IconButton(onClear) { Icon(Icons.Outlined.DeleteOutline, stringResource(Res.string.clear)) }
-            }
-            AppSearchBar(
-                query,
-                { query = it },
-                stringResource(Res.string.logs_search),
-                Modifier.padding(horizontal = PageGutter, vertical = 4.dp),
-            )
-            ChipRow(Modifier.padding(horizontal = PageGutter)) {
-                for (filter in LogFilter.entries) {
-                    ChoiceChip(stringResource(filter.label), show == filter) { show = filter }
+        HidingBarFrame(top = {
+            Column {
+                PageTopBar(
+                    stringResource(Res.string.logs_title),
+                    subtitle = stringResource(Res.string.logs_lines, entries.size),
+                    onBack = onBack,
+                ) {
+                    IconButton(onCopy) { Icon(Icons.Outlined.ContentCopy, stringResource(Res.string.logs_copy)) }
+                    IconButton(onClear) { Icon(Icons.Outlined.DeleteOutline, stringResource(Res.string.clear)) }
                 }
+                AppSearchBar(
+                    query,
+                    { query = it },
+                    stringResource(Res.string.logs_search),
+                    Modifier.padding(horizontal = PageGutter, vertical = 4.dp),
+                )
+                ChipRow(Modifier.padding(horizontal = PageGutter)) {
+                    for (filter in LogFilter.entries) {
+                        ChoiceChip(stringResource(filter.label), show == filter) { show = filter }
+                    }
+                }
+                crash?.let { CrashReportCard(it) }
             }
-            crash?.let { CrashReportCard(it) }
+        }) {
             SelectionContainer {
                 val list = rememberLazyListState()
                 RegisterScrollTarget(list)
+                FollowHidingBar(list)
                 LazyColumn(
-                    Modifier.mouseDragScroll(list),
+                    Modifier.fillMaxSize().mouseDragScroll(list),
                     state = list,
-                    contentPadding = PaddingValues(horizontal = PageGutter, vertical = 8.dp),
+                    contentPadding = PaddingValues(
+                        start = PageGutter,
+                        end = PageGutter,
+                        top = 8.dp + hidingBarRoom(),
+                        bottom = 8.dp,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (shown.isEmpty() && words.isNotEmpty()) {

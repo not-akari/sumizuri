@@ -21,6 +21,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -52,7 +53,7 @@ fun AppSheet(
     val window = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val wide = with(density) { window.width.toDp() } >= PanelFrom
-    val body: @Composable () -> Unit = {
+    val inner: @Composable () -> Unit = {
         Column(Modifier.padding(start = 10.dp, end = 6.dp, top = 6.dp)) {
             if (title !=
                 null
@@ -70,6 +71,8 @@ fun AppSheet(
             content = content,
         )
     }
+    // What is in a sheet is not under the bar of the page behind it.
+    val body: @Composable () -> Unit = { CompositionLocalProvider(LocalHidingBar provides null) { inner() } }
     if (wide) {
         Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(

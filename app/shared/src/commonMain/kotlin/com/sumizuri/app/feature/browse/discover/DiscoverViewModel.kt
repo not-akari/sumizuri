@@ -1,0 +1,207 @@
+package com.sumizuri.app.feature.browse.discover
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.sumizuri.app.data.browse.BrowseLayouts
+import com.sumizuri.app.data.browse.BrowseSection
+import com.sumizuri.app.data.browse.DefaultMix
+import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.settings.SessionRepository
+import com.sumizuri.app.data.sources.SourceRepository
+import com.sumizuri.app.data.sources.SourceUpdates
+import com.sumizuri.app.source.SourceManager
+import com.sumizuri.app.source.model.SourceEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+private class Choice(val kind: Kind?, val source: String?)
+
+// The parts of the page with the list each of them shows, worked out from the choice and the parts saved for the kind.
+private class Plan(val state: DiscoverState, val specs: Map<String, FeedSpec>)
+
+// The Browse page: a strip of the sources of a kind, the most used first with the pinned ones in front, and the parts the person laid out for the kind, each with a list of the sources, a list of the library, or the strip. The lists of the sources are made once for each key and kept, so going back to a choice shows them at once.
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class DiscoverViewModel(
+    sources: SourceRepository,
+    library: LibraryRepository,
+    private val manager: SourceManager,
+    private val session: SessionRepository,
+    updates: SourceUpdates,
+    private val layouts: BrowseLayouts,
+) : ViewModel() {
+    private val kind = MutableStateFlow<Kind?>(null)
+    private val source = MutableStateFlow<String?>(null)
+    private val round = MutableStateFlow(0)
+    private val feeds = HashMap<String, Feed>()
+
+    private val choice = combine(kind, source) { k, s -> Choice(k, s) }
+
+    private val base = combine(
+        sources.installed,
+        library.library,
+        choice,
+        session.browsePinned(),
+        layouts.mixes,
+    ) { installed, titles, picked, pinned, mixes ->
+        val kinds = Kind.entries.filter { k -> installed.any { it.enabled && it.kind == k } }
+        val shown = picked.kind?.takeIf { it in kinds } ?: kinds.firstOrNull()
+        val strip = shown
+            ?.let { mostUsed(installed, titles, it, Int.MAX_VALUE) }
+            .orEmpty()
+            .sortedByDescending { it.id in pinned }
+        val chosen = strip.firstOrNull { it.id == picked.source }
+        DiscoverState(
+            loaded = true,
+            kinds = kinds,
+            kind = shown,
+            strip = strip,
+            pinned = pinned,
+            chosen = chosen,
+            mixing = strip.take(shown?.let { mixes[it] } ?: DefaultMix),
+            mixCount = shown?.let { mixes[it] } ?: DefaultMix,
+            genres = shown?.let { topGenres(titles, it) }.orEmpty(),
+            owned = titles.mapTo(HashSet()) { sameName(it.name) },
+            sourceCount = installed.count { it.enabled },
+        )
+        // The library can hold thousands of titles, so this is worked out once, away from the screen, and shared.
+    }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+
+    private val sections = base
+        .map { it.kind }
+        .distinctUntilChanged()
+        .flatMapLatest { k -> if (k == null) flowOf(emptyList()) else layouts.sections(k) }
+
+    private val plan = combine(base, sections, round) { now, parts, turn ->
+        val feeding = now.chosen?.let { listOf(it) } ?: now.mixing
+        val specs = parts
+            .filter { !it.hidden }
+            .mapNotNull { part ->
+                specOf(part, now.strip, feeding, now.genres, turn, now.chosen == null)?.let { part.id to it }
+            }.toMap()
+        Plan(now.copy(sections = parts, keys = specs.mapValues { it.value.key }), specs)
+    }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+
+    // The lists the parts show now, one for each key, made once and asked for their first page.
+    private val current = plan
+        .map { p -> p.specs.values.distinctBy { it.key } }
+        .distinctUntilChanged { a, b -> a.map { it.key } == b.map { it.key } }
+        .map { specs ->
+            specs.associate { spec ->
+                spec.key to feeds.getOrPut(spec.key) {
+                    // A list asks for its first page only once its part comes into sight, so the page starts with what is on screen and the rest follow as it scrolls.
+                    Feed(manager, spec.sources, spec.list, spec.genres, viewModelScope, spec.query, spec.reserve)
+                }
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private val pages = current.flatMapLatest { now ->
+        if (now.isEmpty()) {
+            flowOf(emptyMap())
+        } else {
+            combine(now.map { (key, feed) -> feed.state.map { key to it } }) { it.toMap() }
+        }
+    }
+
+    private val details = current.flatMapLatest { now ->
+        if (now.isEmpty()) {
+            flowOf(emptyMap())
+        } else {
+            combine(now.values.map { it.details }) { all ->
+                all.fold(emptyMap<String, SourceEntry>()) { sum, one ->
+                    sum +
+                        one
+                }
+            }
+        }
+    }
+
+    private val held = combine(base, library.library, library.readingTitles) { now, titles, (rows, _) ->
+        val k = now.kind ?: return@combine emptyMap()
+        heldOf(titles, rows.map { it.titleId }, k, now.strip.associate { it.id to it.name })
+    }
+
+    val state: StateFlow<DiscoverState> = combine(
+        plan,
+        pages,
+        details,
+        held,
+        updates.state,
+    ) { p, page, known, mine, pending ->
+        p.state.copy(pages = page, details = known, held = mine, updates = pending.updates.size)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverState())
+
+    init {
+        viewModelScope.launch { kind.value = session.browseKind()?.takeIf { it >= 0 }?.let { Kind.fromCode(it) } }
+    }
+
+    fun onKind(value: Kind) {
+        kind.value = value
+        source.value = null
+        viewModelScope.launch { session.setBrowseKind(value.code) }
+    }
+
+    // A source of the strip, or null for all of them mixed.
+    fun onSource(id: String?) {
+        source.value = id
+    }
+
+    // The next page of a list, as its row or the end of the page comes near.
+    fun onMore(key: String) {
+        current.value[key]?.more()
+    }
+
+    // Asks for pages of a list until it holds this many titles, for a part that shows a set number.
+    fun onNeed(key: String, count: Int) {
+        val feed = current.value[key] ?: return
+        val now = feed.state.value
+        if (now.picks.size < count && !now.loading && !now.ended) feed.more()
+    }
+
+    // The full details of the titles of a spotlight.
+    fun onDetail(key: String, picks: List<Pick>) {
+        current.value[key]?.detail(picks)
+    }
+
+    // Asks the sources again, forgetting the lists kept.
+    fun onRefresh() {
+        feeds.clear()
+        round.value += 1
+    }
+
+    // Keeps the parts of the kind on show as the person laid them out.
+    fun onSections(parts: List<BrowseSection>) {
+        val k = state.value.kind ?: return
+        viewModelScope.launch { layouts.save(k, parts) }
+    }
+
+    // Puts the parts of the kind back to the ones Browse came with.
+    fun onResetSections() {
+        val k = state.value.kind ?: return
+        viewModelScope.launch { layouts.reset(k) }
+    }
+
+    // How many sources All mixes for the kind on show.
+    fun onMix(count: Int) {
+        val k = state.value.kind ?: return
+        viewModelScope.launch { layouts.setMix(k, count) }
+    }
+
+    // Gives the kind on show the parts of another kind.
+    fun onCopySections(from: Kind) {
+        val k = state.value.kind ?: return
+        if (from != k) viewModelScope.launch { layouts.copy(from, k) }
+    }
+}

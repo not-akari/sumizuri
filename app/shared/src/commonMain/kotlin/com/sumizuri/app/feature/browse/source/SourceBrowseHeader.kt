@@ -18,8 +18,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_filtered
 import com.sumizuri.app.shared.resources.browse_filters
@@ -42,6 +41,8 @@ import com.sumizuri.app.shared.resources.ext_edit_open_code
 import com.sumizuri.app.shared.resources.listing_latest
 import com.sumizuri.app.shared.resources.listing_popular
 import com.sumizuri.app.shared.resources.local_add_files
+import com.sumizuri.app.shared.resources.local_hint_files_manga
+import com.sumizuri.app.shared.resources.local_hint_files_novels
 import com.sumizuri.app.shared.resources.local_hint_folder_manga
 import com.sumizuri.app.shared.resources.local_hint_folder_novels
 import com.sumizuri.app.shared.resources.local_hint_manga
@@ -57,6 +58,8 @@ import com.sumizuri.app.ui.kit.cover.shownName
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.input.PickedFile
 import com.sumizuri.app.ui.kit.input.rememberFilesImporter
+import com.sumizuri.app.ui.kit.menu.AppMenu
+import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.openFolder
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableWidth
@@ -122,9 +125,9 @@ private fun SourceMenu(
     val pick = if (folder != null) rememberFilesImporter(onImport) else null
     Box {
         IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more)) }
-        DropdownMenu(open, { open = false }) {
+        AppMenu(open, { open = false }) {
             if (hasPreferences) {
-                DropdownMenuItem(
+                AppMenuItem(
                     text = { Text(stringResource(Res.string.browse_preferences)) },
                     leadingIcon = { Icon(Icons.Outlined.Settings, null, Modifier.size(20.dp)) },
                     onClick = {
@@ -134,7 +137,7 @@ private fun SourceMenu(
                 )
             }
             if (folder != null && pick != null) {
-                DropdownMenuItem(
+                AppMenuItem(
                     text = { Text(stringResource(Res.string.local_add_files)) },
                     leadingIcon = { Icon(Icons.Outlined.FileOpen, null, Modifier.size(20.dp)) },
                     onClick = {
@@ -143,7 +146,7 @@ private fun SourceMenu(
                     },
                 )
                 if (canOpenFolders()) {
-                    DropdownMenuItem(
+                    AppMenuItem(
                         text = { Text(stringResource(Res.string.storage_open_folder)) },
                         leadingIcon = { Icon(Icons.Outlined.FolderOpen, null, Modifier.size(20.dp)) },
                         onClick = {
@@ -153,7 +156,7 @@ private fun SourceMenu(
                     )
                 }
             } else {
-                DropdownMenuItem(
+                AppMenuItem(
                     text = { Text(stringResource(Res.string.ext_edit_open_code)) },
                     leadingIcon = { Icon(Icons.Outlined.Code, null, Modifier.size(20.dp)) },
                     onClick = {
@@ -162,7 +165,7 @@ private fun SourceMenu(
                     },
                 )
                 // Any source but the built in ones for files can be removed here, also one whose repo was removed.
-                DropdownMenuItem(
+                AppMenuItem(
                     text = { Text(stringResource(Res.string.source_remove_menu)) },
                     leadingIcon = { Icon(Icons.Outlined.Delete, null, Modifier.size(20.dp)) },
                     onClick = {
@@ -196,19 +199,28 @@ fun SourceBrowseHeader(state: SourceBrowseState, actions: SourceBrowseActions, o
             stringResource(Res.string.browse_search, source.shownName()),
             historyPlace = "source.${source.id}",
         )
-        // A source of files on the device says which files it reads, and on a computer the folder they can also be put in. A phone keeps that folder private, so there the files are added from the menu.
+        // A source of files on the device says which files it reads, and where they can also be put: the folder on a computer, the Files app on an iPhone. Android keeps that folder private, so there the files are added from the menu.
         state.localFolder?.let { folder ->
             val novels = source.kind == Kind.Novel
+            // An iPhone shows the folder in its Files app.
+            val inFilesApp = remember { visibleFolder() != null }
             val how = stringResource(if (novels) Res.string.local_hint_novels else Res.string.local_hint_manga)
             Text(
-                if (canOpenFolders()) {
-                    how + " " +
-                        stringResource(
-                            if (novels) Res.string.local_hint_folder_novels else Res.string.local_hint_folder_manga,
-                            folder,
-                        )
-                } else {
-                    how
+                when {
+                    canOpenFolders() ->
+                        how + " " +
+                            stringResource(
+                                if (novels) Res.string.local_hint_folder_novels else Res.string.local_hint_folder_manga,
+                                folder,
+                            )
+
+                    inFilesApp ->
+                        how + " " +
+                            stringResource(
+                                if (novels) Res.string.local_hint_files_novels else Res.string.local_hint_files_manga,
+                            )
+
+                    else -> how
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,

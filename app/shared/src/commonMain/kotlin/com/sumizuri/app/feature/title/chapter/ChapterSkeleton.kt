@@ -13,23 +13,32 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.ui.theme.LocalReduceMotion
 
 private const val Rows = 6
 
-// Grey bars that pulse where the chapters will be, while the source is still answering.
+// Grey bars that pulse where the chapters will be, while the source is still answering. The pulse is read while drawing, so it never builds the bars again, and it rests when motion is turned down.
 @Composable
 internal fun ChapterSkeleton() {
-    val pulse by rememberInfiniteTransition().animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.8f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-    )
-    Column(Modifier.alpha(pulse)) {
+    val pulse: State<Float> = if (LocalReduceMotion.current) {
+        remember { mutableFloatStateOf(0.6f) }
+    } else {
+        rememberInfiniteTransition().animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.8f,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        )
+    }
+    Column(Modifier.graphicsLayer { alpha = pulse.value }) {
         repeat(Rows) {
             Spacer(
                 Modifier

@@ -87,6 +87,8 @@ data class RepoState(
 class RepoActions(
     val onLoad: () -> Unit,
     val onInstall: (RepoSource) -> Unit,
+    // Installs every source of a list that is not installed yet, one after the other.
+    val onInstallAll: (List<RepoSource>) -> Unit,
     val onRemove: (String, String) -> Unit,
     val onQuery: (String) -> Unit,
     val onKind: (Kind) -> Unit,

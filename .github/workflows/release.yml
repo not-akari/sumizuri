@@ -3,6 +3,12 @@ name: Release
 # Builds every app for a release, and on a version tag such as 0.2.0 or v0.2.0 puts them on a new release with that version, or when run by hand keeps them as files of the run for a day. Android and Windows build on the Windows runner of the developer, Linux on their Linux runner in WSL, and the Mac and the iPhone builds and the small jobs on the machines of GitHub.
 on:
   workflow_dispatch:
+    inputs:
+      # A run by hand builds the version in the project settings, or this one, such as to build again a file a release is missing.
+      version:
+        description: Version to build, empty for the one in the project settings
+        type: string
+        default: ""
   push:
     tags: ["v*", "[0-9]*"]
 
@@ -21,6 +27,8 @@ env:
   ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
   MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID || vars.MAL_CLIENT_ID }}
   MANGABAKA_CLIENT_ID: ${{ secrets.MANGABAKA_CLIENT_ID || vars.MANGABAKA_CLIENT_ID }}
+  # The version asked for on a run by hand, read by the script that picks the version.
+  RELEASE_VERSION: ${{ inputs.version }}
 
 jobs:
   # On a version tag, makes the release as a draft first, so each build puts its files straight on it and nobody sees it half done.
@@ -110,17 +118,11 @@ jobs:
         run: |
           mkdir -p "$STORE"
           cp build/libmpv/out/libmpv-2.dll "$STORE/"
-      # The installer is made by Inno Setup 7, pinned to one release and checked against its hash, and set up once for the user of the runner, where the build finds it.
-      - name: Set up Inno Setup
-        env:
-          MSYS_NO_PATHCONV: 1
+      # The setup file starts with a small launcher of our own written in Rust. Rust sits in the home folder of the person the runner runs as, which is not on the path of the runner. The build uses the default toolchain, and a setup file gets its icon and version only where Visual Studio gives the MSVC tools.
+      - name: Set up Rust
         run: |
-          for place in "$LOCALAPPDATA/Programs/Inno Setup 7" "/c/Program Files/Inno Setup 7" "/c/Program Files (x86)/Inno Setup 7"; do
-            if [ -f "$place/ISCC.exe" ]; then echo "Inno Setup is already in $place"; exit 0; fi
-          done
-          curl -sSLf -o "$RUNNER_TEMP/innosetup.exe" https://github.com/jrsoftware/issrc/releases/download/is-7_1_0/innosetup-7.1.0-x64.exe
-          echo "0362a383ed217d4c4239b5933866dd96d3eb2102737da92f80f6057a4b40df2f  $RUNNER_TEMP/innosetup.exe" | sha256sum -c -
-          "$RUNNER_TEMP/innosetup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER
+          echo "$USERPROFILE\.cargo\bin" >> "$GITHUB_PATH"
+          "$(cygpath -u "$USERPROFILE")/.cargo/bin/rustup" toolchain install stable --profile minimal
       # Signed with the key kept in the GitHub secrets, the same key as on the computer of the developer, so every build installs over the one before it.
       - name: Put the key in a file
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sumizuri-release.jks"
@@ -128,7 +130,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       # Both apps in one Gradle run, so the Android and the Windows build share the cores instead of taking turns. The installer holds the app with its own Java and the small libmpv, so nothing else needs to be installed first.
       - name: Build the APKs and the installer
-        run: ./gradlew :app:android:assembleRelease :app:desktop:packageReleaseSetup -Pmpv.dll=build/libmpv/out/libmpv-2.dll ${{ steps.version.outputs.args }}
+        run: ./gradlew :app:android:assembleRelease :app:tv:assembleRelease :app:desktop:packageReleaseSetup -Pmpv.dll=build/libmpv/out/libmpv-2.dll ${{ steps.version.outputs.args }}
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/sumizuri-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -145,9 +147,14 @@ jobs:
         run: |
           for apk in app/android/build/outputs/apk/release/android-*-release.apk; do
             kind=$(basename "$apk" -release.apk)
-            cp "$apk" "Sumizuri-$VERSION-${kind#android-}.apk"
+            cp "$apk" "Sumizuri-${kind#android-}.apk"
           done
-          cp app/desktop/build/installer/*-setup.exe "Sumizuri-$VERSION-setup.exe"
+          # The app for TVs has TV in its names, which is how each app updates only to its own files.
+          for apk in app/tv/build/outputs/apk/release/tv-*-release.apk; do
+            kind=$(basename "$apk" -release.apk)
+            cp "$apk" "Sumizuri-TV-${kind#tv-}.apk"
+          done
+          cp app/desktop/build/installer/*-setup.exe "Sumizuri-setup.exe"
           ls -l Sumizuri-*
       # On a version tag the files go straight on the draft release, so they never fill the storage of artifacts. A run by hand keeps them as files of the run.
       - name: Put the files on the release
@@ -196,15 +203,19 @@ jobs:
       - name: Set up fakeroot
         run: command -v fakeroot || sudo apt-get install -y fakeroot
       # The player uses the libmpv of the system, from a package such as libmpv2, so nothing of mpv goes in.
+      # The package is packed at the strongest level of its packer, which takes a little longer once and makes every download smaller.
       - name: Build the Linux package and app folder
+        env:
+          DPKG_DEB_COMPRESSOR_TYPE: xz
+          DPKG_DEB_COMPRESSOR_LEVEL: 9
         run: ./gradlew :app:desktop:packageReleaseDeb :app:desktop:createReleaseDistributable ${{ steps.version.outputs.args }}
-      # A .deb for Debian and Ubuntu, and the app folder packed for every other Linux.
+      # A .deb for Debian and Ubuntu, and the app folder packed for every other Linux, with xz, which made it a fifth smaller than gzip.
       - name: Name the files after the version
         env:
           VERSION: ${{ steps.version.outputs.name }}
         run: |
-          cp app/desktop/build/compose/binaries/main-release/deb/*.deb "Sumizuri-$VERSION-linux-amd64.deb"
-          tar -C app/desktop/build/compose/binaries/main-release/app -czf "Sumizuri-$VERSION-linux-x64.tar.gz" Sumizuri
+          cp app/desktop/build/compose/binaries/main-release/deb/*.deb "Sumizuri-linux-amd64.deb"
+          tar -C app/desktop/build/compose/binaries/main-release/app -cf - Sumizuri | xz -9e -T0 > "Sumizuri-linux-x64.tar.xz"
           ls -l Sumizuri-*
       # On a version tag the files go straight on the draft release, so they never fill the storage of artifacts. A run by hand keeps them as files of the run.
       - name: Put the files on the release
@@ -256,7 +267,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.name }}
         run: |
-          cp app/desktop/build/compose/binaries/main-release/dmg/*.dmg "Sumizuri-$VERSION-macos-arm64.dmg"
+          cp app/desktop/build/compose/binaries/main-release/dmg/*.dmg "Sumizuri-macos-arm64.dmg"
           ls -l Sumizuri-*
       # On a version tag the files go straight on the draft release, so they never fill the storage of artifacts. A run by hand keeps them as files of the run.
       - name: Put the files on the release
@@ -281,7 +292,8 @@ jobs:
     # A run by hand has no start job, so the builds still run when it is skipped.
     if: ${{ !failure() && !cancelled() }}
     runs-on: macos-latest
-    timeout-minutes: 60
+    # The Release build of the framework studies the whole app at once, which takes a long time on a Mac of GitHub.
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
@@ -297,19 +309,31 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           cache-disabled: true
-      # Xcode runs Gradle itself, without the version of the release, so the version goes in the Gradle settings of the user of the runner, which is thrown away after the run. The Release build of the framework studies the whole app at once and ran out of 5 GB as the app grew, so the Mac gives it 6 of its 7.
+      # Xcode runs Gradle itself, without the version of the release, so the version goes in the Gradle settings of the user of the runner, which is thrown away after the run. The Release build of the framework studies the whole app at once inside Gradle and ran out of 5 GB as the app grew, so Gradle gets 6 of the 7 of the Mac, with the collector made for long builds. The Kotlin daemon is not used for it, so it gets little, as both together were more than the Mac has.
       - name: Give Gradle the version
         env:
           VERSION: ${{ steps.version.outputs.name }}
         run: |
           mkdir -p ~/.gradle
-          printf 'app.version=%s\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx6g\n' "$VERSION" >> ~/.gradle/gradle.properties
+          printf 'app.version=%s\norg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx1g\n' "$VERSION" >> ~/.gradle/gradle.properties
+          # Optimizing the whole app across all its libraries at once took over an hour, so each library is built once into a cache and the release link only optimizes the app. Kotlin calls this experimental and says the app may run a little slower. The time of each step of the build goes in the log.
+          printf 'kotlin.native.binary.enableReleaseBinaryCache=true\nkotlin.internal.native.enableReleaseBinaryCache=true\nnative.profilePhases=true\n' >> ~/.gradle/gradle.properties
       # Homebrew would update its whole list first, which takes minutes, and XcodeGen does not need the newest one.
       - name: Install XcodeGen
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: brew install xcodegen
+      # The framework is built here first, so its progress shows in the log as it goes instead of all at once when Xcode ends. Xcode then finds it built and only copies it in.
+      - name: Build the Kotlin framework
+        run: |
+          # The free memory and the swap of the Mac once a minute, to see whether the build runs short of memory.
+          ( while sleep 60; do echo "memory: $(memory_pressure | tail -1), swap: $(sysctl -n vm.swapusage)"; done ) &
+          watch=$!
+          status=0
+          ./gradlew :app:shared:linkReleaseFrameworkIosArm64 --console=plain || status=$?
+          kill "$watch"
+          exit "$status"
       - name: Build the app
         working-directory: iosApp
         env:
@@ -326,8 +350,14 @@ jobs:
           rm -rf Payload
           mkdir Payload
           cp -R iosApp/build/Build/Products/Release-iphoneos/Sumizuri.app Payload/
-          zip -qry "Sumizuri-$VERSION-ios-unsigned.ipa" Payload
+          zip -qry Sumizuri-ios-unsigned.ipa Payload
           ls -l Sumizuri-*
+      # The source that AltStore, SideStore and similar stores read, so the app can be added there and updated from there. Its link never changes, as it sits on every release under the same name.
+      - name: Make the store source
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.args }}
+        run: node scripts/altstore-source.js
       # On a version tag the files go straight on the draft release, so they never fill the storage of artifacts. A run by hand keeps them as files of the run.
       - name: Put the files on the release
         if: startsWith(github.ref, 'refs/tags/')

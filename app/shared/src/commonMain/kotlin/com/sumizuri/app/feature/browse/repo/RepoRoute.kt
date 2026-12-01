@@ -20,6 +20,7 @@ fun RepoRoute(repo: Repo, onBack: () -> Unit) {
     val actions = RepoActions(
         onLoad = viewModel::onLoad,
         onInstall = viewModel::onInstall,
+        onInstallAll = viewModel::onInstallAll,
         onRemove = viewModel::onRemove,
         onQuery = viewModel::onQuery,
         onKind = viewModel::onKind,

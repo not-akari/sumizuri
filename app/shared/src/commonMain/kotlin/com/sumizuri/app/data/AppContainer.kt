@@ -13,6 +13,7 @@ import com.sumizuri.app.data.backup.BackupWriter
 import com.sumizuri.app.data.backup.SourceMatcher
 import com.sumizuri.app.data.backup.backupFolder
 import com.sumizuri.app.data.blocks.ProfileBlocksRepository
+import com.sumizuri.app.data.browse.BrowseLayouts
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.buildDatabase
 import com.sumizuri.app.data.download.AutoDownloads
@@ -22,10 +23,12 @@ import com.sumizuri.app.data.download.downloadFolder
 import com.sumizuri.app.data.library.CategoryRepository
 import com.sumizuri.app.data.library.ChapterCarry
 import com.sumizuri.app.data.library.CoverFiles
+import com.sumizuri.app.data.library.EpisodeStills
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.library.StatisticsRepository
 import com.sumizuri.app.data.library.coverFolder
+import com.sumizuri.app.data.lists.ListRepository
 import com.sumizuri.app.data.local.localFolder
 import com.sumizuri.app.data.migration.MigrationPrefsRepository
 import com.sumizuri.app.data.migration.MigrationSession
@@ -61,6 +64,8 @@ import com.sumizuri.app.feature.title.chapter.ChapterPictures
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.browser.ChallengeSolver
 import com.sumizuri.app.source.browser.page.RenderPageFactory
+import com.sumizuri.app.source.engine.fillSettingHeaders
+import com.sumizuri.app.source.host.store.FilledHeaders
 import com.sumizuri.app.ui.kit.image.PageCache
 import com.sumizuri.app.ui.kit.image.PageSnapshots
 import com.sumizuri.app.ui.kit.image.SourceReferers
@@ -98,6 +103,7 @@ class AppContainer(
     val settings = SettingsRepository(database, shared)
 
     // The covers of the seasons of anime from AniList, kept beside the cache of pictures.
+    val episodeStills = EpisodeStills()
     val seasonCovers = SeasonCovers(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri_covers_meta")
     val session = SessionRepository(database)
     val reading = ReaderSettingsRepository(database)
@@ -132,6 +138,7 @@ class AppContainer(
             PlayerPrefsRepository(database),
         )
     val categories = CategoryRepository(database)
+    val lists = ListRepository(database)
     val autoDownloads = AutoDownloads(library, categories, downloads, settings, work)
 
     // A page from inside each chapter for the cells of the chapter grid, kept while the app runs.
@@ -159,6 +166,7 @@ class AppContainer(
     val libraryPrefs = LibraryPrefsRepository(database)
     val statistics = StatisticsRepository(database, library)
     val blocks = ProfileBlocksRepository(settings)
+    val browseLayouts = BrowseLayouts(settings)
     val storage = StorageRepository(database)
     val themes = ThemeRepository(database)
     val updatesPrefs = FeedPrefsRepository(database, "updates")
@@ -179,6 +187,7 @@ class AppContainer(
             SyncApply(database, categories, carry, restorer),
             databasePath,
             work,
+            backups = autoBackups,
         )
 
     // Puts a title the server has into the library of this device, from the pages of the sync.
@@ -208,8 +217,12 @@ class AppContainer(
                 SiteKinds.bySource = list.associate { it.id to it.kind }
                 SourceReferers.headersBySource =
                     list.associate { it.id to it.imageHeaders() }.filterValues { it.isNotEmpty() }
+                list.forEach { fillSettingHeaders(it, hostStore) }
             }
         }
+        // Covers ask again with the headers a source fills from its settings once they change.
+        shared.launch { FilledHeaders.bySource.collect { SourceReferers.filledBySource = it } }
+        work.launch { repos.addOfficialOnce(settings) }
         // The pictures of the pages last read sit beside the database of this profile.
         PageSnapshots.useFolder(snapshotFolder(databasePath))
         // Chapters that wait to be saved go on from where they were.
