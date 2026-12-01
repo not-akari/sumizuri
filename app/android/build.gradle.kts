@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.IOException
 import java.net.URI
 import java.security.MessageDigest
 import java.util.Properties
@@ -128,16 +129,36 @@ val fetchWireproxy = tasks.register("fetchWireproxy") {
     val target = wireproxyLibs
     inputs.property("version", version)
     outputs.dir(target)
+    // How many times a download is tried, and how long the first wait between tries is.
+    val fetchTries = 4
+    val fetchWaitMs = 3_000L
     doLast {
         fun hashOf(file: File) =
             MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+
+        // The file server of GitHub now and then answers with an error for a moment, so a failed download is tried again a few times with a longer wait each time.
+        fun download(address: String, archive: File) {
+            val part = archive.resolveSibling(archive.name + ".part")
+            for (attempt in 1..fetchTries) {
+                try {
+                    URI(address).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+                    part.renameTo(archive.apply { delete() })
+                    return
+                } catch (error: IOException) {
+                    part.delete()
+                    if (attempt == fetchTries) throw error
+                    logger.warn("Fetching $address failed (${error.message}), trying again")
+                    Thread.sleep(fetchWaitMs * attempt)
+                }
+            }
+        }
         for ((abi, build) in abis) {
             val (name, sha256) = build
             val address = "https://github.com/windtf/wireproxy/releases/download/$version/wireproxy_$name.tar.gz"
             val archive = temporaryDir.resolve(address.substringAfterLast('/'))
             if (!archive.isFile || hashOf(archive) != sha256) {
                 logger.lifecycle("Fetching $address")
-                URI(address).toURL().openStream().use { input -> archive.outputStream().use { input.copyTo(it) } }
+                download(address, archive)
             }
             val found = hashOf(archive)
             if (found != sha256) {
