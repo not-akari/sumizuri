@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.browse.discover
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Favorite
@@ -11,7 +12,6 @@ import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.MarkunreadMailbox
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.Workspaces
@@ -79,7 +79,7 @@ internal fun SectionContent.hint(): StringResource = when (this) {
 
 internal fun SectionContent.icon(): ImageVector = when (this) {
     SectionContent.Strip -> Icons.Outlined.Workspaces
-    SectionContent.Popular -> Icons.Outlined.TrendingUp
+    SectionContent.Popular -> Icons.AutoMirrored.Outlined.TrendingUp
     SectionContent.Latest -> Icons.Outlined.NewReleases
     SectionContent.ForYou -> Icons.Outlined.AutoAwesome
     SectionContent.Search -> Icons.Outlined.Search
