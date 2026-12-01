@@ -104,7 +104,7 @@ class BrowseLayouts(private val settings: SettingsRepository) {
     // How many sources All mixes for each kind, the most used and the pinned first, 3 unless the person changed it.
     val mixes: Flow<Map<Kind, Int>> = combine(
         Kind.entries.map { k -> settings.text("browse.mix.${k.code}").map { k to (it?.toIntOrNull() ?: DefaultMix) } },
-    ) { it.toMap() }
+    ) { it.toMap() }.distinctUntilChanged()
 
     suspend fun setMix(kind: Kind, count: Int) = settings.setText("browse.mix.${kind.code}", count.toString())
 
