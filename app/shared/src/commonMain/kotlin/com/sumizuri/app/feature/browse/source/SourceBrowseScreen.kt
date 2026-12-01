@@ -66,20 +66,15 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
             Modifier.fillMaxSize(),
             maxCell = style.cell,
             state = grid,
-            gap = if (style ==
-                BrowseStyle.Grid
-            ) {
-                12.dp
-            } else {
-                8.dp
-            },
+            gap = if (style == BrowseStyle.Grid) 12.dp else 8.dp,
         ) {
             fullSpan {
                 // The header keeps a readable width at the left, while the covers under it fill the whole row.
                 Box(Modifier.fillMaxWidth()) { SourceBrowseHeader(state, actions, onEditTab = { editing = it }) }
             }
             items(state.entries, key = { it.url }) { entry ->
-                val title = entry.asTitle(source.kind, source.id)
+                // Made once for each entry, so a page that changes does not build every title again.
+                val title = remember(entry, source.kind, source.id) { entry.asTitle(source.kind, source.id) }
                 val saved = entry.url in state.inLibrary || entry.url in state.adding
                 val open = { actions.onOpenEntry(entry) }
                 // A long press adds a title that is not saved yet.
@@ -104,10 +99,7 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
                         state.loading,
                         state.error,
                         actions.onRetry,
-                        onSolve = actions.onSolve.takeIf {
-                            state.challengeUrl !=
-                                null
-                        },
+                        onSolve = actions.onSolve.takeIf { state.challengeUrl != null },
                     )
                     if (!state.loading && state.error == null && state.entries.isEmpty()) {
                         Text(
