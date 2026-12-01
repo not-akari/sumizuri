@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.settings
 
+import com.sumizuri.app.data.browse.OwnFolder
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.model.ChapterFilter
@@ -12,12 +13,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 private const val BrowseKindKey = "session.browseKind"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
 private const val HiddenSuggestionsKey = "session.hiddenSuggestions"
 private const val HiddenSourcesKey = "session.hiddenSources"
+private const val BrowseFoldersKey = "session.browseFolders"
+private const val BrowseFolderOfKey = "session.browseFolderOf"
+private const val ReposByRepoKey = "session.reposByRepo"
 private const val LibraryKindKey = "session.libraryKind"
 private const val OldestFirstKey = "session.oldestFirst"
 private const val ChapterGridKey = "session.chapterGrid"
@@ -83,6 +91,28 @@ class SessionRepository(private val db: AppDatabase) {
         }.distinctUntilChanged()
 
     suspend fun setHiddenSources(ids: Set<String>) = put(HiddenSourcesKey, ids.sorted().joinToString(","))
+    // The folders the person made for the sources, and where they moved each source, by source id, as cat:<category> or own:<folder id>.
+    fun browseFolders(): Flow<List<OwnFolder>> = db
+        .settings()
+        .observe(BrowseFoldersKey)
+        .map { text -> text?.let { runCatching { Json.decodeFromString(OwnFolders, it) }.getOrNull() }.orEmpty() }
+        .distinctUntilChanged()
+
+    suspend fun setBrowseFolders(list: List<OwnFolder>) = put(BrowseFoldersKey, Json.encodeToString(OwnFolders, list))
+
+    fun browseFolderOf(): Flow<Map<String, String>> = db
+        .settings()
+        .observe(BrowseFolderOfKey)
+        .map { text -> text?.let { runCatching { Json.decodeFromString(MovedSources, it) }.getOrNull() }.orEmpty() }
+        .distinctUntilChanged()
+
+    suspend fun setBrowseFolderOf(map: Map<String, String>) =
+        put(BrowseFolderOfKey, Json.encodeToString(MovedSources, map))
+
+    // Whether the repos page shows the sources under their repos instead of their folders.
+    suspend fun reposByRepo(): Boolean = db.settings().get(ReposByRepoKey) == "true"
+
+    suspend fun setReposByRepo(on: Boolean) = put(ReposByRepoKey, on.toString())
 
     // The kind chosen in the library tabs, or null for all of them.
     suspend fun libraryKind(): Int? = db.settings().get(LibraryKindKey)?.toIntOrNull()
@@ -188,6 +218,9 @@ class SessionRepository(private val db: AppDatabase) {
 
     private suspend fun put(name: String, value: String) = db.settings().put(SettingEntity(name, value))
 }
+
+private val OwnFolders = ListSerializer(OwnFolder.serializer())
+private val MovedSources = MapSerializer(String.serializer(), String.serializer())
 
 // How the chapters of every title are listed: the oldest first, as a grid, with a chapter listed twice shown once, in what order, and which chapters show.
 data class ChapterLook(

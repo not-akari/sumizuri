@@ -72,6 +72,7 @@ fun ReposRoute(
     val missing by remember(container) { container.library.unreachableTitles() }.collectAsStateWithLifecycle(emptyList())
     val linking by container.matcher.linking.collectAsStateWithLifecycle()
     val removingMany by care.removingMany.collectAsStateWithLifecycle()
+    val folders = rememberRepoFolders(container.session)
     // A link that asks to add a repo fills the window of adding one, which still waits for the person to press Add.
     val linkedRepo by AppLinks.addRepo.collectAsStateWithLifecycle()
     LaunchedEffect(linkedRepo) {
@@ -104,14 +105,21 @@ fun ReposRoute(
             onUpdateAll = viewModel::onUpdateAll,
             onRemoveRepo = viewModel::onRemoveAsk,
             onMoveRepo = viewModel::onMoveAsk,
-            source = SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove, onMigrate = { migrateFrom(setOf(it.id)) }),
+            source = SourceCalls(
+                care::onPin,
+                care::onEnabled,
+                onEditSource,
+                care::onRemove,
+                onMigrate = { migrateFrom(setOf(it.id)) },
+                onMove = folders.onMove,
+            ),
             bulk = BulkCalls(care::onPinMany, care::onEnabledMany, care::onRemoveMany, migrateFrom),
             onLinkMissing = container.matcher::linkAll,
             onMigrate = onMigrate,
             onOpenMissing = onOpenMissing,
         )
     }
-    ReposScreen(state, installed, pinned, missing, linking, calls)
+    ReposScreen(state, installed, pinned, missing, linking, calls, folders)
     state.adding?.let {
         AddRepoDialog(it, viewModel::onAddress, viewModel::onAddConfirm, viewModel::onAddDismiss)
     }
