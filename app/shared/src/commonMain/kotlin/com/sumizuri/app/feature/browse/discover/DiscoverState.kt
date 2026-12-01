@@ -62,15 +62,14 @@ internal class FeedSpec(
     // The sources that take over when one runs out, for a list of all of them mixed.
     val reserve: List<InstalledSource> = emptyList(),
 ) {
-    val key: String = listOf(
-        list.name,
-        sources.joinToString(",") {
-            it.id
-        },
-        genres.joinToString(","),
-        query,
-        round.toString(),
-    ).joinToString("|")
+    val key: String =
+        listOf(
+            list.name,
+            sources.joinToString(",") { it.id },
+            genres.joinToString(","),
+            query,
+            "$round",
+        ).joinToString("|")
 }
 
 // The list of the sources a part shows: its own source or the choice of the strip, or nothing for a part of the library, a search with no words, a list for the person with no genres, or a source that is gone.
@@ -82,6 +81,8 @@ internal fun specOf(
     round: Int,
     // Whether the strip has All picked, so the rest of its sources wait in line behind the mixed ones.
     mixed: Boolean,
+    // The sources sent to Hidden, which a part set to one of them still shows.
+    away: List<InstalledSource> = emptyList(),
 ): FeedSpec? {
     val list = when (section.content) {
         SectionContent.Popular -> ListKind.Popular
@@ -93,23 +94,12 @@ internal fun specOf(
     val query = section.query.trim()
     if (list == ListKind.Search && query.isEmpty()) return null
     if (list == ListKind.ForYou && genres.isEmpty()) return null
-    val sources = section.source?.let { id -> listOfNotNull(strip.firstOrNull { it.id == id }) } ?: feeding
+    val own = section.source?.let { id -> strip.firstOrNull { it.id == id } ?: away.firstOrNull { it.id == id } }
+    val sources = if (section.source != null) listOfNotNull(own) else feeding
     if (sources.isEmpty()) return null
     val reserve = if (mixed && section.source == null) strip else emptyList()
-    return FeedSpec(
-        list,
-        sources,
-        if (list ==
-            ListKind.ForYou
-        ) {
-            genres
-        } else {
-            emptyList()
-        },
-        query.lowercase(),
-        round,
-        reserve,
-    )
+    val asked = if (list == ListKind.ForYou) genres else emptyList()
+    return FeedSpec(list, sources, asked, query.lowercase(), round, reserve)
 }
 
 // The titles of the library for each part that shows them, of one kind: the ones read lately, added lately, with chapters not read, and the favorites.
