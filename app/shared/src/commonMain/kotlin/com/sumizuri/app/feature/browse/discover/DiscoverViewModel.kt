@@ -119,7 +119,10 @@ internal class DiscoverViewModel(
         val specs = parts
             .filter { !it.hidden }
             .mapNotNull { part ->
-                specOf(part, now.strip, feeding, now.genres, turn, now.chosen == null)?.let { part.id to it }
+                specOf(part, now.strip, feeding, now.genres, turn, now.chosen == null, now.hiddenSources)?.let {
+                    part.id to
+                        it
+                }
             }.toMap()
         Plan(now.copy(sections = parts, keys = specs.mapValues { it.value.key }), specs)
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
