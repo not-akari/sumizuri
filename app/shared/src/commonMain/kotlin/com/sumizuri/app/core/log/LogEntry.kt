@@ -1,7 +1,7 @@
 package com.sumizuri.app.core.log
 
-// One line of the log. The time is epoch milliseconds.
-data class LogEntry(val time: Long, val level: LogLevel, val tag: String, val message: String) {
+// One line of the log. The time is epoch milliseconds. The number is given by the log as the line comes in, one higher each time, so a page can tell each line apart.
+data class LogEntry(val time: Long, val level: LogLevel, val tag: String, val message: String, val number: Long = 0) {
     // The line as plain text, with the seconds since the app started. A line of an earlier run counts back from the start.
     fun line(startedAt: Long): String {
         val gap = time - startedAt

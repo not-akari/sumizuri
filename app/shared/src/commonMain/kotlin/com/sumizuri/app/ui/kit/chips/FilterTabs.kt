@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -40,10 +41,12 @@ fun <T> FilterTabs(
     onLongPress: ((T) -> Unit)? = null,
     // Tabs that are only drawn, such as those of a preview, take no touches.
     enabled: Boolean = true,
+    // Room at the ends inside the scroll, so the row can run to the edges of the page and still line up with it.
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val scroll = rememberScrollState()
     Row(
-        modifier.mouseDragScroll(scroll, horizontal = true).horizontalScroll(scroll),
+        modifier.mouseDragScroll(scroll, horizontal = true).horizontalScroll(scroll).padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for ((value, label) in items) {

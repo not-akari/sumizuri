@@ -41,13 +41,16 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.LogEntry
 import com.sumizuri.app.core.log.LogLevel
+import com.sumizuri.app.feature.logs.LogArea
 import com.sumizuri.app.feature.logs.LogFilter
+import com.sumizuri.app.feature.logs.viewOf
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.clear
 import com.sumizuri.app.shared.resources.logs_crash_dismiss
 import com.sumizuri.app.shared.resources.logs_crash_title
 import com.sumizuri.app.shared.resources.logs_lines
 import com.sumizuri.app.shared.resources.logs_title
+import com.sumizuri.app.shared.resources.tv_logs_area
 import com.sumizuri.app.shared.resources.tv_logs_show
 import com.sumizuri.app.shared.resources.tv_logs_text
 import com.sumizuri.app.ui.tv.TvButton
@@ -64,7 +67,8 @@ internal fun TvLogsRoute() {
     val entries by AppLog.entries.collectAsStateWithLifecycle()
     val crash by CrashReport.last.collectAsStateWithLifecycle()
     var show by remember { mutableStateOf(LogFilter.All) }
-    val shown = remember(entries, show) { entries.asReversed().filter { it.level.ordinal >= show.lowest.ordinal } }
+    var area by remember { mutableStateOf(LogArea.Everything) }
+    val shown = remember(entries, area, show) { viewOf(entries, area, show).shown }
     TvSystemPage(
         stringResource(Res.string.logs_title),
         stringResource(Res.string.tv_logs_text) + " " + stringResource(Res.string.logs_lines, entries.size),
@@ -77,6 +81,10 @@ internal fun TvLogsRoute() {
             { show = it },
             Modifier.focusRequester(first),
         )
+        TvChoiceRow(stringResource(Res.string.tv_logs_area), LogArea.entries, area, { stringResource(it.label) }, {
+            area =
+                it
+        })
         crash?.let { report ->
             TvInfoRow(
                 stringResource(Res.string.logs_crash_title),

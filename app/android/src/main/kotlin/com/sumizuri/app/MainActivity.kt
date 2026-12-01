@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.data.AppIcons
 import com.sumizuri.app.data.resetWhileHidden
 import com.sumizuri.app.navigation.AppLinks
@@ -60,9 +61,16 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { StartLook.keep(this@MainActivity) }
     }
 
+    // While the app is on screen, an end that comes without leaving it is reported on the next start.
     override fun onResume() {
         super.onResume()
         requestMaxRefreshRate()
+        CrashReport.inUse(true)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CrashReport.inUse(false)
     }
 
     // The lock counts the time the app is away. A turn of the screen stops the page too, but the app never left.

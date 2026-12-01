@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
 // A frame that takes longer than this is slow, about two frames at 60 a second.
@@ -22,6 +23,9 @@ private const val ReportEveryMs = 500L
 
 // The frames are counted for this long after the last touch, move of the mouse or scroll, and the meter rests after it.
 private const val ActiveForMs = 2_000L
+
+// The watch that writes to the log counts for a shorter time after each press or scroll, as counting makes the app draw every frame.
+private const val WatchForMs = 1_000L
 
 // The frames drawn while the meter is on: how many a second, how long they took on average, the slowest, and how many were slow since it began. Idle says the meter is resting while nothing is used.
 data class FrameStats(
@@ -45,65 +49,105 @@ object FrameActivity {
     }
 }
 
-// Counts the frames while the app is in use. Waiting for a frame asks for the next one, so a meter that counted all the time would keep the whole window drawing on every frame of the screen. It counts only from a use of the app until a moment after the last one, and rests between, when the app draws nothing of its own anyway.
+// Counts the frames while the app is in use for the overlay and the performance page. Waiting for a frame asks for the next one, so a meter that counted all the time would keep the whole window drawing on every frame of the screen. It counts only from a use of the app until a moment after the last one, and rests between, when the app draws nothing of its own anyway.
 @Composable
 fun rememberFrameStats(): State<FrameStats> {
     val stats = remember { mutableStateOf(FrameStats()) }
     LaunchedEffect(Unit) {
-        var slow = 0
-        var total = 0
-        var worst = 0f
-        try {
-            while (true) {
-                FrameActivity.last.first { nowMillis() - it < ActiveForMs }
-                var last = withFrameNanos { it }
-                var windowStart = last
-                var frames = 0
-                var sumMs = 0f
-                // The slowest frame of each report, for the watch, which judges a drop by the frames of that moment and not of the whole time.
-                var worstNow = 0f
-                while (nowMillis() - FrameActivity.last.value < ActiveForMs) {
-                    val now = withFrameNanos { it }
-                    val ms = (now - last) / 1_000_000f
-                    last = now
-                    frames++
-                    total++
-                    sumMs += ms
-                    if (ms > worst) worst = ms
-                    if (ms > worstNow) worstNow = ms
-                    if (ms > SlowFrameMs) slow++
-                    PerfWatch.slowFrame(ms)
-                    val windowMs = (now - windowStart) / 1_000_000f
-                    if (windowMs >= ReportEveryMs) {
-                        stats.value =
-                            FrameStats(frames * 1000f / windowMs, sumMs / frames, worst, slow, total, idle = false)
-                        PerfWatch.frames(
-                            FrameStats(frames * 1000f / windowMs, sumMs / frames, worstNow, slow, total, idle = false),
-                        )
-                        windowStart = now
-                        frames = 0
-                        sumMs = 0f
-                        worstNow = 0f
-                    }
-                }
-                stats.value = stats.value.copy(idle = true)
-                PerfWatch.framesStopped()
-            }
-        } finally {
-            PerfWatch.framesStopped()
+        countFrames(
+            FrameActivity.last,
+            ActiveForMs,
+            onRest = { stats.value = stats.value.copy(idle = true) },
+        ) { all, _ ->
+            stats.value = all
         }
     }
     return stats
 }
 
-// Tells the frame meter the app is in use on every touch, move of the mouse and scroll anywhere under this piece. It only looks at the events and leaves them to the pieces they are for.
+// Watches the frames after every press and scroll for as long as the app runs, open overlay or not, and tells the watch of slow frames, drops and stutters so they reach the log.
+suspend fun watchFrames() {
+    try {
+        countFrames(
+            FrameActivity.lastAction,
+            WatchForMs,
+            onFrame = PerfWatch::slowFrame,
+            onBurst = PerfWatch::stutter,
+            onRest = PerfWatch::framesStopped,
+        ) { _, now -> PerfWatch.frames(now) }
+    } finally {
+        PerfWatch.framesStopped()
+    }
+}
+
+// Counts frames from each use until a while after the last one, and passes on two sets of numbers every half second: those since counting began, and those of the last half second, by which a drop is judged.
+private suspend fun countFrames(
+    used: StateFlow<Long>,
+    activeMs: Long,
+    onFrame: (Float) -> Unit = {},
+    onBurst: (frames: Int, slow: Int, worstMs: Float) -> Unit = { _, _, _ -> },
+    onRest: () -> Unit,
+    onReport: (all: FrameStats, now: FrameStats) -> Unit,
+) {
+    var slow = 0
+    var total = 0
+    var worst = 0f
+    while (true) {
+        used.first { nowMillis() - it < activeMs }
+        var last = withFrameNanos { it }
+        var windowStart = last
+        var frames = 0
+        var sumMs = 0f
+        var worstNow = 0f
+        // The frames of this stretch of use alone, for a stutter that never lasts long enough to be a drop.
+        var burstFrames = 0
+        var burstSlow = 0
+        var burstWorst = 0f
+        while (nowMillis() - used.value < activeMs) {
+            val now = withFrameNanos { it }
+            val ms = (now - last) / 1_000_000f
+            last = now
+            frames++
+            total++
+            burstFrames++
+            sumMs += ms
+            if (ms > worst) worst = ms
+            if (ms > worstNow) worstNow = ms
+            if (ms > burstWorst) burstWorst = ms
+            if (ms > SlowFrameMs) {
+                slow++
+                burstSlow++
+            }
+            onFrame(ms)
+            val windowMs = (now - windowStart) / 1_000_000f
+            if (windowMs >= ReportEveryMs) {
+                val fps = frames * 1000f / windowMs
+                onReport(
+                    FrameStats(fps, sumMs / frames, worst, slow, total, idle = false),
+                    FrameStats(fps, sumMs / frames, worstNow, slow, total, idle = false),
+                )
+                windowStart = now
+                frames = 0
+                sumMs = 0f
+                worstNow = 0f
+            }
+        }
+        onBurst(burstFrames, burstSlow, burstWorst)
+        onRest()
+    }
+}
+
+// Tells the frame meter the app is in use on every touch, move of the mouse and scroll anywhere under this piece. A move counts as acting only while something is held down, as a finger that scrolls a list does. It only looks at the events and leaves them to the pieces they are for.
 fun Modifier.reportActivity(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             FrameActivity.poke(
-                event.type != PointerEventType.Move && event.type != PointerEventType.Enter &&
-                    event.type != PointerEventType.Exit,
+                when (event.type) {
+                    PointerEventType.Move -> event.changes.any { it.pressed }
+                    PointerEventType.Enter, PointerEventType.Exit -> false
+                    else -> true
+                },
             )
         }
     }

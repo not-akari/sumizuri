@@ -6,6 +6,7 @@ import com.sumizuri.app.core.AppBuild
 import com.sumizuri.app.core.log.AndroidLogSink
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.CrashReport
+import com.sumizuri.app.core.log.LogFile
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.db.legacyDatabaseFile
@@ -27,8 +28,10 @@ class SumizuriApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        AppLog.sink = AndroidLogSink()
-        CrashReport.install(filesDir.absolutePath.toPath())
+        // The log also goes to a file, so what happened can be read when the phone was not on a computer.
+        val logFile = LogFile(filesDir.absolutePath.toPath(), AndroidLogSink())
+        AppLog.sink = logFile
+        CrashReport.install(filesDir.absolutePath.toPath(), logFile.earlier)
         AppBuild.isDebug = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         // The check while the app is closed reaches the profiles through this.
         AndroidApp.context = this
