@@ -46,14 +46,9 @@ class SourceBrowseViewModel(
     private val mutableState = MutableStateFlow(
         SourceBrowseState(
             source,
-            localFolder = LocalSources
-                .folderOf(
-                    manager.localFolder,
-                    source.id,
-                ).toString()
-                .takeIf {
-                    LocalSources.isLocal(source.id)
-                },
+            localFolder = LocalSources.folderOf(manager.localFolder, source.id).toString().takeIf {
+                LocalSources.isLocal(source.id)
+            },
         ),
     )
     val state: StateFlow<SourceBrowseState> = mutableState
@@ -70,10 +65,7 @@ class SourceBrowseViewModel(
             library.savedKeys(source.id).collect { keys -> mutableState.update { it.copy(inLibrary = keys) } }
         }
         viewModelScope.launch {
-            catalogs
-                .observe(
-                    key,
-                ).collect { list -> mutableState.update { it.copy(savedTabs = list) } }
+            catalogs.observe(key).collect { list -> mutableState.update { it.copy(savedTabs = list) } }
         }
         viewModelScope.launch {
             opened()?.let { reading ->
@@ -91,7 +83,7 @@ class SourceBrowseViewModel(
                 last == TabPopular || last == TabLatest ||
                     mutableState.value.catalogs.any { last == CatalogMark + it.id }
             if (known && last != null) mutableState.update { it.copy(tab = last) }
-            load(1)
+            reload()
         }
         // A source that changes while its page is open, by an update or in the editor, is used as it is now, and the list is loaded again with it.
         viewModelScope.launch {
@@ -99,7 +91,8 @@ class SourceBrowseViewModel(
                 val now = all.firstOrNull { it.id == source.id } ?: return@collect
                 if (now.version == mutableState.value.source.version) return@collect
                 mutableState.update { it.copy(source = now) }
-                load(1)
+                // A list still loading with the old source is called off, so the two never mix.
+                reload()
             }
         }
     }
@@ -115,10 +108,7 @@ class SourceBrowseViewModel(
                 query.isNotEmpty() -> mutableState.update { it.copy(tab = TabSearch, activeQuery = query) }
 
                 mutableState.value.tab == TabSearch -> mutableState.update {
-                    it.copy(
-                        tab = TabPopular,
-                        activeQuery = null,
-                    )
+                    it.copy(tab = TabPopular, activeQuery = null)
                 }
 
                 else -> return@launch
@@ -133,11 +123,8 @@ class SourceBrowseViewModel(
         // A saved tab brings its filters, so they can be changed from there.
         val saved = now.savedTabs.firstOrNull { SavedMark + it.name == tab }
         mutableState.update { it.copy(tab = tab, filters = saved?.filters ?: it.filters) }
-        if (tab == TabPopular || tab == TabLatest ||
-            tab.startsWith(CatalogMark)
-        ) {
-            viewModelScope.launch { session.setBrowseListing(tab) }
-        }
+        val listing = tab == TabPopular || tab == TabLatest || tab.startsWith(CatalogMark)
+        if (listing) viewModelScope.launch { session.setBrowseListing(tab) }
         reload()
     }
 
@@ -228,19 +215,20 @@ class SourceBrowseViewModel(
         if (entry.url in now.inLibrary || entry.url in now.adding) return
         mutableState.update { it.copy(adding = it.adding + entry.url) }
         viewModelScope.launch {
-            val reading = opened()
-            val details = reading?.details(entry)?.valueOrNull()
-            val full =
-                details?.copy(
+            try {
+                val reading = opened()
+                val details = reading?.details(entry)?.valueOrNull()
+                val full = details?.copy(
                     url = entry.url,
                     title = details.title.ifBlank { entry.title },
-                    coverUrl =
-                    details.coverUrl ?: entry.coverUrl,
-                )
-                    ?: entry
-            val chapters = reading?.chapters(full)?.valueOrNull().orEmpty()
-            library.addFromSource(now.source.id, now.source.kind, full, chapters)
-            mutableState.update { it.copy(adding = it.adding - entry.url) }
+                    coverUrl = details.coverUrl ?: entry.coverUrl,
+                ) ?: entry
+                val chapters = reading?.chapters(full)?.valueOrNull().orEmpty()
+                library.addFromSource(now.source.id, now.source.kind, full, chapters)
+            } finally {
+                // A cover never stays stuck as being added, even when adding failed.
+                mutableState.update { it.copy(adding = it.adding - entry.url) }
+            }
         }
     }
 
@@ -249,9 +237,7 @@ class SourceBrowseViewModel(
         val now = mutableState.value
         viewModelScope.launch {
             val titles = library.countOf(now.source.id)
-            if (titles ==
-                0
-            ) {
+            if (titles == 0) {
                 remove()
             } else {
                 mutableState.update { it.copy(removing = RemovePrompt(now.source.id, now.source.name, titles)) }
@@ -313,13 +299,8 @@ class SourceBrowseViewModel(
 
     // The lists the source offers besides popular and latest, which it may build from its settings.
     private suspend fun readCatalogs(reading: Source) {
-        if (reading.info.hasCatalogs) {
-            reading.catalogs().valueOrNull()?.let { list ->
-                mutableState.update {
-                    it.copy(catalogs = list)
-                }
-            }
-        }
+        if (!reading.info.hasCatalogs) return
+        reading.catalogs().valueOrNull()?.let { list -> mutableState.update { it.copy(catalogs = list) } }
     }
 
     private suspend fun load(number: Int) {
@@ -329,13 +310,7 @@ class SourceBrowseViewModel(
                 error = null,
                 challengeUrl = null,
                 repeated = false,
-                entries = if (number ==
-                    1
-                ) {
-                    emptyList()
-                } else {
-                    it.entries
-                },
+                entries = if (number == 1) emptyList() else it.entries,
             )
         }
         val now = mutableState.value
