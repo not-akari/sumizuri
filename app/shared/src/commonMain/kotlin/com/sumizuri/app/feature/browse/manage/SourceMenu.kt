@@ -11,6 +11,8 @@ import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,8 @@ import com.sumizuri.app.shared.resources.browse_pin
 import com.sumizuri.app.shared.resources.browse_turn_off
 import com.sumizuri.app.shared.resources.browse_turn_on
 import com.sumizuri.app.shared.resources.browse_unpin
+import com.sumizuri.app.shared.resources.discover_bring_back
+import com.sumizuri.app.shared.resources.discover_send_hidden
 import com.sumizuri.app.shared.resources.ext_edit_open_code
 import com.sumizuri.app.shared.resources.source_migrate_titles
 import com.sumizuri.app.shared.resources.source_remove_menu
@@ -46,6 +50,8 @@ internal class SourceCalls(
     val onRemove: (InstalledSource) -> Unit,
     // Moves the titles of the library that came from a source to other sources, where the page offers it.
     val onMigrate: ((InstalledSource) -> Unit)? = null,
+    // Sends a source to Hidden on Browse or brings it back, where the page offers it.
+    val onHide: ((InstalledSource, Boolean) -> Unit)? = null,
 )
 
 // The menu of an installed source: pin it, turn it off or on, open its site, open its code, and remove it. The source for the files on the device is part of the app, so it keeps only the pin.
@@ -56,6 +62,7 @@ internal fun SourceMenu(
     open: Boolean,
     onDismiss: () -> Unit,
     calls: SourceCalls,
+    hidden: Boolean = false,
 ) {
     val openSite = LocalOpenSite.current
     val local = LocalSources.isLocal(source.id)
@@ -63,6 +70,15 @@ internal fun SourceMenu(
         Item(if (pinned) Res.string.browse_unpin else Res.string.browse_pin, Icons.Outlined.PushPin) {
             onDismiss()
             calls.onPin(source)
+        }
+        calls.onHide?.let { hide ->
+            Item(
+                if (hidden) Res.string.discover_bring_back else Res.string.discover_send_hidden,
+                if (hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+            ) {
+                onDismiss()
+                hide(source, !hidden)
+            }
         }
         calls.onMigrate?.let { migrate ->
             Item(Res.string.source_migrate_titles, Icons.Outlined.SwapHoriz) {

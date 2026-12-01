@@ -3509,4 +3509,7 @@
     <string name="discover_hide_suggestion_message">“%1$s” will not show on Browse again, and %2$s moves down in the sources All mixes.</string>
     <string name="discover_hide">Hide</string>
     <string name="discover_show_hidden">Show hidden suggestions again (%1$d)</string>
+    <string name="discover_hidden">Hidden</string>
+    <string name="discover_send_hidden">Send to Hidden</string>
+    <string name="discover_bring_back">Take out of Hidden</string>
 </resources>

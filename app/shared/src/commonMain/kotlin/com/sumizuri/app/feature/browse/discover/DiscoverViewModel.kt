@@ -12,6 +12,7 @@ import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sources.SourceUpdates
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.model.SourceEntry
+import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,12 @@ private class Choice(val kind: Kind?, val source: String?)
 private class Plan(val state: DiscoverState, val specs: Map<String, FeedSpec>)
 
 // The pins, how many sources All mixes for each kind, and the suggestions hidden.
-private class Keeping(val pinned: Set<String>, val mixes: Map<Kind, Int>, val hidden: Set<String>)
+private class Keeping(
+    val pinned: Set<String>,
+    val mixes: Map<Kind, Int>,
+    val hidden: Set<String>,
+    val hiddenSources: Set<String>,
+)
 
 // The Browse page: a strip of the sources of a kind, the most used first with the pinned ones in front, and the parts the person laid out for the kind, each with a list of the sources, a list of the library, or the strip. The lists of the sources are made once for each key and kept, so going back to a choice shows them at once.
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,17 +63,18 @@ internal class DiscoverViewModel(
         sources.installed,
         library.library,
         choice,
-        combine(session.browsePinned(), layouts.mixes, session.hiddenSuggestions(), ::Keeping),
+        combine(session.browsePinned(), layouts.mixes, session.hiddenSuggestions(), session.hiddenSources(), ::Keeping),
     ) { installed, titles, picked, keep ->
         val pinned = keep.pinned
         val mixes = keep.mixes
         val kinds = Kind.entries.filter { k -> installed.any { it.enabled && it.kind == k } }
         val shown = picked.kind?.takeIf { it in kinds } ?: kinds.firstOrNull()
-        val strip = shown
+        val (away, strip) = shown
             ?.let { mostUsed(installed, titles, it, Int.MAX_VALUE) }
             .orEmpty()
             .sortedByDescending { it.id in pinned }
-        val chosen = strip.firstOrNull { it.id == picked.source }
+            .partition { it.id in keep.hiddenSources }
+        val chosen = (strip + away).firstOrNull { it.id == picked.source }
         DiscoverState(
             loaded = true,
             kinds = kinds,
@@ -87,6 +94,7 @@ internal class DiscoverViewModel(
             owned = titles.mapTo(HashSet()) { sameName(it.name) },
             sourceCount = installed.count { it.enabled },
             hidden = keep.hidden,
+            hiddenSources = away,
         )
         // The library can hold thousands of titles, so this is worked out once, away from the screen, and shared.
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
@@ -195,6 +203,14 @@ internal class DiscoverViewModel(
     // Hides one suggestion, which also counts against its source in All.
     fun onHide(pick: Pick) {
         viewModelScope.launch { session.setHiddenSuggestions(session.hiddenSuggestions().first() + pick.key) }
+    }
+
+    // Sends a source to Hidden, or brings it back.
+    fun onHideSource(source: InstalledSource, hide: Boolean) {
+        viewModelScope.launch {
+            val now = session.hiddenSources().first()
+            session.setHiddenSources(if (hide) now + source.id else now - source.id)
+        }
     }
 
     // Shows every hidden suggestion again.

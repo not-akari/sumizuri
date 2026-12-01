@@ -55,7 +55,7 @@ fun DiscoverRoute(
             onOpenEntry,
             onOpenSaved,
             LayoutCalls(viewModel::onSections, viewModel::onResetSections, viewModel::onCopySections, viewModel::onMix),
-            SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove),
+            SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove, onHide = viewModel::onHideSource),
             viewModel::onHide,
             viewModel::onShowHidden,
         )

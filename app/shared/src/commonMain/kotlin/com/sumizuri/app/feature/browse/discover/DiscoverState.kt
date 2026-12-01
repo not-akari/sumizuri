@@ -42,6 +42,8 @@ internal data class DiscoverState(
     val updates: Int = 0,
     // The suggestions hidden one by one, which every list leaves out.
     val hidden: Set<String> = emptySet(),
+    // The sources sent to Hidden, which leave the strip and the mix of All and wait at the end of the strip.
+    val hiddenSources: List<InstalledSource> = emptyList(),
 ) {
     // The place the page keeps for each choice, so a new choice starts at its top.
     val place: String get() = "${kind?.code}|${chosen?.id}"

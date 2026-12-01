@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,6 +81,8 @@ import com.sumizuri.app.shared.resources.browse_none_hint
 import com.sumizuri.app.shared.resources.browse_none_title
 import com.sumizuri.app.shared.resources.browse_retry
 import com.sumizuri.app.shared.resources.browse_row_empty
+import com.sumizuri.app.shared.resources.discover_hidden
+import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverTile
@@ -110,10 +113,11 @@ internal fun rowLook(width: Dp, cell: Dp, gap: Dp): RowLook {
     return RowLook((room - gap * (columns - 1)) / columns, gap)
 }
 
-// The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
+// The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them, and the ones sent to Hidden behind a circle at the end that opens them. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
 @Composable
 internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
     val list = rememberLazyListState()
+    var away by remember(state.kind) { mutableStateOf(false) }
     EdgeRow(list, 6.dp) {
         item("all") {
             StripItem(
@@ -122,17 +126,52 @@ internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
                 { calls.onSource(null) },
             ) { MixedMark() }
         }
-        items(state.strip, key = { it.id }) { source ->
+        items(state.strip, key = { it.id }) { StripSource(it, state, calls, hidden = false) }
+        if (state.hiddenSources.isEmpty()) return@EdgeRow
+        item("hidden") {
             StripItem(
-                source.name,
-                state.chosen?.id == source.id,
-                { calls.onSource(source.id) },
-                source.id in state.pinned,
-                { open, dismiss -> SourceMenu(source, source.id in state.pinned, open, dismiss, calls.source) },
-            ) {
-                SourceMark(source.iconUrl, Modifier.clip(CircleShape), size = StripPicture, sourceId = source.id)
-            }
+                stringResource(Res.string.discover_hidden),
+                away || state.hiddenSources.any { it.id == state.chosen?.id },
+                { away = !away },
+            ) { HiddenMark() }
         }
+        if (away) {
+            items(
+                state.hiddenSources,
+                key = { "hidden/" + it.id },
+            ) { StripSource(it, state, calls, hidden = true) }
+        }
+    }
+}
+
+// One source of the strip, with its menu.
+@Composable
+private fun StripSource(source: InstalledSource, state: DiscoverState, calls: DiscoverCalls, hidden: Boolean) {
+    val pinned = source.id in state.pinned
+    StripItem(
+        source.name,
+        state.chosen?.id == source.id,
+        { calls.onSource(source.id) },
+        pinned,
+        { open, dismiss -> SourceMenu(source, pinned, open, dismiss, calls.source, hidden) },
+    ) {
+        SourceMark(source.iconUrl, Modifier.clip(CircleShape), size = StripPicture, sourceId = source.id)
+    }
+}
+
+// The mark of Hidden: a closed eye on a soft circle.
+@Composable
+private fun HiddenMark() {
+    Box(
+        Modifier.size(StripPicture).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Outlined.VisibilityOff,
+            null,
+            Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
     }
 }
 
