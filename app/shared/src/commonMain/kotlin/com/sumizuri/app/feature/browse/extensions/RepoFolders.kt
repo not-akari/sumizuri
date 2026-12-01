@@ -63,9 +63,8 @@ import org.jetbrains.compose.resources.stringResource
 
 // The repos page shows the sources by folder once there are folders, unless the person asks for them by repo. Folders of the person can be made, renamed and deleted here, and a source moves to a folder from its menu.
 
-// The folders as the page needs them: whether there are any, whether it shows them, the person's folders and where sources were moved, and what changes them.
+// The folders as the page needs them: whether it shows them, the person's folders and where sources were moved, and what changes them.
 internal class RepoFolders(
-    val available: Boolean,
     val on: Boolean,
     val own: List<OwnFolder>,
     val moved: Map<String, String>,
@@ -86,11 +85,12 @@ internal fun rememberRepoFolders(session: SessionRepository, installed: List<Ins
     val scope = rememberCoroutineScope()
     val own by remember(session) { session.browseFolders() }.collectAsStateWithLifecycle(emptyList())
     val moved by remember(session) { session.browseFolderOf() }.collectAsStateWithLifecycle(emptyMap())
-    // What the person chose, read before folders show, so a page set to repos never shows folders first.
-    var chosen by remember { mutableStateOf<Boolean?>(null) }
-    // With no folder from a repo and none of the person's, folders would only hold every source in No folder.
+    // What the person chose, by repo or by folder, or null when they never chose. It is read before the sources show, so a page set to repos never shows folders first.
+    var read by remember { mutableStateOf(false) }
+    var byRepo by remember { mutableStateOf<Boolean?>(null) }
+    // Until the person chooses, folders show only once there are some, as with none every source would sit in No folder. The button is always there, so folders of their own can be started.
     val available = own.isNotEmpty() || installed.any { categoryOf(it) != null }
-    val on = available && chosen == true
+    val on = read && (byRepo?.not() ?: available)
     var open by remember { mutableStateOf<FolderKey?>(null) }
     // A folder that was deleted or emptied, or folders turned off, leave nothing open, so Back never closes a hidden one.
     val folderKeys = remember(installed, own, moved) {
@@ -105,14 +105,16 @@ internal fun rememberRepoFolders(session: SessionRepository, installed: List<Ins
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = opened != null) {
         open = null
     }
-    LaunchedEffect(session) { chosen = !session.reposByRepo() }
+    LaunchedEffect(session) {
+        byRepo = session.reposByRepo()
+        read = true
+    }
     return RepoFolders(
-        available = available,
         on = on,
         own = own,
         moved = moved,
         onShow = {
-            chosen = it
+            byRepo = !it
             open = null
             scope.launch { session.setReposByRepo(!it) }
         },
@@ -162,7 +164,6 @@ internal fun shownFolders(shown: List<InstalledSource>, folders: RepoFolders): L
 // The button of the bar that shows the sources by folder or by repo.
 @Composable
 internal fun FolderSwitch(folders: RepoFolders) {
-    if (!folders.available) return
     IconButton({ folders.onShow(!folders.on) }) {
         Icon(
             if (folders.on) Icons.Outlined.Inventory2 else Icons.Outlined.Folder,
