@@ -55,6 +55,7 @@ import com.sumizuri.app.ui.kit.canOpenFolders
 import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.kit.cover.shownName
+import com.sumizuri.app.ui.kit.dock.isWideWindow
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.input.PickedFile
 import com.sumizuri.app.ui.kit.input.rememberFilesImporter
@@ -84,14 +85,15 @@ fun SourceBrowseTopBar(
     val source = state.source
     val searching = state.tab == TabSearch && (!state.activeQuery.isNullOrBlank() || state.filtersActive)
     val openSite = LocalOpenSite.current
+    val site = if (source.baseUrl.isNotBlank()) ({ openSite(source.baseUrl) }) else null
+    // A phone keeps the name of the source readable by moving the site into the menu.
+    val narrow = !isWideWindow()
     PageTopBar(source.shownName(), subtitle = languageName(source.lang), onBack = onBack, leading = {
         SourceMark(source.iconUrl, size = 36.dp, sourceId = source.id)
     }) {
         // The site of the source, where a person can sign in or pass a check, which the source then uses too.
-        if (source.baseUrl.isNotBlank()) {
-            IconButton({
-                openSite(source.baseUrl)
-            }) { Icon(Icons.Outlined.Public, stringResource(Res.string.title_action_web)) }
+        if (site != null && !narrow) {
+            IconButton(site) { Icon(Icons.Outlined.Public, stringResource(Res.string.title_action_web)) }
         }
         if (searching) {
             IconButton(
@@ -106,15 +108,24 @@ fun SourceBrowseTopBar(
             }
         }
         BrowseStyleButton(style, onStyle)
-        SourceMenu(state.localFolder, state.hasPreferences, onPreferences, onEditCode, onImport, onRemove)
+        SourceMenu(
+            state.localFolder,
+            state.hasPreferences,
+            if (narrow) site else null,
+            onPreferences,
+            onEditCode,
+            onImport,
+            onRemove,
+        )
     }
 }
 
-// The menu under the three dots, which opens under its button. A source of files on the device has a way to add files and, on a computer, to open its folder in place of its code.
+// The menu under the three dots, which opens under its button. On a phone it also holds the site of the source. A source of files on the device has a way to add files and, on a computer, to open its folder in place of its code.
 @Composable
 private fun SourceMenu(
     folder: String?,
     hasPreferences: Boolean,
+    site: (() -> Unit)?,
     onPreferences: () -> Unit,
     onEditCode: () -> Unit,
     onImport: (List<PickedFile>) -> Unit,
@@ -126,6 +137,16 @@ private fun SourceMenu(
     Box {
         IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more)) }
         AppMenu(open, { open = false }) {
+            if (site != null) {
+                AppMenuItem(
+                    text = { Text(stringResource(Res.string.title_action_web)) },
+                    leadingIcon = { Icon(Icons.Outlined.Public, null, Modifier.size(20.dp)) },
+                    onClick = {
+                        open = false
+                        site()
+                    },
+                )
+            }
             if (hasPreferences) {
                 AppMenuItem(
                     text = { Text(stringResource(Res.string.browse_preferences)) },
@@ -185,7 +206,9 @@ fun SourceBrowseHeader(state: SourceBrowseState, actions: SourceBrowseActions, o
     val tabs = buildList {
         add(TabPopular to stringResource(Res.string.listing_popular))
         add(TabLatest to stringResource(Res.string.listing_latest))
-        state.catalogs.forEach { add(CatalogMark + it.id to it.name) }
+        // A list of the source named like Popular or Latest above would show the same name twice, so it is left out.
+        val taken = map { it.second.trim().lowercase() }.toSet()
+        state.catalogs.filter { it.name.trim().lowercase() !in taken }.forEach { add(CatalogMark + it.id to it.name) }
         state.savedTabs.forEach { add(SavedMark + it.name to it.name) }
         // A search that is on shows as the last tab, named by what was searched for.
         if (state.tab == TabSearch || state.activeQuery != null) {
