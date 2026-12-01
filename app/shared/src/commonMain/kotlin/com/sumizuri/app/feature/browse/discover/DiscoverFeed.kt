@@ -11,6 +11,7 @@ import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,17 +24,53 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 // How long one source may take for one page before it is left out, and how many genres feed the list for the person.
 private const val AskMs = 20_000L
+
+// How long one source may take for a page of a list before the next source waiting takes its place.
+private const val ListAskMs = 12_000L
+
+// How many failed pages in a row make a source count as having no more.
+private const val FailsBeforeGone = 2
 private const val GenresAsked = 2
 
+// How many times a page asks again when it brought nothing new, before it waits for the next scroll.
+private const val EmptyTries = 4
+
 // A title a source offers on the Browse page, with the source it came from.
-internal class Pick(val source: InstalledSource, val entry: SourceEntry) {
-    val key: String = source.id + "|" + entry.url
-    val title: Title = entry.asTitle(source.kind, source.id)
-    val name: String = entry.title.trim().lowercase()
+internal class Pick(val source: InstalledSource, val entry: SourceEntry) : Shown {
+    override val key: String = source.id + "|" + entry.url
+    override val title: Title = entry.asTitle(source.kind, source.id)
+    override val name: String = sameName(entry.title)
+    override val label: String get() = entry.title
+    override val from: String get() = source.name
+    override val genres: List<String> get() = entry.genres
+}
+
+// A title on Browse, from a source or from the library: its key, the title to draw, its name to compare, the words to show, where it is from and its genres.
+internal interface Shown {
+    val key: String
+    val title: Title
+    val name: String
+    val label: String
+    val from: String
+    val genres: List<String>
+}
+
+// A title of the library on Browse, with the name of its source.
+internal class Held(override val title: Title, override val from: String) : Shown {
+    override val key: String = "held|" + title.id
+    override val name: String = sameName(title.name)
+    override val label: String get() = title.name
+    override val genres: List<String> get() = title.genres
+}
+
+// A name as it is compared, so the same title from two sources is seen as one: only its letters and digits, in small letters, with spaces, marks and quotes left out. A name with none of those, such as one made of signs, is kept as it is.
+internal fun sameName(name: String): String {
+    val kept = buildString { for (char in name) if (char.isLetterOrDigit()) append(char.lowercaseChar()) }
+    return kept.ifEmpty { name.trim().lowercase() }
 }
 
 // The lists the page can show.
-internal enum class ListKind { Popular, Latest, ForYou }
+internal enum class ListKind { Popular, Latest, ForYou, Search }
 
 // One list as it pages in: the titles so far, whether a page is coming, whether the sources have no more, and how many pages are done.
 internal data class FeedPage(
@@ -77,18 +114,29 @@ internal fun topGenres(library: List<Title>, kind: Kind): List<String> = library
     .take(GenresAsked)
     .map { it.value.first() }
 
-// One list of one or more sources that loads a page at a time. Each page asks every source that still has more at once, and adds what they give at the end in the order they answered, taking turns between sources, so what is shown never moves. A source that gives nothing new has no more.
+// One list of one or more sources that loads a page at a time. Each page asks every source that still has more at once, and adds what they give at the end in the order they answered, taking turns between sources, so what is shown never moves. A source that gives nothing new, or fails, has no more, and the next source waiting in line takes its place. A page that brings nothing new asks again, so the list never stops while a source still has more.
 internal class Feed(
     private val manager: SourceManager,
     private val sources: List<InstalledSource>,
     private val list: ListKind,
     private val genres: List<String>,
     private val scope: CoroutineScope,
+    // The words a search list looks for.
+    private val query: String = "",
+    // The sources that take the place of one that runs out, in order.
+    reserve: List<InstalledSource> = emptyList(),
 ) {
+    private val active = sources.toMutableList()
+    private val waiting = ArrayDeque(reserve.filter { r -> sources.none { it.id == r.id } })
+
+    // The next page of each source, since one that came in later starts at its first.
+    private val pageOf = HashMap<String, Int>()
+
+    // How many times in a row each source failed to give a page.
+    private val failures = HashMap<String, Int>()
     private val mutable = MutableStateFlow(FeedPage(loading = false))
     val state: StateFlow<FeedPage> = mutable
     private val lock = Mutex()
-    private var page = 0
     private val done = HashSet<String>()
     private val opened = HashMap<String, Source>()
     private val genreAsks = HashMap<String, List<Pair<String, Any>>>()
@@ -98,35 +146,84 @@ internal class Feed(
     // Asks for the next page, unless one is coming or there is no more.
     fun more() {
         if (job?.isActive == true || mutable.value.ended) return
-        job = scope.launch { nextPage() }
+        // The merging of what the sources give runs away from the screen, so a page coming in never stops a scroll.
+        job = scope.launch(Dispatchers.Default) { nextPage() }
     }
 
     private suspend fun nextPage() {
-        page += 1
-        val asked = sources.filter { it.id !in done }
-        if (asked.isEmpty()) {
-            mutable.update { it.copy(loading = false, ended = true) }
-            return
-        }
         mutable.update { it.copy(loading = true) }
+        var tries = 0
+        while (tries < EmptyTries) {
+            tries++
+            val before = mutable.value.picks.size
+            if (!askOnce() || mutable.value.picks.size > before) break
+        }
+        lock.withLock { mutable.update { it.copy(loading = false, pages = it.pages + 1) } }
+    }
+
+    // Asks every source that still has more for its next page once, and says whether there may be more after it.
+    private suspend fun askOnce(): Boolean {
+        refill()
+        val asked = active.filter { it.id !in done }
+        if (asked.isEmpty()) {
+            mutable.update { it.copy(ended = true) }
+            return false
+        }
+        // The page of each source is counted before they are asked side by side.
+        val pages = asked.associate { it.id to (pageOf[it.id] ?: 0) + 1 }
+        pageOf.putAll(pages)
         val before = mutable.value.picks
         val shown = before.mapTo(HashSet()) { it.name }
         val batch = LinkedHashMap<String, List<Pick>>()
         coroutineScope {
-            for (installed in asked) {
+            // A source that runs out or fails is replaced at once by the next one waiting, which is asked for its first page in this same round, so the list never waits for the next scroll to go on.
+            fun ask(installed: InstalledSource, page: Int) {
                 launch {
-                    val got = withTimeoutOrNull(AskMs) { fetch(installed, page) }.orEmpty().map { Pick(installed, it) }
-                    lock.withLock {
-                        if (got.none { it.name !in shown }) done += installed.id else batch[installed.id] = got
+                    val answer = withTimeoutOrNull(ListAskMs) { fetch(installed, page) }
+                    val got = answer.orEmpty().map { Pick(installed, it) }
+                    val next = lock.withLock {
+                        // A page that failed or took too long is asked again next time, and only a source that failed twice in a row is let go. One that answered with nothing new has no more.
+                        val failedTimes = if (answer == null) (failures[installed.id] ?: 0) + 1 else 0
+                        failures[installed.id] = failedTimes
+                        if (answer == null && failedTimes < FailsBeforeGone) pageOf[installed.id] = page - 1
+                        val ranOut = if (answer ==
+                            null
+                        ) {
+                            failedTimes >= FailsBeforeGone
+                        } else {
+                            got.none { it.name !in shown }
+                        }
+                        if (ranOut) {
+                            done += installed.id
+                        } else if (got.isNotEmpty()) {
+                            batch[installed.id] = got
+                        }
                         val fresh = turns(batch.values.toList()).filter { it.name !in shown }.distinctBy { it.name }
                         mutable.update { it.copy(picks = before + fresh) }
+                        if (ranOut) {
+                            waiting.removeFirstOrNull()?.also {
+                                active += it
+                                pageOf[it.id] = 1
+                            }
+                        } else {
+                            null
+                        }
                     }
+                    if (next != null) ask(next, 1)
                 }
             }
+            for (installed in asked) ask(installed, pages.getValue(installed.id))
         }
-        lock.withLock {
-            mutable.update { it.copy(loading = false, ended = sources.all { s -> s.id in done }, pages = it.pages + 1) }
-        }
+        refill()
+        val ended = active.all { it.id in done } && waiting.isEmpty()
+        lock.withLock { mutable.update { it.copy(ended = ended) } }
+        return !ended
+    }
+
+    // Lets go of the sources that ran out and fills their places from the ones waiting, so the list keeps as many sources as it started with.
+    private fun refill() {
+        active.removeAll { it.id in done }
+        while (active.size < sources.size) active += waiting.removeFirstOrNull() ?: break
     }
 
     private val known = MutableStateFlow<Map<String, SourceEntry>>(emptyMap())
@@ -139,7 +236,7 @@ internal class Feed(
     fun detail(picks: List<Pick>) {
         for (pick in picks) {
             if (!detailAsked.add(pick.key)) continue
-            scope.launch {
+            scope.launch(Dispatchers.Default) {
                 val full = withTimeoutOrNull(AskMs) {
                     val source =
                         opened[pick.source.id] ?: manager.open(pick.source).valueOrNull()
@@ -159,6 +256,7 @@ internal class Feed(
             ListKind.Popular -> source.popular(page).valueOrNull()
             ListKind.Latest -> source.latest(page).valueOrNull()
             ListKind.ForYou -> ofGenres(installed.id, source, page)
+            ListKind.Search -> source.search(query, page, emptyMap()).valueOrNull()
         }
     }
 

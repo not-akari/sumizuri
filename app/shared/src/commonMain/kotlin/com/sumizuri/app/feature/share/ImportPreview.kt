@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.blocks.decodeBlock
+import com.sumizuri.app.data.browse.decodeBrowse
 import com.sumizuri.app.data.settings.settingsCount
 import com.sumizuri.app.data.share.ShareKind
 import com.sumizuri.app.data.share.SharedThing
@@ -22,16 +23,19 @@ import com.sumizuri.app.data.text.dateText
 import com.sumizuri.app.feature.theme.ThemeCard
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.import_block
+import com.sumizuri.app.shared.resources.import_browse
 import com.sumizuri.app.shared.resources.import_made
 import com.sumizuri.app.shared.resources.import_repos
 import com.sumizuri.app.shared.resources.import_settings
 import com.sumizuri.app.shared.resources.share_kind_backup
 import com.sumizuri.app.shared.resources.share_kind_block
+import com.sumizuri.app.shared.resources.share_kind_browse
 import com.sumizuri.app.shared.resources.share_kind_list
 import com.sumizuri.app.shared.resources.share_kind_repos
 import com.sumizuri.app.shared.resources.share_kind_settings
 import com.sumizuri.app.shared.resources.share_kind_theme
 import com.sumizuri.app.shared.resources.take_block
+import com.sumizuri.app.shared.resources.take_browse
 import com.sumizuri.app.shared.resources.take_list
 import com.sumizuri.app.shared.resources.take_repos
 import com.sumizuri.app.shared.resources.take_settings
@@ -103,6 +107,19 @@ internal fun ImportPreview(thing: SharedThing, theme: AppThemeSpec?) {
 
                 ShareKind.List -> SharedListPreview(thing)
 
+                ShareKind.Browse -> {
+                    val layout = remember(thing) { decodeBrowse(thing.data) }
+                    if (layout != null) {
+                        Text(
+                            stringResource(
+                                Res.string.import_browse,
+                                layout.second.size,
+                                stringResource(layout.first.label),
+                            ),
+                        )
+                    }
+                }
+
                 ShareKind.Backup -> Unit
             }
         }
@@ -116,6 +133,7 @@ internal fun kindName(kind: ShareKind): StringResource = when (kind) {
     ShareKind.Block -> Res.string.share_kind_block
     ShareKind.Repos -> Res.string.share_kind_repos
     ShareKind.List -> Res.string.share_kind_list
+    ShareKind.Browse -> Res.string.share_kind_browse
 }
 
 internal fun takeLabel(kind: ShareKind): StringResource = when (kind) {
@@ -124,5 +142,6 @@ internal fun takeLabel(kind: ShareKind): StringResource = when (kind) {
     ShareKind.Block -> Res.string.take_block
     ShareKind.Repos -> Res.string.take_repos
     ShareKind.List -> Res.string.take_list
+    ShareKind.Browse -> Res.string.take_browse
     ShareKind.Backup -> Res.string.share_kind_backup
 }

@@ -33,7 +33,7 @@ import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
 import com.sumizuri.app.ui.kit.art.InkTonalButton
 import com.sumizuri.app.ui.kit.card.softCard
-import com.sumizuri.app.ui.kit.cover.SourceMark
+import com.sumizuri.app.ui.kit.cover.SourceRing
 import org.jetbrains.compose.resources.stringResource
 
 // One source of a repo as a soft tile like the installed ones: its icon, its name with the marks of a source that runs code or is for adults, its version and the site it reads, and the one thing to do with it: install, update, or install again, and remove once it is installed.
@@ -51,7 +51,7 @@ fun RepoSourceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SourceMark(source.iconUrl, size = 40.dp)
+        SourceRing(source.iconUrl, source.id, size = 34.dp)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(

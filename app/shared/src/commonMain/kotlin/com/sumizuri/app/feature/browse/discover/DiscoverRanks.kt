@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,9 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sumizuri.app.ui.kit.cover.CoverArt
-import com.sumizuri.app.ui.kit.page.PageGutter
-import com.sumizuri.app.ui.kit.page.bleed
-import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
+import com.sumizuri.app.ui.kit.page.EdgeRow
 
 // How many places one column of the chart holds, and how far apart the columns are.
 private const val PerColumn = 5
@@ -44,19 +40,21 @@ private val ColumnGap = 20.dp
 // How much paler the last place is than the first.
 private const val InkFade = 0.6f
 
-// The popular titles after the spotlight as a chart: columns of places with a small cover, the name and the source, that swipe sideways. A wide window shows three columns whole, a narrow one a column with the edge of the next.
+// Titles as a chart: columns of places with a small cover, the name and where it is from, that swipe sideways, with the number of each place or without it for a plain list. A wide window shows three columns whole, a narrow one a column with the edge of the next.
 @Composable
-internal fun RankChart(picks: List<Pick>, first: Int, owned: Set<String>, showSource: Boolean, onOpen: (Pick) -> Unit) {
-    BoxWithConstraints(Modifier.bleed(PageGutter).fillMaxWidth()) {
-        val room = maxWidth - PageGutter * 2
+internal fun RankChart(
+    picks: List<Shown>,
+    first: Int,
+    owned: Set<String>,
+    showSource: Boolean,
+    numbers: Boolean,
+    onOpen: (Shown) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = maxWidth
         val column = if (room >= 840.dp) (room - ColumnGap * 2) / 3 else room - 40.dp
         val list = rememberLazyListState()
-        LazyRow(
-            Modifier.fillMaxWidth().mouseDragScroll(list, horizontal = true),
-            state = list,
-            contentPadding = PaddingValues(horizontal = PageGutter),
-            horizontalArrangement = Arrangement.spacedBy(ColumnGap),
-        ) {
+        EdgeRow(list, ColumnGap) {
             itemsIndexed(picks.chunked(PerColumn), key = { _, part -> part.first().key }) { index, part ->
                 Column(Modifier.width(column)) {
                     part.forEachIndexed { row, pick ->
@@ -64,14 +62,22 @@ internal fun RankChart(picks: List<Pick>, first: Int, owned: Set<String>, showSo
                             0
                         ) {
                             HorizontalDivider(
-                                Modifier.padding(start = 44.dp),
+                                Modifier.padding(start = if (numbers) 44.dp else 0.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                             )
                         }
                         val place = index * PerColumn + row
                         // The ink thins down the chart, as a brush runs dry.
                         val ink = 1f - InkFade * place / (picks.size - 1).coerceAtLeast(1)
-                        ChartRow(pick, first + place, ink, pick.name in owned, showSource) { onOpen(pick) }
+                        ChartRow(
+                            pick,
+                            if (numbers) first + place else null,
+                            ink,
+                            pick is Pick && pick.name in owned,
+                            showSource,
+                        ) {
+                            onOpen(pick)
+                        }
                     }
                 }
             }
@@ -103,7 +109,7 @@ private fun RankMark(rank: Int, ink: Float) {
 
 // One place: its number, the cover, the name and where it is from, with a tick when it is in the library.
 @Composable
-private fun ChartRow(pick: Pick, rank: Int, ink: Float, saved: Boolean, showSource: Boolean, onClick: () -> Unit) {
+private fun ChartRow(pick: Shown, rank: Int?, ink: Float, saved: Boolean, showSource: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -113,18 +119,18 @@ private fun ChartRow(pick: Pick, rank: Int, ink: Float, saved: Boolean, showSour
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RankMark(rank, ink)
+        if (rank != null) RankMark(rank, ink)
         CoverArt(pick.title, Modifier.width(48.dp), letterSize = 16)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                pick.entry.title,
+                pick.label,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val genres = pick.entry.genres.take(2)
-            val line = (if (showSource) listOf(pick.source.name) else emptyList()) + genres
+            val genres = pick.genres.take(2)
+            val line = (if (showSource && pick.from.isNotBlank()) listOf(pick.from) else emptyList()) + genres
             if (line.isNotEmpty()) {
                 Text(
                     line.joinToString("  ·  "),

@@ -6,6 +6,8 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.blocks.ProfileBlocksRepository
 import com.sumizuri.app.data.blocks.decodeBlock
 import com.sumizuri.app.data.blocks.newBlockId
+import com.sumizuri.app.data.browse.BrowseLayouts
+import com.sumizuri.app.data.browse.decodeBrowse
 import com.sumizuri.app.data.lists.ListRepository
 import com.sumizuri.app.data.lists.sharedListOf
 import com.sumizuri.app.data.settings.SettingsRepository
@@ -69,6 +71,7 @@ class ImportViewModel(
     private val blocks: ProfileBlocksRepository,
     private val repos: RepoRepository,
     private val lists: ListRepository,
+    private val browse: BrowseLayouts,
 ) : ViewModel() {
     private val mutable = MutableStateFlow<ImportState>(ImportState.Empty)
     val state: StateFlow<ImportState> = mutable
@@ -208,6 +211,14 @@ class ImportViewModel(
                     saved.id,
                 ) { lists.delete(saved.id) }
             }
+        }
+
+        // The parts take the place of the ones Browse has for the kind of the file, and an undo puts those back.
+        ShareKind.Browse -> {
+            val (kind, sections) = decodeBrowse(thing.data) ?: throw IllegalStateException("no layout in the file")
+            val before = browse.sections(kind).first()
+            browse.save(kind, sections)
+            ImportState.Done(thing) { browse.save(kind, before) }
         }
 
         ShareKind.Backup -> error("a backup goes to the backup page")

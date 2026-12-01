@@ -2,24 +2,31 @@ package com.sumizuri.app.feature.browse.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,27 +43,28 @@ import com.sumizuri.app.shared.resources.global_search_title
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
-import com.sumizuri.app.ui.kit.chips.ChipRow
-import com.sumizuri.app.ui.kit.chips.ChoiceChip
+import com.sumizuri.app.ui.kit.card.softCard
+import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.cover.CoverTile
-import com.sumizuri.app.ui.kit.cover.SourceMark
+import com.sumizuri.app.ui.kit.cover.SourceRing
 import com.sumizuri.app.ui.kit.cover.shownName
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.input.SearchFocus
+import com.sumizuri.app.ui.kit.page.EdgeRow
+import com.sumizuri.app.ui.kit.page.FollowHidingBar
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
-import com.sumizuri.app.ui.kit.page.ReadableColumn
-import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
+import com.sumizuri.app.ui.kit.page.ReadableWidth
+import com.sumizuri.app.ui.kit.page.hidingBarRoom
+import com.sumizuri.app.ui.motion.entrance
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import com.sumizuri.app.ui.kit.page.HidingBarFrame
-import com.sumizuri.app.ui.kit.page.hidingBarRoom
-import com.sumizuri.app.ui.kit.page.FollowHidingBar
 
-// A cover in the rows of results is this wide.
-private val CellWidth = 108.dp
+// A cover in the rows of results is as wide as one in the rows of Browse.
+private val CellWidth = 124.dp
 
-// The search of every source: the field, which takes the keys at once, the kinds when there is more than one, and a row of covers for each source. The sources that found something come first, the ones still asking next, and the ones that found nothing or failed last, each on one quiet line.
+// The search of every source: the field, which takes the keys at once, the kinds as the tabs Browse has when there is more than one, and a row of covers for each source that runs to the edges of the window. The sources that found something come first, the ones still asking next, and the ones that found nothing or failed last, each on one quiet line.
 @Composable
 internal fun GlobalSearchScreen(
     state: GlobalSearchState,
@@ -76,75 +84,92 @@ internal fun GlobalSearchScreen(
             else -> 2
         }
     }
-    // The search keeps to the middle column every page uses, so a tablet does not stretch it across the screen.
-    ReadableColumn {
-        HidingBarFrame(top = {
-            Column {
-            PageTopBar(stringResource(Res.string.global_search_title), onBack = onBack)
-            Column(Modifier.padding(horizontal = PageGutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppSearchBar(
-                    state.query,
-                    onQuery,
-                    stringResource(Res.string.global_search_hint),
-                    historyPlace = "global",
-                )
-                // Every kind at once, or one of them.
-                val kind = state.kind
-                if (state.kinds.size > 1) {
-                    ChipRow {
-                        ChoiceChip(stringResource(Res.string.all), kind == null) { onKind(null) }
-                        for (each in state.kinds) ChoiceChip(stringResource(each.label), each == kind) { onKind(each) }
-                    }
-                }
-            }
-            }
-        }) {
-            val results = rememberLazyListState()
-            FollowHidingBar(results)
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                state = results,
-                contentPadding = PaddingValues(start = PageGutter, end = PageGutter, top = 16.dp + hidingBarRoom(), bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                if (state.noSources) {
-                    item(key = "none") {
-                        Text(
-                            state.kind?.let {
-                                stringResource(
-                                    Res.string.global_search_no_sources_kind,
-                                    stringResource(it.label),
-                                )
-                            }
-                                ?: stringResource(Res.string.global_search_no_sources),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    }
-                } else if (state.query.isBlank()) {
-                    item(key = "intro") {
-                        Text(
-                            stringResource(Res.string.global_search_intro),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    }
-                }
-                items(ordered, key = { it.source.id }) { result ->
-                    SourceSection(
-                        result,
-                        showKind =
-                        state.kind == null && state.kinds.size > 1,
-                        onOpen,
-                        Modifier.animateItem(),
+    HidingBarFrame(top = { SearchTop(state, onBack, onQuery, onKind) }) {
+        val results = rememberLazyListState()
+        FollowHidingBar(results)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = results,
+            contentPadding = PaddingValues(
+                start = PageGutter,
+                end = PageGutter,
+                top = 12.dp + hidingBarRoom(),
+                bottom = 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            if (state.noSources) {
+                item(key = "none") {
+                    Note(
+                        state.kind?.let {
+                            stringResource(Res.string.global_search_no_sources_kind, stringResource(it.label))
+                        } ?: stringResource(Res.string.global_search_no_sources),
                     )
                 }
+            } else if (state.query.isBlank()) {
+                item(key = "intro") { Note(stringResource(Res.string.global_search_intro)) }
+            }
+            items(ordered, key = { it.source.id }) { result ->
+                SourceSection(result, state.kind == null && state.kinds.size > 1, onOpen, Modifier.animateItem())
             }
         }
     }
 }
 
-// The answer of one source: its icon and name, and its kind when every kind is searched, with a spinner while it is asked, then its covers, or a quiet line when it found nothing or could not be searched.
+// The bar, the field and the kinds, which slide away together as the results scroll.
+@Composable
+private fun SearchTop(
+    state: GlobalSearchState,
+    onBack: () -> Unit,
+    onQuery: (String) -> Unit,
+    onKind: (Kind?) -> Unit,
+) {
+    Column {
+        PageTopBar(stringResource(Res.string.global_search_title), onBack = onBack)
+        Column(
+            Modifier.widthIn(max = ReadableWidth).padding(horizontal = PageGutter),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AppSearchBar(state.query, onQuery, stringResource(Res.string.global_search_hint), historyPlace = "global")
+            // Every kind at once, or one of them.
+            if (state.kinds.size > 1) {
+                val all = stringResource(Res.string.all)
+                val tabs = listOf<Kind?>(null).plus(state.kinds).map {
+                    it to
+                        (it?.let { kind -> stringResource(kind.label) } ?: all)
+                }
+                FilterTabs(tabs, state.kind, onKind)
+            }
+        }
+    }
+}
+
+// A quiet card with a mark of ink, for the start of a search and for when no source can search.
+@Composable
+private fun Note(text: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .entrance()
+            .softCard()
+            .padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.TravelExplore, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+        Text(
+            text,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+// The answer of one source: its round print and name, and its kind when every kind is searched, with a spinner while it is asked, then its covers, or a quiet line when it found nothing or could not be searched.
 @Composable
 private fun SourceSection(
     result: SourceResults,
@@ -154,14 +179,18 @@ private fun SourceSection(
 ) {
     val colors = MaterialTheme.colorScheme
     val source = result.source
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SourceMark(source.iconUrl, size = 24.dp, sourceId = source.id)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SourceRing(source.iconUrl, source.id, size = 26.dp)
             Text(
                 source.shownName(),
                 Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -171,7 +200,7 @@ private fun SourceSection(
                     Modifier
                         .background(
                             colors.primary.copy(alpha = 0.14f),
-                            MaterialTheme.shapes.small,
+                            CircleShape,
                         ).padding(horizontal = 8.dp, vertical = 2.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.primary,
@@ -191,32 +220,20 @@ private fun SourceSection(
                     result.error ?: stringResource(Res.string.global_search_none),
                     Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (result.error !=
-                        null
-                    ) {
-                        colors.error
-                    } else {
-                        colors.outline
-                    },
+                    color = if (result.error != null) colors.error else colors.outline,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         if (result.entries.isNotEmpty()) {
-            val row = rememberLazyListState()
-            LazyRow(
-                Modifier.mouseDragScroll(row, horizontal = true),
-                state = row,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            EdgeRow(rememberLazyListState(), 12.dp) {
                 items(result.entries, key = { it.url }) { entry ->
                     CoverTile(
                         entry.asTitle(source.kind, source.id),
                         onClick = { onOpen(source, entry) },
                         modifier = Modifier.width(CellWidth),
-                        saved =
-                        entry.url in result.saved,
+                        saved = entry.url in result.saved,
                     )
                 }
             }

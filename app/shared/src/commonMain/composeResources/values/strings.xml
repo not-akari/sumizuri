@@ -90,7 +90,6 @@
         <item quantity="one">%1$d source</item>
         <item quantity="other">%1$d sources</item>
     </plurals>
-    <string name="browse_by_language">By language</string>
     <string name="title_favorite">Favorite</string>
     <plurals name="updates_new_count">
         <item quantity="one">%1$d new chapter</item>
@@ -294,8 +293,6 @@
     <!-- Browse hub -->
     <string name="browse_tab_sources">Sources</string>
     <string name="browse_tab_extensions">Repos</string>
-    <string name="browse_all_sources">All sources</string>
-    <string name="browse_empty_sources">No source is installed yet. Add a repo, a file or a source of your own to start.</string>
     <string name="section_count">%1$s, %2$d</string>
     <string name="lang_local">Local</string>
     <string name="lang_multi">Multiple languages</string>
@@ -318,6 +315,21 @@
     <!-- Extensions -->
     <string name="extensions_empty">No repos yet. Sumizuri doesn't come with any sources. Add a repo to install sources from it.</string>
     <string name="extensions_repos">Repos</string>
+    <string name="repos_by_hand">Added by hand</string>
+    <string name="repos_get_sources">Get sources</string>
+    <string name="repos_none_installed">Nothing installed from this repo yet.</string>
+    <string name="repos_off_hint">Tap one to turn it on</string>
+    <string name="repos_add_repo_hint">Install sources from a repo link</string>
+    <string name="repos_find_source">Find a source</string>
+    <string name="repo_install_all">Install all</string>
+    <string name="source_migrate_titles">Migrate its titles</string>
+    <string name="repos_no_match">No source has that name or site</string>
+    <string name="repos_select">Select sources</string>
+    <string name="repos_see_titles">See each title</string>
+    <plurals name="repos_remove_many">
+        <item quantity="one">Remove %1$d source?</item>
+        <item quantity="other">Remove %1$d sources?</item>
+    </plurals>
     <string name="extensions_add_repo">Add a repo</string>
     <string name="extensions_add_file">Add a source from a file</string>
     <string name="extensions_add_file_hint">A source file (.js)</string>
@@ -777,12 +789,14 @@
     <string name="blocks_import_file_bad">That file isn't a block.</string>
     <string name="import_made">Made %1$s</string>
     <string name="import_block">A profile block %1$d columns wide</string>
+    <string name="import_browse">%1$d parts for %2$s on Browse</string>
     <plurals name="import_done_settings">
         <item quantity="one">%1$d setting was set.</item>
         <item quantity="other">%1$d settings were set.</item>
     </plurals>
     <string name="import_done_theme">The theme was added and is now in use.</string>
     <string name="import_done_block">The block was added to your profile.</string>
+    <string name="import_done_browse">Browse now has the shared parts.</string>
     <plurals name="import_done_repos_all">
         <item quantity="one">%1$d repo was added.</item>
         <item quantity="other">%1$d repos were added.</item>
@@ -803,10 +817,12 @@
     <string name="share_kind_settings">Settings</string>
     <string name="share_kind_theme">Theme</string>
     <string name="share_kind_block">Profile block</string>
+    <string name="share_kind_browse">Browse layout</string>
     <string name="share_kind_repos">Repos</string>
     <string name="take_settings">Use these settings</string>
     <string name="take_theme">Add and use</string>
     <string name="take_block">Add to my profile</string>
+    <string name="take_browse">Use on my Browse</string>
     <string name="take_repos">Add the repos</string>
     <string name="share_title">Share %1$s</string>
     <string name="share_hint">Anyone with Sumizuri can open the file in Settings, Import and export.</string>
@@ -2258,22 +2274,12 @@
     <string name="gesture_group_chapters">Chapters</string>
     <string name="gesture_group_tabs">Tabs</string>
     <!-- How Browse groups the installed sources -->
-    <string name="browse_by_repo">By repo</string>
-    <string name="browse_by_hand">Added by hand</string>
-    <string name="browse_find_source">Find a source</string>
-    <string name="browse_search_all_for">Search all sources for %1$s</string>
-    <string name="browse_jump_back">Jump back in</string>
     <string name="browse_pin">Pin</string>
     <string name="browse_unpin">Unpin</string>
-    <string name="browse_pinned">Pinned</string>
     <string name="browse_turn_off">Turn off</string>
     <string name="browse_turn_on">Turn on</string>
     <string name="browse_turned_off">Turned off</string>
-    <string name="browse_no_groups">No groups</string>
-    <string name="browse_badge_update">Update</string>
-    <string name="browse_badge_old">Old format</string>
     <string name="browse_add">Add</string>
-    <string name="browse_no_match">No source matches.</string>
     <!-- Ways to the search of every source -->
     <string name="nav_double_tap_global">Search all sources</string>
     <string name="library_search_sources">Search all sources for “%1$s”</string>
@@ -3405,7 +3411,6 @@
     <string name="browse_for_you_hint">Matches %1$s from your library</string>
     <string name="browse_from">From %1$s</string>
     <string name="browse_manage">Manage sources</string>
-    <string name="browse_manage_title">Sources</string>
     <string name="browse_refresh">Refresh</string>
     <string name="browse_none_title">No sources yet</string>
     <string name="browse_none_hint">Add a repo to get sources for manga, novels or video. Browse then shows what is popular and new on them.</string>
@@ -3417,5 +3422,67 @@
     <string name="browse_top">Top 20</string>
     <string name="browse_more">More to explore</string>
     <string name="browse_popular_on">Popular on %1$s</string>
-    <string name="browse_see_all">See all</string>
+    <string name="browse_edit">Edit Browse</string>
+    <string name="browse_edit_done">Done</string>
+    <string name="browse_edit_reset">Reset to the usual parts</string>
+    <string name="browse_edit_share">Share this layout</string>
+    <string name="browse_mix">Sources mixed in All</string>
+    <string name="browse_mix_hint">The lists of All mix this many of your sources. Pinned sources go first, then the ones you use most.</string>
+    <string name="browse_arrange">Arrange</string>
+    <string name="browse_arrange_hint">Drag a part by its handle to move it</string>
+    <string name="browse_section_drag">Drag to move</string>
+    <string name="browse_edit_copy">Copy from %1$s</string>
+    <string name="browse_add_section">Add a part</string>
+    <string name="browse_add_section_hint">Pick what the new part shows. You can change everything about it after.</string>
+    <string name="browse_section_up">Move up</string>
+    <string name="browse_section_down">Move down</string>
+    <string name="browse_section_change">Change</string>
+    <string name="browse_section_hide">Hide</string>
+    <string name="browse_section_show">Show</string>
+    <string name="browse_section_remove">Remove</string>
+    <string name="browse_section_hidden">Hidden</string>
+    <string name="browse_section_empty">Nothing here yet</string>
+    <string name="browse_content_strip">Source strip</string>
+    <string name="browse_content_popular">Popular</string>
+    <string name="browse_content_latest">Latest</string>
+    <string name="browse_content_for_you">For you</string>
+    <string name="browse_content_search">Search word</string>
+    <string name="browse_content_reading">Continue reading</string>
+    <string name="browse_content_added">Added lately</string>
+    <string name="browse_content_unread">Not read yet</string>
+    <string name="browse_content_favorites">Favorites</string>
+    <string name="browse_content_strip_hint">Your sources as round icons, to pick which one the lists show</string>
+    <string name="browse_content_popular_hint">What is popular on your sources</string>
+    <string name="browse_content_latest_hint">Titles with new chapters</string>
+    <string name="browse_content_for_you_hint">Picked from the genres you read most</string>
+    <string name="browse_content_search_hint">Titles your sources find for a word or a genre</string>
+    <string name="browse_content_reading_hint">Titles of your library you read lately</string>
+    <string name="browse_content_added_hint">Titles you saved lately</string>
+    <string name="browse_content_unread_hint">Titles with chapters you have not read</string>
+    <string name="browse_content_favorites_hint">Your favorite titles</string>
+    <string name="browse_style_strip">Strip</string>
+    <string name="browse_style_spotlight">Spotlight</string>
+    <string name="browse_style_chart">Chart</string>
+    <string name="browse_style_list">List</string>
+    <string name="browse_style_row">Row</string>
+    <string name="browse_style_grid">Grid</string>
+    <string name="browse_size_small">Small</string>
+    <string name="browse_size_medium">Medium</string>
+    <string name="browse_size_large">Large</string>
+    <string name="browse_section_shows">Shows</string>
+    <string name="browse_section_style">Style</string>
+    <string name="browse_section_source">Source</string>
+    <string name="browse_section_follow_strip">The one picked in the strip</string>
+    <string name="browse_section_word">Word to search</string>
+    <string name="browse_section_title">Title</string>
+    <string name="browse_section_title_hint">Leave empty for the usual title</string>
+    <string name="browse_section_count">How many</string>
+    <string name="browse_section_count_all">All</string>
+    <string name="browse_section_size">Cover size</string>
+    <string name="browse_section_note">Line under the title</string>
+    <string name="browse_section_sources">Source names</string>
+    <string name="browse_section_from_top">Start from the first title</string>
+    <string name="browse_section_from_top_hint">When off, this part goes on after the parts above it that show the same list, so no title shows twice.</string>
+    <string name="browse_search_row">Results for %1$s</string>
+    <string name="browse_top_count">Top %1$d</string>
 </resources>

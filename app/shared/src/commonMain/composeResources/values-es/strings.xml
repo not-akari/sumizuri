@@ -82,7 +82,6 @@
         <item quantity="many">%1$d fuentes</item>
         <item quantity="other">%1$d fuentes</item>
     </plurals>
-    <string name="browse_by_language">Por idioma</string>
     <string name="title_favorite">Favorito</string>
     <plurals name="updates_new_count">
         <item quantity="one">%1$d capítulo nuevo</item>
@@ -252,8 +251,6 @@
     <string name="logs_copy">Copiar todo</string>
     <string name="browse_tab_sources">Fuentes</string>
     <string name="browse_tab_extensions">Repositorios</string>
-    <string name="browse_all_sources">Todas las fuentes</string>
-    <string name="browse_empty_sources">Todavía no hay fuentes instaladas. Agrega un repo, un archivo o una fuente propia para empezar.</string>
     <string name="section_count">%1$s, %2$d</string>
     <string name="lang_local">Local</string>
     <string name="lang_multi">Varios idiomas</string>
@@ -330,22 +327,12 @@
     <string name="gesture_group_covers">Portadas en la biblioteca</string>
     <string name="gesture_group_chapters">Capítulos</string>
     <string name="gesture_group_tabs">Pestañas</string>
-    <string name="browse_by_repo">Por repo</string>
-    <string name="browse_by_hand">Agregadas a mano</string>
-    <string name="browse_find_source">Buscar una fuente</string>
-    <string name="browse_search_all_for">Buscar %1$s en todas las fuentes</string>
-    <string name="browse_jump_back">Retomar</string>
     <string name="browse_pin">Fijar</string>
     <string name="browse_unpin">Desfijar</string>
-    <string name="browse_pinned">Fijadas</string>
     <string name="browse_turn_off">Desactivar</string>
     <string name="browse_turn_on">Activar</string>
     <string name="browse_turned_off">Desactivadas</string>
-    <string name="browse_no_groups">Sin grupos</string>
-    <string name="browse_badge_update">Actualización</string>
-    <string name="browse_badge_old">Formato antiguo</string>
     <string name="browse_add">Agregar</string>
-    <string name="browse_no_match">Ninguna fuente coincide.</string>
     <string name="nav_double_tap_global">Buscar en todas las fuentes</string>
     <string name="library_search_sources">Buscar “%1$s” en todas las fuentes</string>
     <string name="settings_reopen_place">Volver a donde me quedé</string>

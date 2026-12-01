@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import com.sumizuri.app.feature.backup.BackupRoute
 import com.sumizuri.app.feature.blockscript.BlockScriptRoute
 import com.sumizuri.app.feature.browse.editor.ExtensionEditorRoute
-import com.sumizuri.app.feature.browse.hub.BrowseHubRoute
+import com.sumizuri.app.feature.browse.extensions.ReposRoute
 import com.sumizuri.app.feature.browse.repo.RepoRoute
 import com.sumizuri.app.feature.browse.search.GlobalSearchRoute
 import com.sumizuri.app.feature.browse.source.SourceBrowseRoute
@@ -90,13 +90,14 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
 
         is Page.EditShelf -> EditShelfRoute(page.shelfId, onBack = navigation::pop)
 
-        Page.ManageSources -> BrowseHubRoute(
-            onOpenSource = { navigation.push(Page.Source(it)) },
+        Page.ManageSources -> ReposRoute(
+            onBack = navigation::pop,
             onOpenRepo = { navigation.push(Page.RepoSources(it)) },
-            onOpenSearch = { navigation.push(Page.GlobalSearch(it)) },
+            onOpenSource = { navigation.push(Page.Source(it)) },
             onNewExtension = { navigation.push(Page.ExtensionEditor(null)) },
             onEditSource = { navigation.push(Page.ExtensionEditor(it.id)) },
-            onBack = navigation::pop,
+            onMigrate = { navigation.push(Page.Migration(it)) },
+            onOpenMissing = { navigation.push(Page.SettingsPage(SettingsTarget.MissingSources)) },
         )
 
         Page.Lists -> ListsRoute(onBack = navigation::pop, onOpen = { navigation.push(Page.ReadingList(it)) })

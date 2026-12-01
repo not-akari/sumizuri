@@ -65,6 +65,13 @@ class RepoViewModel(
         viewModelScope.launch { install(source) }
     }
 
+    // Installs each of these that is not installed yet, one after the other.
+    fun onInstallAll(sources: List<RepoSource>) {
+        viewModelScope.launch {
+            sources.filter { mutableState.value.installed[it.id] == null }.forEach { install(it) }
+        }
+    }
+
     // Updates each source that has a newer version, one after the other.
     fun onUpdateAll() {
         viewModelScope.launch { mutableState.value.updates.forEach { install(it) } }

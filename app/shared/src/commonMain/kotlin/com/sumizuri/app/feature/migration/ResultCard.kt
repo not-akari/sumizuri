@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MoreVert
@@ -88,7 +89,7 @@ internal fun ResultCard(
                 if (item.status ==
                     MigrationStatus.Searching
                 ) {
-                    InkCircularProgressIndicator(Modifier.width(18.dp), strokeWidth = 2.dp)
+                    InkCircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
                 Text(
                     stringResource(item.status.label()),

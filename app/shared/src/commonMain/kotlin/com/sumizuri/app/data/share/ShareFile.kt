@@ -33,6 +33,7 @@ enum class ShareKind(val id: String) {
     Block("block"),
     Repos("repos"),
     List("list"),
+    Browse("browse"),
 }
 
 // A file of the app as it was read: what it holds, its content, and when it was made.
