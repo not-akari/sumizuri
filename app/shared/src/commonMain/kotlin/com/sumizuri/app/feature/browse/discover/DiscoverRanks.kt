@@ -124,21 +124,10 @@ private fun ChartColumn(
 @Composable
 private fun PageDashes(count: Int, current: Int) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        val colors = MaterialTheme.colorScheme
         repeat(count) { at ->
-            Box(
-                Modifier
-                    .size(width = 18.dp, height = 3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(
-                        if (at ==
-                            current
-                        ) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                    ),
-            )
+            val color = if (at == current) colors.primary else colors.outlineVariant
+            Box(Modifier.size(width = 18.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(color))
         }
     }
 }
