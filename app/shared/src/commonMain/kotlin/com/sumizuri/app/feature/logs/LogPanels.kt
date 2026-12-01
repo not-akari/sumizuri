@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,7 +108,7 @@ internal fun LevelSwitches(problemsOnly: Boolean, details: Boolean, onProblemsOn
     ToggleChip(stringResource(Res.string.logs_details), details && !problemsOnly, onDetails)
 }
 
-// The lines, newest first, under a heading for this run and one for earlier runs. Each row keeps its own key, so new lines coming in on top never move the ones being read.
+// The lines, newest first, under a heading for this run and one for earlier runs, as rows on a wide page and in groups on a phone. Each row keeps its own key, so new lines coming in on top never move the ones being read.
 @Composable
 internal fun LogList(
     rows: List<LogRow>,
@@ -118,36 +119,42 @@ internal fun LogList(
     padding: PaddingValues,
 ) {
     val firstEarlier = rows.indexOfFirst { it.entry.time < startedAt }
+    val thisRun = if (firstEarlier < 0) rows else rows.subList(0, firstEarlier)
+    val earlier = if (firstEarlier < 0) emptyList() else rows.subList(firstEarlier, rows.size)
+    // A phone shows the lines of one place together under one heading.
+    val groups = remember(rows, wide) {
+        if (wide) null else groupsOf(thisRun, startedAt) to groupsOf(earlier, startedAt)
+    }
     SelectionContainer {
         LazyColumn(
             Modifier.fillMaxSize().mouseDragScroll(list),
             state = list,
             contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(if (wide) 2.dp else 6.dp),
         ) {
-            if (rows.isEmpty()) {
+            if (rows.isEmpty() && searching) {
                 item(key = "empty") {
-                    if (searching) {
-                        Text(
-                            stringResource(Res.string.logs_no_match),
-                            Modifier.padding(10.dp),
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    }
+                    Text(
+                        stringResource(Res.string.logs_no_match),
+                        Modifier.padding(10.dp),
+                        color = MaterialTheme.colorScheme.outline,
+                    )
                 }
             }
-            if (firstEarlier != 0 && rows.isNotEmpty()) {
+            if (thisRun.isNotEmpty()) {
                 item(key = "this run") { RunLabel(Res.string.logs_this_run) }
-            }
-            if (firstEarlier < 0) {
-                items(rows, key = { it.key }, contentType = { "line" }) { LogLine(it, startedAt, wide) }
-            } else {
-                items(rows.subList(0, firstEarlier), key = { it.key }, contentType = { "line" }) {
-                    LogLine(it, startedAt, wide)
+                if (groups == null) {
+                    items(thisRun, key = { it.key }, contentType = { "line" }) { LogLine(it, startedAt, wide = true) }
+                } else {
+                    items(groups.first, key = { it.key }, contentType = { "group" }) { PhoneGroup(it, startedAt) }
                 }
+            }
+            if (earlier.isNotEmpty()) {
                 item(key = "earlier") { RunLabel(Res.string.logs_earlier_runs) }
-                items(rows.subList(firstEarlier, rows.size), key = { it.key }, contentType = { "line" }) {
-                    LogLine(it, startedAt, wide)
+                if (groups == null) {
+                    items(earlier, key = { it.key }, contentType = { "line" }) { LogLine(it, startedAt, wide = true) }
+                } else {
+                    items(groups.second, key = { it.key }, contentType = { "group" }) { PhoneGroup(it, startedAt) }
                 }
             }
         }

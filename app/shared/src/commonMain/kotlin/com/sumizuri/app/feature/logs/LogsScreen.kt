@@ -35,7 +35,6 @@ import com.sumizuri.app.shared.resources.logs_lines
 import com.sumizuri.app.shared.resources.logs_search
 import com.sumizuri.app.shared.resources.logs_title
 import com.sumizuri.app.ui.kit.chips.ChipRow
-import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
@@ -178,7 +177,7 @@ private fun WideLogs(
     }
 }
 
-// A phone or a narrow window: the bar, search, area tabs and switches stay above the lines. They do not slide over the lines, as text under text is hard to read.
+// A phone or a narrow window: the bar, search, and one row with the area menu and switches stay above the lines. They do not slide over the lines, as text under text is hard to read.
 @Composable
 private fun NarrowLogs(
     bar: @Composable () -> Unit,
@@ -189,9 +188,6 @@ private fun NarrowLogs(
     startedAt: Long,
     searching: Boolean,
 ) {
-    val tabs = LogArea.entries
-        .filter { it == LogArea.Everything || it == pick.area || (view.counts[it] ?: 0) > 0 }
-        .map { it to stringResource(it.label) }
     ReadableColumn {
         Column(Modifier.fillMaxSize()) {
             Column {
@@ -202,13 +198,9 @@ private fun NarrowLogs(
                     stringResource(Res.string.logs_search),
                     Modifier.padding(horizontal = PageGutter, vertical = 4.dp),
                 )
-                FilterTabs(
-                    tabs,
-                    pick.area,
-                    pick.onArea,
-                    contentPadding = PaddingValues(horizontal = PageGutter - 12.dp),
-                )
-                ChipRow(Modifier.padding(horizontal = PageGutter, vertical = 4.dp)) {
+                // One row for what to show: the area as a menu, then the two switches.
+                ChipRow(Modifier.padding(horizontal = PageGutter, vertical = 6.dp)) {
+                    AreaChip(view, pick.area, pick.onArea)
                     LevelSwitches(pick.problemsOnly, pick.details, pick.onProblemsOnly, pick.onDetails)
                 }
                 crash?.let { CrashReportCard(it, Modifier.padding(horizontal = PageGutter, vertical = 6.dp)) }
