@@ -13,6 +13,8 @@ import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -138,7 +140,9 @@ internal class Feed(
     val state: StateFlow<FeedPage> = mutable
     private val lock = Mutex()
     private val done = HashSet<String>()
-    private val opened = HashMap<String, Source>()
+
+    // What each source offers to ask by genre, read once. The sources are asked side by side, so these are kept under a lock of their own.
+    private val memo = Mutex()
     private val genreAsks = HashMap<String, List<Pair<String, Any>>>()
     private val catalogs = HashMap<String, List<SourceCatalog>>()
     private var job: Job? = null
@@ -238,20 +242,20 @@ internal class Feed(
             if (!detailAsked.add(pick.key)) continue
             scope.launch(Dispatchers.Default) {
                 val full = withTimeoutOrNull(AskMs) {
-                    val source =
-                        opened[pick.source.id] ?: manager.open(pick.source).valueOrNull()
-                            ?: return@withTimeoutOrNull null
-                    source.details(pick.entry).valueOrNull()
+                    manager
+                        .open(pick.source)
+                        .valueOrNull()
+                        ?.details(pick.entry)
+                        ?.valueOrNull()
                 }
                 if (full != null) known.update { it + (pick.key to full) }
             }
         }
     }
 
+    // The manager keeps each source running, and starts it again after an update, so it is asked each time.
     private suspend fun fetch(installed: InstalledSource, page: Int): List<SourceEntry>? {
-        val source =
-            opened[installed.id] ?: manager.open(installed).valueOrNull()?.also { opened[installed.id] = it }
-                ?: return null
+        val source = manager.open(installed).valueOrNull() ?: return null
         return when (list) {
             ListKind.Popular -> source.popular(page).valueOrNull()
             ListKind.Latest -> source.latest(page).valueOrNull()
@@ -260,25 +264,26 @@ internal class Feed(
         }
     }
 
-    // The titles of a source in the genres of the person: through the genre tags of its search when it has them, or a list it names like the genre.
+    // The titles of a source in the genres of the person: through the genre tags of its search when it has them, or a list it names like the genre. Each genre is asked at the same time.
     private suspend fun ofGenres(id: String, source: Source, page: Int): List<SourceEntry> {
-        val asks = genreAsks[id] ?: genreTags(source).also { genreAsks[id] = it }
+        val asks = memo.withLock { genreAsks[id] } ?: genreTags(source).also { memo.withLock { genreAsks[id] = it } }
         val lists = if (asks.isNotEmpty()) {
-            asks.mapNotNull { (key, value) -> source.search("", page, mapOf(key to value)).valueOrNull() }
+            coroutineScope {
+                asks
+                    .map { (key, value) -> async { source.search("", page, mapOf(key to value)).valueOrNull() } }
+                    .awaitAll()
+                    .filterNotNull()
+            }
         } else {
-            val named = catalogs[id] ?: source
-                .catalogs()
-                .valueOrNull()
-                .orEmpty()
-                .also { catalogs[id] = it }
-            genres.mapNotNull { genre ->
-                named
-                    .firstOrNull {
-                        it.name.trim().equals(
-                            genre,
-                            ignoreCase = true,
-                        )
-                    }?.let { source.catalog(it.id, page).valueOrNull() }
+            val named = memo.withLock { catalogs[id] }
+                ?: source
+                    .catalogs()
+                    .valueOrNull()
+                    .orEmpty()
+                    .also { memo.withLock { catalogs[id] = it } }
+            val picked = genres.mapNotNull { genre -> named.firstOrNull { it.name.trim().equals(genre, true) } }
+            coroutineScope {
+                picked.map { async { source.catalog(it.id, page).valueOrNull() } }.awaitAll().filterNotNull()
             }
         }
         return turns(lists).distinctBy { it.title.trim().lowercase() }
@@ -293,15 +298,8 @@ internal class Feed(
             .filter { it.key.startsWith("tags") }
         return genres.mapNotNull { genre ->
             groups.firstNotNullOfOrNull { group ->
-                group.options
-                    .firstOrNull {
-                        it.value.isNotEmpty() && it.label.trim().equals(
-                            genre,
-                            ignoreCase = true,
-                        )
-                    }?.let { option ->
-                        group.key to (if (group.type == FilterType.MultiSelect) listOf(option.value) else option.value)
-                    }
+                val option = group.options.firstOrNull { it.value.isNotEmpty() && it.label.trim().equals(genre, true) }
+                option?.let { group.key to (if (group.type == FilterType.MultiSelect) listOf(it.value) else it.value) }
             }
         }
     }
