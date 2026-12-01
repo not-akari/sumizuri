@@ -46,6 +46,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -72,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.browse.text
+import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.browse.extensions.folderIcon
 import com.sumizuri.app.feature.browse.extensions.folderTitle
 import com.sumizuri.app.feature.browse.manage.PinBadge
@@ -102,9 +104,9 @@ import kotlin.math.ceil
 
 // The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. When the sources sit in two or more folders, each folder follows as a circle that opens its sources in place. The ones sent to Hidden wait behind a circle at the end that opens them the same way, and one circle is open at a time. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
 @Composable
-internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
-    val list = rememberLazyListState()
-    var open by remember(state.kind) { mutableStateOf<String?>(null) }
+internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls, memory: StripMemory) {
+    val list = memory.list
+    var open by memory::open
     val chosen = state.chosen?.id
     val byFolder = state.folders.size > 1
     EdgeRow(list, 6.dp) {
@@ -153,6 +155,17 @@ internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
         }
     }
 }
+
+// What the strip keeps while the page under it starts over for a new choice: the circle that is open and how far it is scrolled. Without it, picking a source in a folder closed the folder and sent the strip back to its start.
+@Stable
+internal class StripMemory {
+    val list = LazyListState()
+    var open by mutableStateOf<String?>(null)
+}
+
+// One memory for each kind, so another kind starts with its circles closed.
+@Composable
+internal fun rememberStripMemory(kind: Kind?): StripMemory = remember(kind) { StripMemory() }
 
 // One source of the strip, with its menu.
 @Composable
