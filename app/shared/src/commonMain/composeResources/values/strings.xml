@@ -3429,6 +3429,7 @@
     <string name="browse_latest">Latest</string>
     <string name="browse_for_you">For you</string>
     <string name="browse_for_you_hint">Matches %1$s from your library</string>
+    <string name="browse_for_you_hint_two">Matches %1$s and %2$s from your library</string>
     <string name="browse_from">From %1$s</string>
     <string name="browse_manage">Manage sources</string>
     <string name="browse_refresh">Refresh</string>
