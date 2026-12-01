@@ -4,9 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
+import com.sumizuri.app.feature.browse.manage.onRightClick
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.discover_hide
 import com.sumizuri.app.shared.resources.discover_hide_suggestion
@@ -20,22 +18,9 @@ import org.jetbrains.compose.resources.stringResource
 // What a long press on a suggestion does, given by the page to every list of it.
 internal val LocalHideSuggestion = compositionLocalOf<((Pick) -> Unit)?> { null }
 
-// The right button of a mouse does what a long press does.
-internal fun Modifier.menuPress(onMenu: (() -> Unit)?): Modifier = if (onMenu == null) {
-    this
-} else {
-    pointerInput(onMenu) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent()
-                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                    event.changes.forEach { it.consume() }
-                    onMenu()
-                }
-            }
-        }
-    }
-}
+// The right button of a mouse does what a long press does, through the one helper every menu of the app uses.
+@Composable
+internal fun Modifier.menuPress(onMenu: (() -> Unit)?): Modifier = if (onMenu == null) this else onRightClick(onMenu)
 
 // What a long press on a title does: only a title of a source can be hidden, not one of the library.
 @Composable
