@@ -3539,4 +3539,6 @@
     <string name="folder_rename">Rename</string>
     <string name="folder_delete">Delete folder</string>
     <string name="folder_delete_ask">Delete “%1$s”? Its sources go back to the folder of their repo.</string>
+    <string name="browse_folders">Folders</string>
+    <string name="folder_back">Back to the folders</string>
 </resources>

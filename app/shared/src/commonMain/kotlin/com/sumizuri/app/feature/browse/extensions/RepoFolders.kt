@@ -1,12 +1,20 @@
 package com.sumizuri.app.feature.browse.extensions
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,11 +22,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.sumizuri.app.data.browse.FolderKey
 import com.sumizuri.app.data.browse.OwnFolder
+import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.data.browse.addBrowseFolder
 import com.sumizuri.app.data.browse.folderOf
 import com.sumizuri.app.data.browse.foldersOf
@@ -30,11 +46,14 @@ import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_by_folder
 import com.sumizuri.app.shared.resources.browse_by_repo
+import com.sumizuri.app.shared.resources.browse_folders
+import com.sumizuri.app.shared.resources.folder_back
 import com.sumizuri.app.shared.resources.folder_none
 import com.sumizuri.app.shared.resources.selection_all
 import com.sumizuri.app.shared.resources.sources_count
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.card.SectionHead
+import com.sumizuri.app.ui.kit.card.softPress
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -53,6 +72,9 @@ internal class RepoFolders(
     val onDelete: (String) -> Unit,
     // The source whose folder is being picked, and the way to ask for one.
     val onMove: (InstalledSource) -> Unit,
+    // The folder open on the page, or null for the tiles of every folder.
+    val open: FolderKey?,
+    val onOpen: (FolderKey?) -> Unit,
 )
 
 // The folders of the page, kept in the session, with the window that moves a source.
@@ -63,6 +85,12 @@ internal fun rememberRepoFolders(session: SessionRepository): RepoFolders {
     val moved by remember(session) { session.browseFolderOf() }.collectAsStateWithLifecycle(emptyMap())
     var on by remember { mutableStateOf(true) }
     var moving by remember { mutableStateOf<InstalledSource?>(null) }
+    var open by remember { mutableStateOf<FolderKey?>(null) }
+    // Back closes an open folder before it leaves the page.
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = open != null) {
+        open =
+            null
+    }
     LaunchedEffect(session) { on = !session.reposByRepo() }
     moving?.let { source ->
         MoveToFolderDialog(
@@ -107,6 +135,8 @@ internal fun rememberRepoFolders(session: SessionRepository): RepoFolders {
             }
         },
         onMove = { moving = it },
+        open = open,
+        onOpen = { open = it },
     )
 }
 
@@ -121,7 +151,7 @@ internal fun FolderSwitch(folders: RepoFolders) {
     }
 }
 
-// The turned on sources under their folders, each as a panel like a repo, then a way to make a folder. The sources of the device keep a panel of their own.
+// The turned on sources by folder: the folders as tiles with a way to make one, or the sources of the one open. A search, or picking sources, shows every folder with what it holds as a panel. The sources of the device keep a panel of their own.
 internal fun LazyListScope.folderShelves(
     shown: List<InstalledSource>,
     searching: Boolean,
@@ -131,33 +161,113 @@ internal fun LazyListScope.folderShelves(
     pick: PickTiles,
 ) {
     val on = shown.filter { it.enabled && !LocalSources.isLocal(it.id) }.sortedBy { it.name.lowercase() }
-    val all = foldersOf(on, folders.own, folders.moved).filter { !searching || it.sources.isNotEmpty() }
-    for (folder in all) {
-        item(key = "folder:" + folder.key.text()) {
-            Panel(Modifier.animateItem()) {
-                val count = pluralStringResource(Res.plurals.sources_count, folder.sources.size, folder.sources.size)
-                val own = (folder.key as? FolderKey.Own)?.let { key -> folders.own.firstOrNull { it.id == key.id } }
-                SectionHead(
-                    folderTitle(folder.key, folder.name),
-                    note = count,
-                    action = stringResource(Res.string.selection_all).takeIf { pick.on && folder.sources.isNotEmpty() },
-                    onAction = { pick.all(folder.sources.map { it.id }) },
-                ) {
-                    own?.let {
-                        OwnFolderMenu(
-                            it,
-                            { name -> folders.onRename(it.id, name) },
-                            { folders.onDelete(it.id) },
-                        )
-                    }
+    val all = foldersOf(on, folders.own, folders.moved)
+    val open = all.firstOrNull { it.key == folders.open }
+    if (searching || pick.on) {
+        for (folder in all.filter { it.sources.isNotEmpty() }) {
+            item(key = "folder:" + folder.key.text()) {
+                Panel(Modifier.animateItem()) {
+                    SectionHead(
+                        folderTitle(folder.key, folder.name),
+                        note = pluralStringResource(
+                            Res.plurals.sources_count,
+                            folder.sources.size,
+                            folder.sources.size,
+                        ),
+                        action = stringResource(Res.string.selection_all).takeIf { pick.on },
+                        onAction = { pick.all(folder.sources.map { it.id }) },
+                    )
+                    TileGrid(
+                        folder.sources,
+                        { it.id },
+                    ) { source, place -> SourceTile(source, source.id in pinned, calls, place, pick) }
                 }
-                TileGrid(folder.sources, { it.id }) { source, place ->
-                    SourceTile(source, source.id in pinned, calls, place, pick)
+            }
+        }
+        return
+    }
+    if (open != null) {
+        item(key = "folder:open") {
+            Panel(Modifier.animateItem()) {
+                FolderHeader(open) { folders.onOpen(null) }
+                TileGrid(
+                    open.sources,
+                    { it.id },
+                ) { source, place -> SourceTile(source, source.id in pinned, calls, place, pick) }
+            }
+        }
+        return
+    }
+    item(key = "folders") {
+        Panel(Modifier.animateItem()) {
+            SectionHead(stringResource(Res.string.browse_folders))
+            // The last tile makes a new folder.
+            TileGrid(all + null, { it?.key?.text() ?: "new" }) { folder, place ->
+                if (folder == null) {
+                    NewFolderTile(folders.onCreate, place)
+                } else {
+                    FolderTile(folder, { folders.onOpen(folder.key) }, place) {
+                        val own = (folder.key as? FolderKey.Own)?.let { key ->
+                            folders.own.firstOrNull { it.id == key.id }
+                        }
+                        own?.let {
+                            OwnFolderMenu(
+                                it,
+                                { name -> folders.onRename(it.id, name) },
+                                { folders.onDelete(it.id) },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
-    if (!searching && !pick.on) item(key = "folder:new") { NewFolderTile(folders.onCreate, Modifier.animateItem()) }
+}
+
+// One folder as a tile the size of a source: its icon, its name and how many sources it holds. A tap opens it.
+@Composable
+private fun FolderTile(folder: SourceFolder, onOpen: () -> Unit, modifier: Modifier, menu: @Composable () -> Unit) {
+    Row(
+        modifier.softPress(onOpen).padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(folderIcon(folder.key), null, Modifier.size(40.dp).padding(6.dp), tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                folderTitle(folder.key, folder.name),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                pluralStringResource(Res.plurals.sources_count, folder.sources.size, folder.sources.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
+        menu()
+    }
+}
+
+// The top of an open folder: a way back to the folders, its icon, its name and how many sources it holds.
+@Composable
+private fun FolderHeader(folder: SourceFolder, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(Res.string.folder_back)) }
+        Icon(folderIcon(folder.key), null, tint = MaterialTheme.colorScheme.primary)
+        Text(
+            folderTitle(folder.key, folder.name),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            pluralStringResource(Res.plurals.sources_count, folder.sources.size, folder.sources.size),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline,
+        )
+    }
 }
 
 // The words and the icon of a folder.

@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.feature.browse.extensions.rememberRepoFolders
 import com.sumizuri.app.feature.browse.manage.SourceCalls
 import com.sumizuri.app.feature.browse.manage.SourceCare
 import com.sumizuri.app.feature.browse.repo.RemoveSourceDialog
@@ -38,6 +39,7 @@ fun DiscoverRoute(
     val care = viewModel { SourceCare(container.sources, container.manager, container.session, container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val removing by care.removing.collectAsStateWithLifecycle()
+    val folders = rememberRepoFolders(container.session)
     // A link that asks to add a repo opens the repos page, which takes the link from there.
     val linkedRepo by AppLinks.addRepo.collectAsStateWithLifecycle()
     LaunchedEffect(linkedRepo) { if (linkedRepo != null) onManage() }
@@ -55,7 +57,14 @@ fun DiscoverRoute(
             onOpenEntry,
             onOpenSaved,
             LayoutCalls(viewModel::onSections, viewModel::onResetSections, viewModel::onCopySections, viewModel::onMix),
-            SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove, onHide = viewModel::onHideSource),
+            SourceCalls(
+                care::onPin,
+                care::onEnabled,
+                onEditSource,
+                care::onRemove,
+                onHide = viewModel::onHideSource,
+                onMove = folders.onMove,
+            ),
             viewModel::onHide,
             viewModel::onShowHidden,
         )
