@@ -218,7 +218,7 @@ private fun SpotlightCard(
             .clip(shape)
             .then(modifier)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick),
+            .suggestionClick(pick, onClick),
     ) {
         if (soft != null) {
             Image(

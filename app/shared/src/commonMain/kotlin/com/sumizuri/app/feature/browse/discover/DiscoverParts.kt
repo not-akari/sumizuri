@@ -243,7 +243,14 @@ internal fun CoverRow(
     EdgeRow(list, look.gap) {
         items(picks, key = { it.key }) { pick ->
             Column(Modifier.animateItem().width(cover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CoverTile(pick.title, { onOpen(pick) }, saved = pick is Pick && pick.name in owned, showUnread = false)
+                CoverTile(
+                    pick.title,
+                    { onOpen(pick) },
+                    Modifier.menuPress(hideOf(pick)),
+                    saved = pick is Pick && pick.name in owned,
+                    showUnread = false,
+                    onLongClick = hideOf(pick),
+                )
                 if (showSource) SourceLabel(pick)
             }
         }

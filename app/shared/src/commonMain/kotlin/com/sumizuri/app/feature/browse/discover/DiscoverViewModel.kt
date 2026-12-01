@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -31,6 +32,9 @@ private class Choice(val kind: Kind?, val source: String?)
 
 // The parts of the page with the list each of them shows, worked out from the choice and the parts saved for the kind.
 private class Plan(val state: DiscoverState, val specs: Map<String, FeedSpec>)
+
+// The pins, how many sources All mixes for each kind, and the suggestions hidden.
+private class Keeping(val pinned: Set<String>, val mixes: Map<Kind, Int>, val hidden: Set<String>)
 
 // The Browse page: a strip of the sources of a kind, the most used first with the pinned ones in front, and the parts the person laid out for the kind, each with a list of the sources, a list of the library, or the strip. The lists of the sources are made once for each key and kept, so going back to a choice shows them at once.
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,9 +57,10 @@ internal class DiscoverViewModel(
         sources.installed,
         library.library,
         choice,
-        session.browsePinned(),
-        layouts.mixes,
-    ) { installed, titles, picked, pinned, mixes ->
+        combine(session.browsePinned(), layouts.mixes, session.hiddenSuggestions(), ::Keeping),
+    ) { installed, titles, picked, keep ->
+        val pinned = keep.pinned
+        val mixes = keep.mixes
         val kinds = Kind.entries.filter { k -> installed.any { it.enabled && it.kind == k } }
         val shown = picked.kind?.takeIf { it in kinds } ?: kinds.firstOrNull()
         val strip = shown
@@ -70,11 +75,18 @@ internal class DiscoverViewModel(
             strip = strip,
             pinned = pinned,
             chosen = chosen,
-            mixing = strip.take(shown?.let { mixes[it] } ?: DefaultMix),
+            mixing = mixOf(
+                strip,
+                pinned,
+                titles.filter { it.kind == shown }.groupingBy { it.sourceId }.eachCount(),
+                keep.hidden,
+                shown?.let { mixes[it] } ?: DefaultMix,
+            ),
             mixCount = shown?.let { mixes[it] } ?: DefaultMix,
             genres = shown?.let { topGenres(titles, it) }.orEmpty(),
             owned = titles.mapTo(HashSet()) { sameName(it.name) },
             sourceCount = installed.count { it.enabled },
+            hidden = keep.hidden,
         )
         // The library can hold thousands of titles, so this is worked out once, away from the screen, and shared.
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
@@ -140,7 +152,12 @@ internal class DiscoverViewModel(
         held,
         updates.state,
     ) { p, page, known, mine, pending ->
-        p.state.copy(pages = page, details = known, held = mine, updates = pending.updates.size)
+        p.state.copy(
+            pages = page.mapValues { it.value.withoutHidden(p.state.hidden) },
+            details = known,
+            held = mine,
+            updates = pending.updates.size,
+        )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverState())
 
     init {
@@ -173,6 +190,16 @@ internal class DiscoverViewModel(
     // The full details of the titles of a spotlight.
     fun onDetail(key: String, picks: List<Pick>) {
         current.value[key]?.detail(picks)
+    }
+
+    // Hides one suggestion, which also counts against its source in All.
+    fun onHide(pick: Pick) {
+        viewModelScope.launch { session.setHiddenSuggestions(session.hiddenSuggestions().first() + pick.key) }
+    }
+
+    // Shows every hidden suggestion again.
+    fun onShowHidden() {
+        viewModelScope.launch { session.setHiddenSuggestions(emptySet()) }
     }
 
     // Asks the sources again, forgetting the lists kept.

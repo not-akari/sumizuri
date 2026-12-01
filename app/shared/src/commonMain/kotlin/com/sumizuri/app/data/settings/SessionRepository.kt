@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 private const val BrowseKindKey = "session.browseKind"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
+private const val HiddenSuggestionsKey = "session.hiddenSuggestions"
 private const val LibraryKindKey = "session.libraryKind"
 private const val OldestFirstKey = "session.oldestFirst"
 private const val ChapterGridKey = "session.chapterGrid"
@@ -53,6 +54,20 @@ class SessionRepository(private val db: AppDatabase) {
         }.distinctUntilChanged()
 
     suspend fun setBrowsePinned(ids: Set<String>) = put(BrowsePinnedKey, ids.sorted().joinToString(","))
+
+    // The suggestions of Browse hidden one by one, as <source id>|<address>.
+    fun hiddenSuggestions(): Flow<Set<String>> = db
+        .settings()
+        .observe(HiddenSuggestionsKey)
+        .map { text ->
+            text
+                .orEmpty()
+                .split('\n')
+                .filter { it.isNotBlank() }
+                .toSet()
+        }.distinctUntilChanged()
+
+    suspend fun setHiddenSuggestions(keys: Set<String>) = put(HiddenSuggestionsKey, keys.sorted().joinToString("\n"))
 
     // The kind chosen in the library tabs, or null for all of them.
     suspend fun libraryKind(): Int? = db.settings().get(LibraryKindKey)?.toIntOrNull()

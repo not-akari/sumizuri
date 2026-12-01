@@ -187,8 +187,10 @@ private fun LazyListScope.gridLines(slice: Slice, page: SectionPage, showSource:
                     CoverTile(
                         pick.title,
                         { page.onOpen(pick) },
+                        Modifier.menuPress(hideOf(pick)),
                         saved = pick is Pick && pick.name in owned,
                         showUnread = false,
+                        onLongClick = hideOf(pick),
                     )
                     if (showSource) SourceLabel(pick)
                 }

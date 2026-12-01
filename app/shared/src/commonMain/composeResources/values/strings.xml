@@ -3505,4 +3505,8 @@
     <string name="browse_section_from_top_hint">When off, this part goes on after the parts above it that show the same list, so no title shows twice.</string>
     <string name="browse_search_row">Results for %1$s</string>
     <string name="browse_top_count">Top %1$d</string>
+    <string name="discover_hide_suggestion">Hide suggestion</string>
+    <string name="discover_hide_suggestion_message">“%1$s” will not show on Browse again, and %2$s moves down in the sources All mixes.</string>
+    <string name="discover_hide">Hide</string>
+    <string name="discover_show_hidden">Show hidden suggestions again (%1$d)</string>
 </resources>
