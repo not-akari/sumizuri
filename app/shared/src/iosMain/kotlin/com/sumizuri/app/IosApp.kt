@@ -7,6 +7,8 @@ import com.sumizuri.app.core.AppBuild
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.IosLogSink
+import com.sumizuri.app.core.log.LogFile
+import com.sumizuri.app.core.perf.PerfWatch
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.profile.ProfileHost
@@ -66,8 +68,10 @@ object IosApp {
     fun start() {
         if (started) return
         started = true
-        AppLog.sink = IosLogSink()
-        CrashReport.install(appFolder().toPath())
+        // The log also goes to a file, so what happened can be read when the phone was not on a computer.
+        val logFile = LogFile(appFolder().toPath(), IosLogSink())
+        AppLog.sink = logFile
+        CrashReport.install(appFolder().toPath(), logFile.earlier)
         bringIntoSight(appFolder().toPath())
         AppBuild.isDebug = Platform.isDebugBinary
         UNUserNotificationCenter.currentNotificationCenter().delegate = shower
@@ -87,6 +91,29 @@ object IosApp {
         ) {
             profiles.container.value.lock
                 .onBack()
+        }
+        // While the app is on screen, an end that comes without leaving it is reported on the next start.
+        center.addObserverForName(
+            UIApplicationDidBecomeActiveNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+        ) {
+            CrashReport.inUse(true)
+        }
+        center.addObserverForName(
+            UIApplicationWillResignActiveNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+        ) {
+            CrashReport.inUse(false)
+        }
+        // The system closes an app that keeps using too much memory after this warning, so it goes in the log with the screen.
+        center.addObserverForName(
+            UIApplicationDidReceiveMemoryWarningNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+        ) {
+            AppLog.warn("perf", "the system warned that memory is low on ${PerfWatch.screen}")
         }
         AppLog.info("app", "ios start")
     }

@@ -15,6 +15,7 @@ import com.sumizuri.app.core.perf.FrameActivity
 import com.sumizuri.app.core.perf.Perf
 import com.sumizuri.app.core.perf.PerfWatch
 import com.sumizuri.app.core.perf.StartMark
+import com.sumizuri.app.core.perf.watchFrames
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.account.SyncPlan
 import com.sumizuri.app.data.account.SyncPlatform
@@ -196,6 +197,8 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
     // Only while the app is on screen, so it does not wake a phone that has the app in the background.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { PerfWatch.run() } }
+    // The frames are watched after every press and scroll, so drops reach the log with the overlay closed too.
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { watchFrames() } }
     LaunchedEffect(Unit) {
         withFrameNanos { }
         Perf.mark(StartMark.FirstFrame)

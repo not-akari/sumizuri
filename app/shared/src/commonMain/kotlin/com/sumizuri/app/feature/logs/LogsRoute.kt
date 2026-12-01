@@ -18,7 +18,7 @@ fun LogsRoute(onBack: () -> Unit) {
         entries = entries,
         startedAt = AppLog.startedAt,
         crash = crash?.let { report -> CrashCard(report, onCopy = { copy(report) }, onDismiss = CrashReport::dismiss) },
-        // The copy starts with the version and the time this run began, which the times of the lines count from.
+        // The copy starts with the version and the time this run began, and each line with the time it was written.
         onCopy = {
             copy(
                 "Sumizuri ${BuildInfo.Version}, this run began ${Instant.fromEpochMilliseconds(

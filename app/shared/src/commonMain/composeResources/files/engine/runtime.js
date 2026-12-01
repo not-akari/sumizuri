@@ -200,6 +200,10 @@
     return function () {
       var text = Array.prototype.map.call(arguments, function (part) {
         if (typeof part === 'string') return part;
+        // An error turns into {} as JSON, so its name and message are written instead.
+        if (part instanceof Error || (part && typeof part === 'object' && typeof part.message === 'string')) {
+          return (part.name || 'Error') + ': ' + part.message;
+        }
         try { return JSON.stringify(part); } catch (error) { return String(part); }
       }).join(' ');
       call('log', { level: level, text: text }).catch(function () {});

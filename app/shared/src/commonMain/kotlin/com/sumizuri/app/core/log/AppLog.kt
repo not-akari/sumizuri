@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
+import kotlin.time.Instant
 
 private const val MaxLines = 2000
 
@@ -28,6 +29,9 @@ object AppLog {
     private val debugRing = ArrayDeque<LogEntry>(MaxDebugLines)
     private val lock = Lock()
 
+    // The number the next line gets, only touched under the lock.
+    private var nextNumber = 1L
+
     private val mutableEntries = MutableStateFlow<List<LogEntry>>(emptyList())
     val entries: StateFlow<List<LogEntry>> = mutableEntries
 
@@ -39,7 +43,7 @@ object AppLog {
     private var publishing = false
     private val publisher = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    // Prints by default. The desktop app swaps it for one that also writes a file.
+    // Prints by default. Each platform swaps it for one that also writes a file.
     @Volatile
     var sink: LogSink = LogSink { _, line -> println("Sumizuri $line") }
 
@@ -70,7 +74,12 @@ object AppLog {
         withRing {
             val now = ring.toList()
             ring.clear()
-            (earlier + now).takeLast(MaxLines).forEach { ring.addLast(it) }
+            // A line already here, or kept twice by an earlier run, is left out, and all of them go in the order they were written.
+            val seen = now.mapTo(HashSet()) { Triple(it.time, it.tag, it.message) }
+            val fresh = earlier
+                .filter { seen.add(Triple(it.time, it.tag, it.message)) }
+                .map { it.copy(number = nextNumber++) }
+            (fresh + now).sortedBy { it.time }.takeLast(MaxLines).forEach { ring.addLast(it) }
         }
         publishNow()
     }
@@ -84,17 +93,20 @@ object AppLog {
         (listOf(sink) + extraSinks.value).forEach { runCatching { it.clear() } }
     }
 
-    // The lines as text, only the last ones when a number is given.
-    fun text(last: Int = MaxLines + MaxDebugLines): String =
-        withRing { merged().takeLast(last) }.joinToString("\n") { it.line(startedAt) }
+    // The lines as text, only the last ones when a number is given. Each starts with the date and time it was written, as lines of earlier runs can be days apart.
+    fun text(last: Int = MaxLines + MaxDebugLines): String = withRing { merged().takeLast(last) }.joinToString("\n") {
+        "${Instant.fromEpochMilliseconds(it.time)} ${it.level.letter} ${it.tag} ${it.message}"
+    }
 
     private fun add(level: LogLevel, tag: String, message: String) {
-        val entry = LogEntry(nowMillis(), level, tag, message.redacted())
-        withRing {
+        val text = message.redacted()
+        val entry = withRing {
+            val made = LogEntry(nowMillis(), level, tag, text, nextNumber++)
             val debug = level == LogLevel.Debug
             val into = if (debug) debugRing else ring
             if (into.size >= if (debug) MaxDebugLines else MaxLines) into.removeFirst()
-            into.addLast(entry)
+            into.addLast(made)
+            made
         }
         schedulePublish()
         val line = entry.line(startedAt)
