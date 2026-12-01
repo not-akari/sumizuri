@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,11 +78,14 @@ internal fun GlobalSearchScreen(
         delay(80)
         SearchFocus.request()
     }
-    val ordered = state.results.sortedBy { result ->
-        when {
-            result.entries.isNotEmpty() -> 0
-            result.loading -> 1
-            else -> 2
+    // Sorted only when an answer comes in, not on every key typed.
+    val ordered = remember(state.results) {
+        state.results.sortedBy { result ->
+            when {
+                result.entries.isNotEmpty() -> 0
+                result.loading -> 1
+                else -> 2
+            }
         }
     }
     HidingBarFrame(top = { SearchTop(state, onBack, onQuery, onKind) }) {
@@ -136,7 +140,7 @@ private fun SearchTop(
                 val all = stringResource(Res.string.all)
                 val tabs = listOf<Kind?>(null).plus(state.kinds).map {
                     it to
-                        (it?.let { kind -> stringResource(kind.label) } ?: all)
+                        (it?.let { k -> stringResource(k.label) } ?: all)
                 }
                 FilterTabs(tabs, state.kind, onKind)
             }
@@ -230,7 +234,7 @@ private fun SourceSection(
             EdgeRow(rememberLazyListState(), 12.dp) {
                 items(result.entries, key = { it.url }) { entry ->
                     CoverTile(
-                        entry.asTitle(source.kind, source.id),
+                        remember(entry) { entry.asTitle(source.kind, source.id) },
                         onClick = { onOpen(source, entry) },
                         modifier = Modifier.width(CellWidth),
                         saved = entry.url in result.saved,
