@@ -195,6 +195,44 @@
     },
   };
 
+  // Timers made from the sleep of the app, since the engine has none of its own. A callback runs once its wait is over, unless it was cleared first. The app sleeps at most ten seconds a call, so a longer wait is made of several.
+  if (typeof g.setTimeout !== 'function') {
+    var timers = {};
+    var nextTimer = 1;
+    var wait = function (ms) {
+      var left = Math.max(0, Number(ms) || 0);
+      if (left <= 10000) return call('sleep', { ms: left });
+      return call('sleep', { ms: 10000 }).then(function () { return wait(left - 10000); });
+    };
+    g.setTimeout = function (fn, ms) {
+      var args = Array.prototype.slice.call(arguments, 2);
+      var id = nextTimer++;
+      timers[id] = true;
+      wait(ms).then(function () {
+        if (!timers[id]) return;
+        delete timers[id];
+        if (typeof fn === 'function') fn.apply(null, args);
+      }).catch(function () {});
+      return id;
+    };
+    g.setInterval = function (fn, ms) {
+      var args = Array.prototype.slice.call(arguments, 2);
+      var id = nextTimer++;
+      timers[id] = true;
+      var tick = function () {
+        wait(Math.max(50, Number(ms) || 0)).then(function () {
+          if (!timers[id]) return;
+          if (typeof fn === 'function') fn.apply(null, args);
+          tick();
+        }).catch(function () {});
+      };
+      tick();
+      return id;
+    };
+    g.clearTimeout = function (id) { delete timers[id]; };
+    g.clearInterval = g.clearTimeout;
+  }
+
   // console goes to the log of the app, tagged with the source.
   function write(level) {
     return function () {
