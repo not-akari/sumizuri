@@ -30,16 +30,24 @@ private const val MemoryJumpMb = 150
 private const val RamHighMb = 1_500
 private const val RamJumpMb = 250
 
+// Memory counts as back to normal this far under the marks above, so it can be warned about again.
+private const val MemoryEasedShare = 0.1f
+private const val RamEasedMb = 200
+
 // The processor counts as busy above this share of all the cores for this many readings in a row.
 private const val CpuBusyPercent = 25f
 private const val CpuBusyReadings = 3
 
-// A frame this slow is noted while the frame meter runs.
+// A frame this slow is noted on its own.
 private const val SlowFrameNoteMs = 100f
 
 // Frames count as dropping when they stay under this share of the most the meter has seen, which is about what the screen can show, for this many of its reports in a row, about a second.
 private const val FpsDropShare = 0.6f
 private const val FpsDropReports = 2
+
+// A stretch of use stutters when at least this many frames were slow and they were at least one in this many.
+private const val StutterSlowFrames = 4
+private const val StutterShare = 8
 
 // While frames drop, the thread that draws is looked at this many times, this far apart, to see where its time goes.
 private const val DropLooks = 10
@@ -101,6 +109,15 @@ object PerfWatch {
                 "frames fell to ${stats.fps.roundToInt()} a second from the usual ${usual.roundToInt()} on $on$work, ${stats.averageMs.oneDecimal()} ms each on average and ${stats.worstMs.roundToInt()} ms at worst; $found",
             )
         }
+    }
+
+    // Noted by the frame meter at the end of each stretch of use. Many slow frames in a short stretch are a stutter, which is too short to count as a drop.
+    fun stutter(frames: Int, slow: Int, worstMs: Float) {
+        if (slow < StutterSlowFrames || slow * StutterShare < frames) return
+        warn(
+            "stutter $screen",
+            "$slow of $frames frames were slow on $screen${context()}, ${worstMs.roundToInt()} ms at worst",
+        )
     }
 
     // Noted by the frame meter when it stops, so the warnings no longer give a number of frames that is out of date.
@@ -204,6 +221,9 @@ object PerfWatch {
         var heapBefore: Int? = null
         var ramBefore: Int? = null
         var busy = 0
+        // A memory that stays high is written once, and again only when it goes higher still, so a long stretch does not fill the log.
+        var heapWarned = false
+        var ramWarned: Int? = null
         var callsBefore = Perf.calls.value
         // The first reading of the threads only sets where they start.
         runCatching { busiestThreads(3) }
@@ -215,8 +235,11 @@ object PerfWatch {
             lastMemory = memory
             lastCpu = cpu
             val share = if (memory.maxMb > 0) memory.usedMb.toFloat() / memory.maxMb else 0f
-            if (share > MemoryHighShare) {
+            if (share > MemoryHighShare && !heapWarned) {
+                heapWarned = true
                 warn("memory", "the heap is nearly full on $screen${context()}")
+            } else if (share < MemoryHighShare - MemoryEasedShare) {
+                heapWarned = false
             }
             heapBefore?.let { before ->
                 if (memory.usedMb - before >
@@ -230,10 +253,12 @@ object PerfWatch {
             }
             heapBefore = memory.usedMb
             memory.processMb?.let { ram ->
-                if (ram >
-                    RamHighMb
-                ) {
+                val warnedAt = ramWarned
+                if (ram > RamHighMb && (warnedAt == null || ram - warnedAt >= RamJumpMb)) {
+                    ramWarned = ram
                     warn("ram", "the app holds more than $RamHighMb MB of memory on $screen${context()}")
+                } else if (ram < RamHighMb - RamEasedMb) {
+                    ramWarned = null
                 }
                 ramBefore?.let { before ->
                     if (ram - before >

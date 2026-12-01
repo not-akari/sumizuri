@@ -125,7 +125,8 @@ internal fun TrackerCard(
                         maxLines = 3,
                     )
                 }
-                if (account != null) {
+                // A login the tracker ended shows the way to sign in again in place of the sync button.
+                if (account != null && !account.ended) {
                     val runs by sync.run.collectAsStateWithLifecycle()
                     if (runs[tracker] == TrackerRun.Running) {
                         InkCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)

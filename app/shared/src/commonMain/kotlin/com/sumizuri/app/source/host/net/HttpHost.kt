@@ -118,11 +118,14 @@ class HttpHost(
     private fun browserRecentlyFailed(): Boolean =
         browserFailedAt != 0L && nowMillis() - browserFailedAt < BrowserPauseMs
 
+    // Requests for the same page at the same time share one answer.
+    private val same = SameRequests()
+
     // Each request is counted while it runs, for the performance overlay.
     suspend fun fetch(arguments: JsonObject): JsonElement {
         Perf.requestStarted()
         try {
-            return fetchNow(arguments)
+            return same.run(arguments) { fetchNow(arguments) }
         } finally {
             Perf.requestEnded()
         }

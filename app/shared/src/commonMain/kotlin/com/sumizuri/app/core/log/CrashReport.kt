@@ -15,6 +15,9 @@ private const val ReportLines = 200
 private const val FreshName = "crash.txt"
 private const val KeptName = "crash-last.txt"
 
+// Kept while the app is on screen, so a run that ended without leaving the screen is known on the next start.
+private const val InUseName = "in-use.txt"
+
 // The line of a report that names the error, which the log shows on the next start.
 private const val ErrorLine = "Error: "
 
@@ -25,15 +28,19 @@ object CrashReport {
     private val mutableLast = MutableStateFlow<String?>(null)
     val last: StateFlow<String?> = mutableLast
 
-    // Called once by each platform as it starts, with the folder of the app.
-    fun install(folder: Path) {
+    // Called once by each platform as it starts, with the folder of the app and the log file of the run before, where one is kept.
+    fun install(folder: Path, earlierLog: Path? = null) {
         if (this.folder != null) return
         this.folder = folder
         val fs = FileSystem.SYSTEM
         runCatching {
             val fresh = folder / FreshName
             val kept = folder / KeptName
-            if (fs.exists(fresh)) {
+            val inUse = folder / InUseName
+            val crashed = fs.exists(fresh)
+            if (!crashed && fs.exists(inUse)) suddenEnd(kept, earlierLog)
+            fs.delete(inUse)
+            if (crashed) {
                 fs.atomicMove(fresh, kept)
                 val error = fs.read(kept) { readUtf8() }.lineSequence().firstOrNull { it.startsWith(ErrorLine) }
                 AppLog.error(
@@ -44,6 +51,40 @@ object CrashReport {
             if (fs.exists(kept)) mutableLast.value = fs.read(kept) { readUtf8() }
         }.onFailure { AppLog.warn("crash", "the report of the last run could not be read, ${it.message}") }
         installCrashHook(::write)
+    }
+
+    // Told by the platform as the app comes on screen and as it leaves it. A run that ends while this is on ended on its own, so the next start reports it.
+    fun inUse(on: Boolean) {
+        val at = (folder ?: return) / InUseName
+        runCatching {
+            if (on) FileSystem.SYSTEM.write(at) { writeUtf8(nowMillis().toString()) } else FileSystem.SYSTEM.delete(at)
+        }
+    }
+
+    // The app ended while in use with no error it could catch. The report holds the last lines of that run's log file.
+    private fun suddenEnd(kept: Path, earlierLog: Path?) {
+        val fs = FileSystem.SYSTEM
+        val lines = earlierLog
+            ?.takeIf { fs.exists(it) }
+            ?.let { file -> fs.read(file) { readUtf8() }.lines().filter { it.isNotBlank() }.takeLast(ReportLines) }
+        val report = buildString {
+            appendLine("Sumizuri ${BuildInfo.Version}, ${Instant.fromEpochMilliseconds(nowMillis())}")
+            appendLine("${ErrorLine}the app ended while in use, with no error it could catch")
+            appendLine()
+            appendLine(
+                "The system may have closed it for using too much memory or for hanging, native code may have failed, " +
+                    "or it was stopped from a computer or by an install.",
+            )
+            appendLine()
+            if (lines == null) {
+                appendLine("No log file of that run was kept.")
+            } else {
+                appendLine("The last lines of the log of that run:")
+                append(lines.joinToString("\n"))
+            }
+        }.redacted()
+        fs.write(kept) { writeUtf8(report) }
+        AppLog.error("crash", "the app ended on its last run while in use, with no error it could catch")
     }
 
     fun dismiss() {

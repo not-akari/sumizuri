@@ -47,6 +47,9 @@ data class TrackerAccount(
     val expiresAt: Long = 0,
     // What gets a new token when this one ends, for a tracker whose tokens last only weeks.
     val refreshToken: String? = null,
+    // Set when the tracker no longer takes the login, so nothing asks it again until the person signs in anew, and whether the person was told.
+    val ended: Boolean = false,
+    val told: Boolean = false,
 )
 
 // Why a tracker could not be used, in a way the page explains in words of its own.
@@ -124,6 +127,18 @@ class TrackerAccounts(private val settings: SettingsRepository, scope: Coroutine
 
     suspend fun remove(tracker: TrackerId) = settings.resetNames(Prefix + tracker.id)
 
+    // Notes that the tracker no longer takes the login of this account.
+    suspend fun markEnded(tracker: TrackerId) {
+        val account = of(tracker) ?: return
+        if (!account.ended) save(tracker, account.copy(ended = true, told = false))
+    }
+
+    // Notes that the person was told the login ended, so they are told once.
+    suspend fun markTold(tracker: TrackerId) {
+        val account = of(tracker) ?: return
+        if (!account.told) save(tracker, account.copy(told = true))
+    }
+
     // Notes that the person asked to sign in just now, with the check the site must send back. It is kept on disk, as a phone may close the app while the browser is open.
     suspend fun markAsked(tracker: TrackerId, check: String) =
         settings.setText(AskedPrefix + tracker.id, nowMillis().toString() + " " + check)
@@ -188,7 +203,10 @@ enum class TrackStatus(val code: String) {
 
 // The account of a tracker while its login still works, with its token renewed first when it ends soon.
 internal suspend fun TrackerAccounts.signedIn(tracker: TrackerId): TrackerAccount {
-    val account = renewIfDue(tracker, of(tracker) ?: throw TrackerProblem.Refused)
+    val saved = of(tracker) ?: throw TrackerProblem.Refused
+    // A login the tracker ended is not tried again, which would only be refused once more.
+    if (saved.ended) throw TrackerProblem.Refused
+    val account = renewIfDue(tracker, saved)
     if (account.expiresAt in 1..nowMillis()) throw TrackerProblem.Refused
     return account
 }

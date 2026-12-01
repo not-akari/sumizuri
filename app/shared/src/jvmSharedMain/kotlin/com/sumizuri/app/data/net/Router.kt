@@ -6,11 +6,17 @@ import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
+// How long the same place out of reach stays a detail line before it is a warning again.
+private const val UnreachableQuietMs = 30 * 60_000L
+
 // A SOCKS5 proxy on this computer that everything in the app goes through while some traffic takes a connection. For each site it asks the setting saved now which way to take, so a change of the routes counts at once. It listens on the loopback address only, so nothing else on the network can use it.
 internal class Router(private val linkOf: (Connection) -> Link, private val report: (String, LinkState) -> Unit) {
+    // When each place was last written as out of reach. Pages ask the same ad and report hosts over and over, so each is a warning once in a while and a detail line between.
+    private val warnedAt = ConcurrentHashMap<String, Long>()
     private val server = ServerSocket(0, 128, InetAddress.getLoopbackAddress())
     val port: Int = server.localPort
     private val workers = Executors.newCachedThreadPool { task ->
@@ -51,10 +57,15 @@ internal class Router(private val linkOf: (Connection) -> Link, private val repo
         } catch (error: Exception) {
             val message = error.message ?: error::class.simpleName.orEmpty()
             connection?.let { report(it.id, LinkState.Failed(message)) }
-            AppLog.warn(
-                "network",
-                "could not reach $host:$port ${connection?.let { "through ${it.name}" } ?: "straight"}, $message",
-            )
+            val line = "could not reach $host:$port ${connection?.let { "through ${it.name}" } ?: "straight"}, $message"
+            val now = System.currentTimeMillis()
+            val last = warnedAt[host]
+            if (last == null || now - last > UnreachableQuietMs) {
+                warnedAt[host] = now
+                AppLog.warn("network", line)
+            } else {
+                AppLog.debug("network", line)
+            }
             reply(output, 5)
             return client.close()
         }
