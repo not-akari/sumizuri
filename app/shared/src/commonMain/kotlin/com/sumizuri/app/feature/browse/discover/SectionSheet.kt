@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewQuilt
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Numbers
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.outlined.ViewQuilt
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -145,7 +145,7 @@ internal fun SectionSheet(
                 styles,
                 section.style,
                 { it.label() },
-                icon = Icons.Outlined.ViewQuilt,
+                icon = Icons.AutoMirrored.Outlined.ViewQuilt,
                 optionIcon = { it.icon() },
             ) { onChange(section.copy(style = it)) }
         }
