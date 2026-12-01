@@ -190,13 +190,8 @@ internal class Feed(
                         val failedTimes = if (answer == null) (failures[installed.id] ?: 0) + 1 else 0
                         failures[installed.id] = failedTimes
                         if (answer == null && failedTimes < FailsBeforeGone) pageOf[installed.id] = page - 1
-                        val ranOut = if (answer ==
-                            null
-                        ) {
-                            failedTimes >= FailsBeforeGone
-                        } else {
-                            got.none { it.name !in shown }
-                        }
+                        val gaveUp = answer == null && failedTimes >= FailsBeforeGone
+                        val ranOut = gaveUp || (answer != null && got.none { it.name !in shown })
                         if (ranOut) {
                             done += installed.id
                         } else if (got.isNotEmpty()) {
