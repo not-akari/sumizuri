@@ -31,7 +31,8 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private class Choice(val kind: Kind?, val source: String?)
+// How many lists are kept for going back, counting the ones on show, which are never let go.
+private const val KeptFeeds = 40
 
 // The parts of the page with the list each of them shows, worked out from the choice and the parts saved for the kind.
 private class Plan(val state: DiscoverState, val specs: Map<String, FeedSpec>)
@@ -59,58 +60,56 @@ internal class DiscoverViewModel(
     private val kind = MutableStateFlow<Kind?>(null)
     private val source = MutableStateFlow<String?>(null)
     private val round = MutableStateFlow(0)
-    private val feeds = HashMap<String, Feed>()
 
-    private val choice = combine(kind, source) { k, s -> Choice(k, s) }
+    // The lists made so far, oldest first, so the oldest are let go once there are many.
+    private val feeds = LinkedHashMap<String, Feed>()
 
-    private val base = combine(
-        sources.installed,
-        library.library,
-        choice,
-        combine(
-            combine(session.browsePinned(), layouts.mixes, ::Pair),
-            session.hiddenSuggestions(),
-            session.hiddenSources(),
-            session.browseFolders(),
-            session.browseFolderOf(),
-        ) { (pinned, mixes), hidden, away, own, moved -> Keeping(pinned, mixes, hidden, away, own, moved) },
-    ) { installed, titles, picked, keep ->
+    private val keeping = combine(
+        combine(session.browsePinned(), layouts.mixes, ::Pair),
+        session.hiddenSuggestions(),
+        session.hiddenSources(),
+        session.browseFolders(),
+        session.browseFolderOf(),
+    ) { (pinned, mixes), hidden, away, own, moved -> Keeping(pinned, mixes, hidden, away, own, moved) }
+
+    // The strip and the mix of the kind on show. The library can hold thousands of titles, so this is worked out once, away from the screen, and shared, and picking a source in the strip does not work it out again.
+    private val shelf = combine(sources.installed, library.library, kind, keeping) { installed, titles, picked, keep ->
         val pinned = keep.pinned
-        val mixes = keep.mixes
         val kinds = Kind.entries.filter { k -> installed.any { it.enabled && it.kind == k } }
-        val shown = picked.kind?.takeIf { it in kinds } ?: kinds.firstOrNull()
+        val shown = picked?.takeIf { it in kinds } ?: kinds.firstOrNull()
+        val ofKind = titles.filter { it.kind == shown }
         val (away, strip) = shown
-            ?.let { mostUsed(installed, titles, it, Int.MAX_VALUE) }
+            ?.let { mostUsed(installed, ofKind, it, Int.MAX_VALUE) }
             .orEmpty()
             .sortedByDescending { it.id in pinned }
             .partition { it.id in keep.hiddenSources }
-        val chosen = (strip + away).firstOrNull { it.id == picked.source }
+        val mix = shown?.let { keep.mixes[it] } ?: DefaultMix
         DiscoverState(
             loaded = true,
             kinds = kinds,
             kind = shown,
             strip = strip,
             pinned = pinned,
-            chosen = chosen,
-            mixing = mixOf(
-                strip,
-                pinned,
-                titles.filter { it.kind == shown }.groupingBy { it.sourceId }.eachCount(),
-                keep.hidden,
-                shown?.let { mixes[it] } ?: DefaultMix,
-            ),
-            mixCount = shown?.let { mixes[it] } ?: DefaultMix,
-            genres = shown?.let { topGenres(titles, it) }.orEmpty(),
-            owned = titles.mapTo(HashSet()) { sameName(it.name) },
+            mixing = mixOf(strip, pinned, ofKind.groupingBy { it.sourceId }.eachCount(), keep.hidden, mix),
+            mixCount = mix,
+            genres = shown?.let { topGenres(ofKind, it) }.orEmpty(),
             sourceCount = installed.count { it.enabled },
             hidden = keep.hidden,
             hiddenSources = away,
             folders = foldersOf(strip, keep.own, keep.moved).filter { it.sources.isNotEmpty() },
         )
-        // The library can hold thousands of titles, so this is worked out once, away from the screen, and shared.
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
-    private val sections = base
+    // The names of the library as they are compared, which only change with the library.
+    private val owned = library.library
+        .map { titles -> titles.mapTo(HashSet()) { sameName(it.name) } }
+        .flowOn(Dispatchers.Default)
+
+    private val base = combine(shelf, owned, source) { now, names, id ->
+        now.copy(owned = names, chosen = id?.let { (now.strip + now.hiddenSources).firstOrNull { it.id == id } })
+    }.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+
+    private val sections = shelf
         .map { it.kind }
         .distinctUntilChanged()
         .flatMapLatest { k -> if (k == null) flowOf(emptyList()) else layouts.sections(k) }
@@ -130,12 +129,21 @@ internal class DiscoverViewModel(
         .map { p -> p.specs.values.distinctBy { it.key } }
         .distinctUntilChanged { a, b -> a.map { it.key } == b.map { it.key } }
         .map { specs ->
-            specs.associate { spec ->
+            val now = specs.associate { spec ->
                 spec.key to feeds.getOrPut(spec.key) {
                     // A list asks for its first page only once its part comes into sight, so the page starts with what is on screen and the rest follow as it scrolls.
                     Feed(manager, spec.sources, spec.list, spec.genres, viewModelScope, spec.query, spec.reserve)
                 }
             }
+            // Going back to a choice shows its lists at once, but a long visit through many sources keeps only the newest lists.
+            val extra = feeds.size - KeptFeeds
+            if (extra > 0) {
+                feeds.keys
+                    .filter { it !in now }
+                    .take(extra)
+                    .forEach(feeds::remove)
+            }
+            now
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val pages = current.flatMapLatest { now ->
@@ -150,16 +158,11 @@ internal class DiscoverViewModel(
         if (now.isEmpty()) {
             flowOf(emptyMap())
         } else {
-            combine(now.values.map { it.details }) { all ->
-                all.fold(emptyMap<String, SourceEntry>()) { sum, one ->
-                    sum +
-                        one
-                }
-            }
+            combine(now.values.map { it.details }) { all -> buildMap<String, SourceEntry> { all.forEach(::putAll) } }
         }
     }
 
-    private val held = combine(base, library.library, library.readingTitles) { now, titles, (rows, _) ->
+    private val held = combine(shelf, library.library, library.readingTitles) { now, titles, (rows, _) ->
         val k = now.kind ?: return@combine emptyMap()
         heldOf(titles, rows.map { it.titleId }, k, now.strip.associate { it.id to it.name })
     }
