@@ -65,9 +65,9 @@ private const val CategoryKey = "category"
 private fun objectOf(extra: String): JsonObject =
     runCatching { Json.parseToJsonElement(extra) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap())
 
-// The folder the repo gave the source, or null when it gave none or one this app does not know.
+// The folder the repo gave the source, or null when it gave none, one this app does not know, or one of another kind, as the novel half of a source of both shares the folder of its comics.
 fun categoryOf(source: InstalledSource): SourceCategory? =
-    SourceCategory.ofKey(runCatching { objectOf(source.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull())
+    SourceCategory.ofKey(categoryText(source.extra))?.takeIf { it.kind == source.kind }
 
 // The extra of a source with its category set to this one, or taken out for null, and the rest as it was.
 fun withCategory(extra: String, category: String?): String {
@@ -76,14 +76,8 @@ fun withCategory(extra: String, category: String?): String {
 }
 
 // The source as it is saved now, with the category a check found for it. The check read the source before asking the repos, and an update in the meantime keeps its new code and version.
-fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): InstalledSource = fresh.copy(
-    extra = withCategory(
-        fresh.extra,
-        runCatching {
-            objectOf(changed.extra)[CategoryKey]?.jsonPrimitive?.content
-        }.getOrNull(),
-    ),
-)
+fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): InstalledSource =
+    fresh.copy(extra = withCategory(fresh.extra, categoryText(changed.extra)))
 
 private fun categoryText(extra: String): String? =
     runCatching { objectOf(extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()
