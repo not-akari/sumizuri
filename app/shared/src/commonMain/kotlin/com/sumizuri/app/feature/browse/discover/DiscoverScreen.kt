@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -61,6 +62,7 @@ import com.sumizuri.app.shared.resources.browse_edit_share
 import com.sumizuri.app.shared.resources.browse_manage
 import com.sumizuri.app.shared.resources.browse_refresh
 import com.sumizuri.app.shared.resources.browse_title
+import com.sumizuri.app.shared.resources.discover_show_hidden
 import com.sumizuri.app.shared.resources.global_search_title
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.shared.resources.share_kind_browse
@@ -97,6 +99,9 @@ internal class DiscoverCalls(
     val layout: LayoutCalls,
     // The menu of a source in the strip.
     val source: SourceCalls,
+    // Hides one suggestion, and shows every hidden one again.
+    val onHide: (Pick) -> Unit = {},
+    val onShowHidden: () -> Unit = {},
 )
 
 // What changes the parts of the page.
@@ -119,6 +124,19 @@ private val AddRoom = 96.dp
 // Browse: a tab for each kind, then the parts the person laid out for that kind, which by default are the strip of sources, a spotlight and a chart of the popular, rows of the latest and of the ones for the person, and a grid of more that pages in as the page scrolls. The pencil in the bar turns the page into its editor, where each part has a bar that moves, changes, hides or removes it, and a button at the end adds one.
 @Composable
 internal fun DiscoverScreen(state: DiscoverState, calls: DiscoverCalls) {
+    // The suggestion a long press or a right click asks to hide.
+    var asking by remember { mutableStateOf<Pick?>(null) }
+    asking?.let { pick ->
+        HideSuggestionDialog(pick, {
+            calls.onHide(pick)
+            asking = null
+        }, { asking = null })
+    }
+    CompositionLocalProvider(LocalHideSuggestion provides { asking = it }) { DiscoverPage(state, calls) }
+}
+
+@Composable
+private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
     val kind = state.kind
     if (kind == null) {
         ReadableColumn(PageWidth) {
@@ -276,7 +294,7 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
                 )
             }
             IconButton(tools.onAdd) { Icon(Icons.Outlined.Add, stringResource(Res.string.browse_add_section)) }
-            EditMenu(state, calls.layout, tools.onShare)
+            EditMenu(state, calls, tools.onShare)
             InkTonalButton({ onEdit(false) }, Modifier.padding(start = 4.dp, end = 8.dp)) {
                 Text(stringResource(Res.string.browse_edit_done))
             }
@@ -301,7 +319,8 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
 
 // The menu of the editor: the parts Browse came with, the parts of another kind, or sharing the parts as a file.
 @Composable
-private fun EditMenu(state: DiscoverState, calls: LayoutCalls, onShare: () -> Unit) {
+private fun EditMenu(state: DiscoverState, page: DiscoverCalls, onShare: () -> Unit) {
+    val calls = page.layout
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more)) }
@@ -314,6 +333,16 @@ private fun EditMenu(state: DiscoverState, calls: LayoutCalls, onShare: () -> Un
                     onShare()
                 },
             )
+            if (state.hidden.isNotEmpty()) {
+                AppMenuItem(
+                    text = { Text(stringResource(Res.string.discover_show_hidden, state.hidden.size)) },
+                    leadingIcon = { Icon(Icons.Outlined.Visibility, null) },
+                    onClick = {
+                        open = false
+                        page.onShowHidden()
+                    },
+                )
+            }
             AppMenuItem(
                 text = { Text(stringResource(Res.string.browse_edit_reset)) },
                 leadingIcon = { Icon(Icons.Outlined.RestartAlt, null) },

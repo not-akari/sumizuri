@@ -40,6 +40,8 @@ internal data class DiscoverState(
     val owned: Set<String> = emptySet(),
     val sourceCount: Int = 0,
     val updates: Int = 0,
+    // The suggestions hidden one by one, which every list leaves out.
+    val hidden: Set<String> = emptySet(),
 ) {
     // The place the page keeps for each choice, so a new choice starts at its top.
     val place: String get() = "${kind?.code}|${chosen?.id}"
