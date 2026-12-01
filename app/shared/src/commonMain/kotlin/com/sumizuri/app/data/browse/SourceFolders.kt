@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-// The folders of the sources. A source sits in the folder its repo gave it, unless the person moved it, and a folder of their own that was deleted sends its sources back.
+// The folders of the sources. A source sits in the folder its repo gave it, or in a folder of its repo when it gave none, unless the person moved it. A folder of their own that was deleted sends its sources back.
 
 // A folder the person made on this device.
 @Serializable
@@ -18,32 +18,39 @@ sealed interface FolderKey {
     data class Factory(val category: SourceCategory) : FolderKey
     data class Own(val id: String) : FolderKey
 
-    // Sources with no category, such as the ones of other repos.
+    // The sources of one repo that gave them no category, by the address of the repo.
+    data class Repo(val url: String) : FolderKey
+
+    // Sources with no repo at all, such as ones added from a file.
     data object None : FolderKey
 }
 
 private const val FactoryMark = "cat:"
 private const val OwnMark = "own:"
+private const val RepoMark = "repo:"
 
 // How a folder is kept in the settings.
 fun FolderKey.text(): String = when (this) {
     is FolderKey.Factory -> FactoryMark + category.key
     is FolderKey.Own -> OwnMark + id
+    is FolderKey.Repo -> RepoMark + url
     FolderKey.None -> ""
 }
 
 fun folderKeyOf(text: String): FolderKey? = when {
     text.startsWith(FactoryMark) -> SourceCategory.ofKey(text.removePrefix(FactoryMark))?.let { FolderKey.Factory(it) }
     text.startsWith(OwnMark) -> FolderKey.Own(text.removePrefix(OwnMark))
+    text.startsWith(RepoMark) -> FolderKey.Repo(text.removePrefix(RepoMark))
     else -> null
 }
 
-// The sources of one folder. Only the folders of the person have a name here, the others are named by their category.
+// The sources of one folder. The folders of the person and of a repo have a name here, the others are named by their category.
 data class SourceFolder(val key: FolderKey, val name: String?, val sources: List<InstalledSource>)
 
 // Where the repo puts the source, before anything the person moved.
-fun factoryFolderOf(source: InstalledSource): FolderKey =
-    categoryOf(source)?.let { FolderKey.Factory(it) } ?: FolderKey.None
+fun factoryFolderOf(source: InstalledSource): FolderKey = categoryOf(source)?.let { FolderKey.Factory(it) }
+    ?: source.repoUrl?.takeIf { it.isNotBlank() }?.let { FolderKey.Repo(it) }
+    ?: FolderKey.None
 
 fun folderOf(source: InstalledSource, own: List<OwnFolder>, moved: Map<String, String>): FolderKey {
     val chosen = moved[source.id]?.let(::folderKeyOf)
@@ -52,8 +59,14 @@ fun folderOf(source: InstalledSource, own: List<OwnFolder>, moved: Map<String, S
     return factoryFolderOf(source)
 }
 
-// The folders in the order of the table of categories, then the person's by name, then the sources with no folder. A folder of the repo with nothing in it is left out, one of the person's is not.
-fun foldersOf(shown: List<InstalledSource>, own: List<OwnFolder>, moved: Map<String, String>): List<SourceFolder> {
+// The folders in the order of the table of categories, then the person's by name, then one for each repo in the order the repos were added, then the sources with no repo. A folder of a repo with nothing in it is left out, one of the person's is not. A repo that was removed is named by its site.
+fun foldersOf(
+    shown: List<InstalledSource>,
+    own: List<OwnFolder>,
+    moved: Map<String, String>,
+    // The names of the repos by their address, in the order they were added.
+    repos: Map<String, String> = emptyMap(),
+): List<SourceFolder> {
     val byName = compareBy<InstalledSource> { it.name.lowercase() }
     val inFolder = shown.groupBy { folderOf(it, own, moved) }.mapValues { (_, list) -> list.sortedWith(byName) }
     val factory = SourceCategory.entries.mapNotNull { category ->
@@ -64,19 +77,41 @@ fun foldersOf(shown: List<InstalledSource>, own: List<OwnFolder>, moved: Map<Str
         val key = FolderKey.Own(folder.id)
         SourceFolder(key, folder.name, inFolder[key].orEmpty())
     }
+    val order = repos.keys.withIndex().associate { (index, url) -> url to index }
+    val ofRepos = inFolder.keys
+        .filterIsInstance<FolderKey.Repo>()
+        .sortedWith(compareBy<FolderKey.Repo> { order[it.url] ?: Int.MAX_VALUE }.thenBy { it.url })
+        .map { key -> SourceFolder(key, repos[key.url], inFolder.getValue(key)) }
     val none = inFolder[FolderKey.None]?.let { listOf(SourceFolder(FolderKey.None, null, it)) }.orEmpty()
-    return factory + mine + none
+    return factory + mine + ofRepos + none
 }
 
-// The folders a source can be moved to, with the name of the person's: the repo folders of its kind, the person's, and no folder when its repo gives it none, so it can go back there.
-fun moveChoices(source: InstalledSource, own: List<OwnFolder>): List<Pair<FolderKey, String?>> =
-    SourceCategory.entries.filter { it.kind == source.kind }.map { FolderKey.Factory(it) to null } +
+// The folders a source can be moved to, with their names: the category folders of its kind, the person's, and the folder of its repo or no folder when its repo gives it no category, so it can go back there.
+fun moveChoices(
+    source: InstalledSource,
+    own: List<OwnFolder>,
+    repos: Map<String, String> = emptyMap(),
+): List<Pair<FolderKey, String?>> {
+    val home = factoryFolderOf(source)
+    val back = when (home) {
+        is FolderKey.Repo -> home to repos[home.url]
+        FolderKey.None -> home to null
+        else -> null
+    }
+    return SourceCategory.entries.filter { it.kind == source.kind }.map { FolderKey.Factory(it) to null } +
         own.sortedBy { it.name.lowercase() }.map { FolderKey.Own(it.id) to it.name } +
-        listOfNotNull((FolderKey.None to null).takeIf { factoryFolderOf(source) == FolderKey.None })
+        listOfNotNull(back)
+}
 
 // Where the sources were moved after one more is moved. Back to the folder of its repo, it is no longer moved at all, so a later change of the repo reaches it.
 fun moved(before: Map<String, String>, sourceId: String, to: FolderKey, factory: FolderKey): Map<String, String> =
-    if (to == factory || to == FolderKey.None) before - sourceId else before + (sourceId to to.text())
+    if (to == factory || to is FolderKey.Repo ||
+        to == FolderKey.None
+    ) {
+        before - sourceId
+    } else {
+        before + (sourceId to to.text())
+    }
 
 // What was moved after a folder of the person is deleted: its sources go back to the folder of their repo.
 fun withoutFolder(before: Map<String, String>, folderId: String): Map<String, String> =
