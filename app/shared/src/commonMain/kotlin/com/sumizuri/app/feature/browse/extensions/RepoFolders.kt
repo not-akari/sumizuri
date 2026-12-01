@@ -94,7 +94,11 @@ internal fun rememberRepoFolders(session: SessionRepository, installed: List<Ins
     var open by remember { mutableStateOf<FolderKey?>(null) }
     // A folder that was deleted or emptied, or folders turned off, leave nothing open, so Back never closes a hidden one.
     val folderKeys = remember(installed, own, moved) {
-        foldersOf(installed.filter { it.enabled && !LocalSources.isLocal(it.id) }, own, moved).map { it.key }.toSet()
+        foldersOf(
+            installed.filter { it.enabled && !LocalSources.isLocal(it.id) },
+            own,
+            moved,
+        ).mapTo(HashSet()) { it.key }
     }
     val opened = open?.takeIf { on && it in folderKeys }
     // Back closes an open folder before it leaves the page.
@@ -151,6 +155,10 @@ internal fun rememberFolderMover(session: SessionRepository): (InstalledSource) 
     return remember { { moving = it } }
 }
 
+// The turned on sources of the list in their folders, which the device sources stay out of.
+internal fun shownFolders(shown: List<InstalledSource>, folders: RepoFolders): List<SourceFolder> =
+    foldersOf(shown.filter { it.enabled && !LocalSources.isLocal(it.id) }, folders.own, folders.moved)
+
 // The button of the bar that shows the sources by folder or by repo.
 @Composable
 internal fun FolderSwitch(folders: RepoFolders) {
@@ -165,15 +173,13 @@ internal fun FolderSwitch(folders: RepoFolders) {
 
 // The turned on sources by folder: the folders as tiles with a way to make one, or the sources of the one open. A search, or picking sources, shows every folder with what it holds as a panel. The sources of the device keep a panel of their own.
 internal fun LazyListScope.folderShelves(
-    shown: List<InstalledSource>,
+    all: List<SourceFolder>,
     searching: Boolean,
     pinned: Set<String>,
     folders: RepoFolders,
     calls: ReposCalls,
     pick: PickTiles,
 ) {
-    val on = shown.filter { it.enabled && !LocalSources.isLocal(it.id) }.sortedBy { it.name.lowercase() }
-    val all = foldersOf(on, folders.own, folders.moved)
     val open = all.firstOrNull { it.key == folders.open }
     if (searching || pick.on) {
         for (folder in all.filter { it.sources.isNotEmpty() }) {
