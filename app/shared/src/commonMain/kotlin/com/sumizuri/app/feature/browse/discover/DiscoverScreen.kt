@@ -157,12 +157,14 @@ private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
     val onOpen = remember(calls) { open(calls) }
     val kept = remember { HashMap<String, List<Shown>>() }
     val slices = remember(state, editing) { slicesOf(state, editing, kept) }
+    // Kept outside the part that starts over for each choice, so the strip stays as it was.
+    val strip = rememberStripMemory(kind)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val look = libraryGrid()
         val room = maxWidth - PageGutter * 2
         val rows =
             remember(maxWidth, look.cellWidth, look.gridGap) { rowLook(maxWidth, look.cellWidth.dp, look.gridGap.dp) }
-        val page = SectionPage(state, calls, onOpen, room, look.cellWidth.dp, look.gridGap.dp, editing)
+        val page = SectionPage(state, calls, onOpen, room, look.cellWidth.dp, look.gridGap.dp, editing, strip)
         CompositionLocalProvider(LocalRowLook provides rows) {
             HidingBarFrame(
                 hold = editing,
