@@ -72,7 +72,7 @@ class SourceUpdates(
                     list += SourceUpdate(have.id, have.name, repo.url, have.version, newer)
                 }
             }
-            // The folder each repo now gives its sources reaches the installed ones without an update. The source is read again, so one updated meanwhile keeps its new code.
+            // The folder the repos now give each source reaches the installed ones without an update, even one given by another repo. The source is read again, so one updated meanwhile keeps its new code.
             for (changed in categoryChanges(installed, indexes)) {
                 val fresh = sources.find(changed.id) ?: continue
                 sources.save(withCategoryFrom(fresh, changed))

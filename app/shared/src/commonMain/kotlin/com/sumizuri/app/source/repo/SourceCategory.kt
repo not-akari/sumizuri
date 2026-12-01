@@ -88,9 +88,15 @@ fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): Installe
 private fun categoryText(extra: String): String? =
     runCatching { objectOf(extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()
 
-// The installed sources whose folder changed in the index of their repo, so a source installed before its repo gave it one gets it without an update.
-fun categoryChanges(installed: List<InstalledSource>, indexes: Map<String, RepoIndex>): List<InstalledSource> = installed.mapNotNull { source ->
-    val listed = indexes[source.repoUrl]?.sources?.firstOrNull { it.id == source.originId } ?: return@mapNotNull null
-    val next = categoryText(listed.extra)
-    if (categoryText(source.extra) == next) null else source.copy(extra = withCategory(source.extra, next))
+// The installed sources whose folder changed after a check of every repo. A source takes the folder its own repo gives it, and when that repo gives none, the folder the same source has in another repo, so a source of a repo with no folders can borrow one. Only sources their own repo still lists change.
+fun categoryChanges(installed: List<InstalledSource>, indexes: Map<String, RepoIndex>): List<InstalledSource> {
+    val elsewhere = indexes.values
+        .flatMap { it.sources }
+        .mapNotNull { listed -> categoryText(listed.extra)?.let { listed.id to it } }
+        .toMap()
+    return installed.mapNotNull { source ->
+        val listed = indexes[source.repoUrl]?.sources?.firstOrNull { it.id == source.originId } ?: return@mapNotNull null
+        val next = categoryText(listed.extra) ?: elsewhere[source.originId]
+        if (categoryText(source.extra) == next) null else source.copy(extra = withCategory(source.extra, next))
+    }
 }
