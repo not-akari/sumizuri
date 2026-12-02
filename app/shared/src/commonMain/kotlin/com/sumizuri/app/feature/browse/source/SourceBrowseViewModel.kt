@@ -49,6 +49,8 @@ class SourceBrowseViewModel(
             localFolder = LocalSources.folderOf(manager.localFolder, source.id).toString().takeIf {
                 LocalSources.isLocal(source.id)
             },
+            // The page is loading from the start, while the source starts, so it shows its places and never a word that nothing was found.
+            loading = true,
         ),
     )
     val state: StateFlow<SourceBrowseState> = mutableState

@@ -89,8 +89,15 @@ import com.sumizuri.app.shared.resources.discover_hidden
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.softCard
+import com.sumizuri.app.ui.kit.cover.CoverBlock
+import com.sumizuri.app.ui.kit.cover.CoverPlace
 import com.sumizuri.app.ui.kit.cover.CoverTile
+import com.sumizuri.app.ui.kit.cover.PlaceBlock
+import com.sumizuri.app.ui.kit.cover.PlaceGroup
+import com.sumizuri.app.ui.kit.cover.PlaceLine
 import com.sumizuri.app.ui.kit.cover.SourceMark
+import com.sumizuri.app.ui.kit.cover.TilePlace
+import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import com.sumizuri.app.ui.kit.page.EdgeRow
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.motion.entrance
@@ -143,13 +150,17 @@ internal fun CoverRow(
 ) {
     val list = rememberLazyListState()
     val look = LocalRowLook.current
+    // The places at the end breathe together.
+    val glow = rememberPlaceGlow()
     MoreNearEnd(list, onMore)
     EdgeRow(list, look.gap) {
         items(picks, key = { it.key }) { pick ->
             SuggestionCover(pick, owned, showSource, onOpen, Modifier.animateItem().width(cover))
         }
         // The places have no key, so covers that arrive in front of them do not move the row.
-        if (loading) items(if (picks.isEmpty()) 6 else 2) { CoverPlace(Modifier.width(cover)) }
+        if (loading) {
+            items(if (picks.isEmpty()) 6 else 2) { PlaceGroup(Modifier.width(cover), glow) { TilePlace() } }
+        }
     }
 }
 
@@ -186,34 +197,6 @@ internal fun SourceLabel(pick: Shown, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.outline,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-    )
-}
-
-// The place of a cover still on its way, which breathes softly unless motion is turned down. Without a shape asked for it has the shape of a cover.
-@Composable
-internal fun CoverPlace(
-    modifier: Modifier = Modifier,
-    aspect: Float? = LocalThemeSpec.current.options.covers.aspect.ratio,
-) {
-    // The glow is read while drawing, so the breathing never builds the place again.
-    val glow: State<Float> = if (LocalReduceMotion.current) {
-        remember { mutableFloatStateOf(0.6f) }
-    } else {
-        rememberInfiniteTransition(label = "waiting").animateFloat(
-            0.35f,
-            0.75f,
-            infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "waiting glow",
-        )
-    }
-    Box(
-        modifier
-            .then(if (aspect != null) Modifier.aspectRatio(aspect) else Modifier)
-            .clip(MaterialTheme.shapes.medium)
-            .graphicsLayer {
-                alpha = glow.value
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            }.background(MaterialTheme.colorScheme.surfaceContainerHigh),
     )
 }
 
