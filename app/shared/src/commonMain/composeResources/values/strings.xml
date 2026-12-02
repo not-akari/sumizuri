@@ -3438,6 +3438,10 @@
     <string name="browse_add_sources">Add sources</string>
     <string name="browse_retry">Try again</string>
     <string name="browse_row_empty">Nothing came back from these sources.</string>
+    <string name="browse_nothing_came_title">Nothing came back</string>
+    <string name="browse_nothing_came_one">%1$s sent nothing. Its site may be down, or it may want you to open it once to pass a check.</string>
+    <string name="browse_nothing_came_all">Your sources sent nothing. Their sites may be down, or your connection may be off.</string>
+    <string name="browse_open_source">Open %1$s</string>
     <string name="browse_all">All sources</string>
     <string name="browse_feed_end">That is all for now.</string>
     <string name="browse_top">Top 20</string>

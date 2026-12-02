@@ -214,6 +214,9 @@ private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
                             }
                             sectionParts(slice, page)
                         }
+                        if (!editing && nothingCame(slices)) {
+                            item(key = "nothing") { NothingCame(state.chosen, calls, Modifier.animateItem()) }
+                        }
                         if (editing) {
                             item(key = "add") { AddSectionButton({ adding = true }, Modifier.animateItem()) }
                             item(key = "room") { Spacer(Modifier.height(AddRoom)) }
