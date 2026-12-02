@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.concurrent.Volatile
 
 // The press of the mouse that a part of a page keeps for itself, such as the handle of a row that is put in order by dragging. A list that moves when the mouse drags it sees the press first, so without this it took a drag that went along the list and the row let go halfway.
 internal object MouseDragClaim {
