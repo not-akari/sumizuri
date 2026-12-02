@@ -40,6 +40,7 @@ fun Modifier.mouseDragPager(pager: PagerState, onDrag: () -> Unit = {}): Modifie
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!dragging && MouseDragClaim.isClaimed(down.id)) return@awaitEachGesture
                 tracker.addPosition(change.uptimeMillis, change.position)
                 if (!change.pressed) break
                 // The page around took the drag first, as one that goes more up and down than sideways, so the cards stay where they are.

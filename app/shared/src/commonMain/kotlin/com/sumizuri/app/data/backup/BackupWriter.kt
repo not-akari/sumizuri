@@ -36,7 +36,8 @@ enum class BackupPart { Sources, SourceSettings, Settings, Logins }
 data class BackupSummary(val titles: Int, val chapters: Int, val shelves: Int, val sources: Int)
 
 // Settings that only make sense on the device that has them: where the app was left and when it last checked for news. The sync settings of a device, under sync, stay on it too.
-private val LocalSettings = setOf("session.place", "lastUpdateCheck", "lastSourceCheck", "backup.autoLast")
+private val LocalSettings =
+    setOf("session.place", "lastUpdateCheck", "lastSourceCheck", "sourceFolderPass", "backup.autoLast")
 
 // Writes a Sumizuri backup of the open profile as JSON, title by title, so a big library is never held in memory whole.
 class BackupWriter(private val db: AppDatabase) {

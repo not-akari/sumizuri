@@ -40,7 +40,7 @@ fun <T> DragReorderColumn(
             val id = key(item)
             key(id) {
                 val lifted = held == id
-                val handle = Modifier.pointerInput(id) {
+                val handle = Modifier.keepsMouseDrag().pointerInput(id) {
                     detectDragGestures(
                         onDragStart = {
                             held = id

@@ -74,7 +74,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.browse.text
 import com.sumizuri.app.data.model.Kind
-import com.sumizuri.app.feature.browse.extensions.folderIcon
+import com.sumizuri.app.feature.browse.extensions.FolderFace
 import com.sumizuri.app.feature.browse.extensions.folderTitle
 import com.sumizuri.app.feature.browse.manage.PinBadge
 import com.sumizuri.app.feature.browse.manage.SourceMenu
@@ -129,7 +129,7 @@ internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls, memory: Str
                         folderTitle(folder.key, folder.name),
                         opened || folder.sources.any { it.id == chosen },
                         { open = if (opened) null else key },
-                    ) { FolderMark(folderIcon(folder.key)) }
+                    ) { FolderFace(folder.key, folder.sources, StripPicture, CircleShape) }
                 }
                 if (opened) {
                     items(folder.sources, key = { "$key/${it.id}" }) { StripSource(it, state, calls, hidden = false) }
@@ -196,15 +196,6 @@ private fun HiddenMark() {
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
     }
-}
-
-// The mark of a folder: its icon on a soft circle.
-@Composable
-private fun FolderMark(icon: ImageVector) {
-    Box(
-        Modifier.size(StripPicture).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
 }
 
 // The key of the Hidden circle, which shares the one open circle with the folders.
