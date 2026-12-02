@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.data.browse.BrowseLayouts
 import com.sumizuri.app.data.browse.BrowseSection
 import com.sumizuri.app.data.browse.DefaultMix
+import com.sumizuri.app.data.browse.FolderKey
 import com.sumizuri.app.data.browse.OwnFolder
+import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.data.browse.foldersOf
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.SessionRepository
+import com.sumizuri.app.data.sources.RepoRepository
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sources.SourceUpdates
 import com.sumizuri.app.source.SourceManager
@@ -34,6 +37,12 @@ import kotlinx.coroutines.launch
 // How many lists are kept for going back, counting the ones on show, which are never let go.
 private const val KeptFeeds = 40
 
+// The folders of the strip. Sources only split by their repo stay one plain strip, so the strip shows folders once a category or a folder of the person holds some of them.
+private fun stripFolders(strip: List<InstalledSource>, keep: Keeping, repos: Map<String, String>): List<SourceFolder> {
+    val folders = foldersOf(strip, keep.own, keep.moved, repos).filter { it.sources.isNotEmpty() }
+    return if (folders.any { it.key is FolderKey.Factory || it.key is FolderKey.Own }) folders else emptyList()
+}
+
 // The parts of the page with the list each of them shows, worked out from the choice and the parts saved for the kind.
 private class Plan(val state: DiscoverState, val specs: Map<String, FeedSpec>)
 
@@ -56,6 +65,7 @@ internal class DiscoverViewModel(
     private val session: SessionRepository,
     updates: SourceUpdates,
     private val layouts: BrowseLayouts,
+    repos: RepoRepository,
 ) : ViewModel() {
     private val kind = MutableStateFlow<Kind?>(null)
     private val source = MutableStateFlow<String?>(null)
@@ -73,7 +83,13 @@ internal class DiscoverViewModel(
     ) { (pinned, mixes), hidden, away, own, moved -> Keeping(pinned, mixes, hidden, away, own, moved) }
 
     // The strip and the mix of the kind on show. The library can hold thousands of titles, so this is worked out once, away from the screen, and shared, and picking a source in the strip does not work it out again.
-    private val shelf = combine(sources.installed, library.library, kind, keeping) { installed, titles, picked, keep ->
+    private val shelf = combine(
+        sources.installed,
+        library.library,
+        kind,
+        keeping,
+        repos.repos,
+    ) { installed, titles, picked, keep, added ->
         val pinned = keep.pinned
         val kinds = Kind.entries.filter { k -> installed.any { it.enabled && it.kind == k } }
         val shown = picked?.takeIf { it in kinds } ?: kinds.firstOrNull()
@@ -96,7 +112,7 @@ internal class DiscoverViewModel(
             sourceCount = installed.count { it.enabled },
             hidden = keep.hidden,
             hiddenSources = away,
-            folders = foldersOf(strip, keep.own, keep.moved).filter { it.sources.isNotEmpty() },
+            folders = stripFolders(strip, keep, added.associate { it.url to it.name }),
         )
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 

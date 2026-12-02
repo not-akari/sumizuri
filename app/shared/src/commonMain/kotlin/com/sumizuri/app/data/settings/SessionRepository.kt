@@ -125,7 +125,7 @@ class SessionRepository(private val db: AppDatabase) {
         put(BrowseFolderOfKey, Json.encodeToString(MovedSources, map))
 
     // Whether the repos page shows the sources under their repos instead of their folders.
-    suspend fun reposByRepo(): Boolean = db.settings().get(ReposByRepoKey) == "true"
+    suspend fun reposByRepo(): Boolean? = db.settings().get(ReposByRepoKey)?.toBooleanStrictOrNull()
 
     suspend fun setReposByRepo(on: Boolean) = put(ReposByRepoKey, on.toString())
 

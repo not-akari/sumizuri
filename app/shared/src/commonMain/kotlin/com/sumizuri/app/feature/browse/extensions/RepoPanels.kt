@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.net.siteNameOf
@@ -75,10 +76,12 @@ internal fun <T> TileGrid(
     items: List<T>,
     key: (T) -> Any,
     modifier: Modifier = Modifier,
+    // The narrowest a tile gets, so smaller tiles fit more in a line.
+    min: Dp = TileMin,
     tile: @Composable (T, Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth().padding(end = 8.dp)) {
-        val columns = ((maxWidth + TileGap) / (TileMin + TileGap)).toInt().coerceAtLeast(1)
+        val columns = ((maxWidth + TileGap) / (min + TileGap)).toInt().coerceAtLeast(1)
         Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
             for (line in items.chunked(columns)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
