@@ -38,7 +38,15 @@ internal fun ByteArray.looksWhole(): Boolean {
 // How many bytes a fetched picture has, or null when it cannot be told.
 internal fun ImageSource.byteCount(): Long? = runCatching {
     val path = fileOrNull()
-    if (path != null) fileSystem.metadata(path).size else source().peek().readByteArray().size.toLong()
+    if (path != null) {
+        fileSystem.metadata(path).size
+    } else {
+        source()
+            .peek()
+            .readByteArray()
+            .size
+            .toLong()
+    }
 }.getOrNull()
 
 // The same check on a picture that was fetched, read from its file in the disk cache or from the bytes in memory.
