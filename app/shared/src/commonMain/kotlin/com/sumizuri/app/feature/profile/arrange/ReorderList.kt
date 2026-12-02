@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.sumizuri.app.feature.profile.BlockCalls
 import com.sumizuri.app.feature.profile.ShownBlock
+import com.sumizuri.app.ui.kit.scroll.keepsMouseDrag
 
 private val Gap = 8.dp
 
@@ -96,7 +97,7 @@ internal fun ReorderList(
                         picked = picked == id,
                         lifted = lifted,
                         onPick = { onPick(id) },
-                        handle = Modifier.pointerInput(id) {
+                        handle = Modifier.keepsMouseDrag().pointerInput(id) {
                             detectDragGestures(
                                 onDragStart = {
                                     dragging = id
