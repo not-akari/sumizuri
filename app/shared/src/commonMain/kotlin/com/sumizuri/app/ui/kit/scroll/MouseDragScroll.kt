@@ -43,6 +43,8 @@ fun Modifier.mouseDragScroll(state: ScrollableState, horizontal: Boolean = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                // A part of the page that keeps its own drag, such as a handle for putting rows in order, has the press.
+                if (!dragging && MouseDragClaim.isClaimed(down.id)) return@awaitEachGesture
                 tracker.addPosition(change.uptimeMillis, change.position)
                 if (!change.pressed) break
                 val delta = change.position - change.previousPosition

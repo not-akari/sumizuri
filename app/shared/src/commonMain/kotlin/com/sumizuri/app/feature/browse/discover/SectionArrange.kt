@@ -24,6 +24,7 @@ import com.sumizuri.app.data.browse.BrowseSection
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_arrange_hint
 import com.sumizuri.app.ui.kit.page.PageList
+import com.sumizuri.app.ui.kit.scroll.keepsMouseDrag
 import org.jetbrains.compose.resources.stringResource
 
 // The space between the bars while they are arranged.
@@ -68,7 +69,7 @@ internal fun ArrangeList(sections: List<BrowseSection>, layout: LayoutCalls, onC
             val section = byId[id] ?: continue
             item(key = "bar:$id") {
                 val held = dragging == id
-                val handle = Modifier.pointerInput(id) {
+                val handle = Modifier.keepsMouseDrag().pointerInput(id) {
                     detectDragGestures(
                         onDragStart = {
                             dragging = id
