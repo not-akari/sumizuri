@@ -33,7 +33,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -205,19 +207,28 @@ fun FollowHidingBar(list: ScrollableState) {
     }
 }
 
-// The soft fade of the page color behind the bar while the page is under it. It is measured wider than the page and laid past both its sides to the edges of the window, so it has no edges of its own, and it moves with the bar.
+// The soft fade of the page color behind the bar while the page is under it. It is measured wider than the page and laid past both its sides to the edges of the window, so it has no edges of its own, and it moves with the bar. A page in a column of its own fades only over that column, up to its edges.
 @Composable
 private fun BarFade(bar: HidingBarState) {
     val page = MaterialTheme.colorScheme.background
+    val bounds = LocalFadeBounds.current
+    // Where the fade itself sits in the window, to reach the edges of its column from there.
+    var left by remember { mutableFloatStateOf(0f) }
+    var right by remember { mutableFloatStateOf(0f) }
     Box(
         Modifier
-            .layout { measurable, constraints ->
+            .onGloballyPositioned {
+                left = it.positionInWindow().x
+                right = left + it.size.width
+            }.layout { measurable, constraints ->
                 val side = FadeSide.roundToPx()
+                val before = if (bounds?.known == true) (left - bounds.left).roundToInt().coerceAtLeast(0) else side
+                val after = if (bounds?.known == true) (bounds.right - right).roundToInt().coerceAtLeast(0) else side
                 val tall = bar.height + FadeReach.roundToPx()
                 val placeable = measurable.measure(
-                    Constraints.fixed(constraints.maxWidth + side * 2, tall.coerceAtLeast(0)),
+                    Constraints.fixed(constraints.maxWidth + before + after, tall.coerceAtLeast(0)),
                 )
-                layout(constraints.maxWidth, 0) { placeable.place(-side, -bar.hidden.roundToInt()) }
+                layout(constraints.maxWidth, 0) { placeable.place(-before, -bar.hidden.roundToInt()) }
             }.drawBehind {
                 if (!bar.covering || bar.height == 0) return@drawBehind
                 val line = bar.height / size.height
