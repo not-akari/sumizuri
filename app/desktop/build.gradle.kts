@@ -156,6 +156,8 @@ compose.desktop {
         }
         // Memory for a desktop app: a heap that starts small and stops at 1 GB, and the usual collector of Java, which clears old objects alongside the app instead of stopping it for each full pass, with two threads for its work and the memory it no longer needs given back after a minute of quiet. Text that repeats, such as the names and addresses of titles and chapters, is kept once. The simple collector used before, squeezed down to the memory in use, stopped the app for a full pass every few seconds, which showed as a stutter.
         jvmArgs("-Xms64m", "-Xmx1g", "-XX:+UseG1GC", "-XX:ParallelGCThreads=2", "-XX:ConcGCThreads=1", "-XX:G1PeriodicGCInterval=60000", "-XX:+UseStringDeduplication")
+        // The drawing library asks for a full clean of the memory every 30 seconds while frames are drawn, to free what it holds outside Java, and a full clean stopped the whole app for 50 to 200 ms, which showed as a hitch when scrolling. This runs that clean alongside the app instead.
+        jvmArgs("-XX:+ExplicitGCInvokesConcurrent")
 
         // The release drops the code of its libraries that nothing calls, which makes the installer, the first start and the archive of classes smaller. Names are never changed, and the libraries that reach their code by name are kept whole, as the rules list.
         buildTypes.release.proguard {
