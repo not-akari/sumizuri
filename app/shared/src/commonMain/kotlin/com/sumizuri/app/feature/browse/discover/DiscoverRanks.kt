@@ -36,6 +36,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sumizuri.app.ui.kit.cover.CoverArt
+import com.sumizuri.app.ui.kit.cover.CoverBlock
+import com.sumizuri.app.ui.kit.cover.CoverPlace
+import com.sumizuri.app.ui.kit.cover.PlaceBlock
+import com.sumizuri.app.ui.kit.cover.PlaceGroup
+import com.sumizuri.app.ui.kit.cover.PlaceLine
+import com.sumizuri.app.ui.kit.cover.TilePlace
+import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import com.sumizuri.app.ui.kit.page.EdgeRow
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed
@@ -85,6 +92,42 @@ internal fun RankChart(
                 ) { index -> column(index, Modifier.fillMaxWidth()) }
                 if (columns.size > 1) PageDashes(columns.size, pager.currentPage)
             }
+        }
+    }
+}
+
+// The shape of a chart while its titles are on their way: as many columns as the chart shows, each with its places.
+@Composable
+internal fun ChartPlace(numbers: Boolean) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 840.dp) 3 else 1
+        PlaceGroup {
+            Row(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
+                repeat(columns) {
+                    Column(Modifier.weight(1f)) { repeat(PerColumn) { RowPlace(numbers) } }
+                }
+            }
+        }
+    }
+}
+
+// One place of a chart still on its way: its number, a small cover and two lines.
+@Composable
+private fun RowPlace(numbers: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (numbers) {
+            Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+                PlaceBlock(Modifier.size(width = 30.dp, height = 24.dp), RoundedCornerShape(6.dp))
+            }
+        }
+        CoverBlock(Modifier.width(40.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PlaceLine(0.8f, 13.dp)
+            PlaceLine(0.45f, 10.dp)
         }
     }
 }

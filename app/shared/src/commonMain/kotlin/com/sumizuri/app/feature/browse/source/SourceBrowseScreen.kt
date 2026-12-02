@@ -24,6 +24,7 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_nothing
 import com.sumizuri.app.shared.resources.browse_repeated
 import com.sumizuri.app.ui.kit.cover.CoverTile
+import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import com.sumizuri.app.ui.kit.cover.shownName
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LoadStatus
@@ -40,6 +41,8 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
     var preferencesOpen by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
+    // The places of titles on their way breathe together.
+    val glow = rememberPlaceGlow()
     LoadMoreWhenNear(grid, state.entries.size to state.loading, actions.onLoadMore)
 
     HidingBarFrame(top = {
@@ -93,10 +96,16 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
                     BrowseStyle.Cards -> BrowseCard(title, saved, open, Modifier.animateItem(), onLongClick = add)
                 }
             }
+            // While a page is on its way, places in the shape of the style stand where its titles will be, more of them for the first page.
+            if (state.loading) {
+                items(if (state.entries.isEmpty()) FirstPlaces else MorePlaces, contentType = { "place" }) {
+                    EntryPlace(style, glow)
+                }
+            }
             fullSpan {
                 Column {
                     LoadStatus(
-                        state.loading,
+                        false,
                         state.error,
                         actions.onRetry,
                         onSolve = actions.onSolve.takeIf { state.challengeUrl != null },
@@ -144,6 +153,10 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
     // The page closes once its source is gone.
     LaunchedEffect(state.removed) { if (state.removed) actions.onBack() }
 }
+
+// How many places stand in for the first page of a source, and for each page after it.
+private const val FirstPlaces = 12
+private const val MorePlaces = 6
 
 // Asks for the next page when the last few items are in view, and again after each page lands in case the list is still short.
 @Composable

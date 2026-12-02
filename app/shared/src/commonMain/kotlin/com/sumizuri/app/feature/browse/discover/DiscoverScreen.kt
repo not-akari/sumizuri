@@ -144,7 +144,8 @@ private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
         ReadableColumn(PageWidth) {
             Column(Modifier.fillMaxSize()) {
                 TopBar(state, calls, EditTools(), onEdit = {})
-                if (state.loaded) NoSources(calls.onManage, Modifier.padding(top = 8.dp))
+                // Until the sources are read, the shape of the page stands in for it, so it does not jump when it fills.
+                if (state.loaded) NoSources(calls.onManage, Modifier.padding(top = 8.dp)) else BrowsePlace()
             }
         }
         return

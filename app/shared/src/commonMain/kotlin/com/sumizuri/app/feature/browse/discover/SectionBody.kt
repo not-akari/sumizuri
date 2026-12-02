@@ -24,7 +24,14 @@ import com.sumizuri.app.data.browse.fromSources
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_section_empty
 import com.sumizuri.app.ui.kit.card.SectionHead
+import com.sumizuri.app.ui.kit.cover.CoverBlock
+import com.sumizuri.app.ui.kit.cover.CoverPlace
 import com.sumizuri.app.ui.kit.cover.CoverTile
+import com.sumizuri.app.ui.kit.cover.PlaceBlock
+import com.sumizuri.app.ui.kit.cover.PlaceGroup
+import com.sumizuri.app.ui.kit.cover.PlaceLine
+import com.sumizuri.app.ui.kit.cover.TilePlace
+import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
 
@@ -133,7 +140,12 @@ internal fun LazyListScope.sectionParts(slice: Slice, page: SectionPage) {
 
         SectionStyle.Chart, SectionStyle.List -> item(key = id) {
             val numbers = section.style == SectionStyle.Chart
-            if (!numbers || slice.page?.settled != false) {
+            // A chart waits for its places to settle, and a list for its first titles, with the shape of the part in their place.
+            val unsettled = numbers && slice.page?.settled == false
+            val coming = slice.items.isEmpty() && slice.page?.loading == true
+            if (unsettled || coming) {
+                ChartPlace(numbers)
+            } else {
                 RankChart(slice.items, slice.from + 1, state.owned, showSource, numbers, page.onOpen)
             }
         }
@@ -192,8 +204,10 @@ private fun LazyListScope.gridLines(slice: Slice, page: SectionPage, showSource:
     val feed = slice.page ?: return
     if (feed.loading) {
         item(key = "${slice.section.id}:places") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(page.gap)) {
-                repeat(columns) { CoverPlace(Modifier.width(cover)) }
+            PlaceGroup {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(page.gap)) {
+                    repeat(columns) { TilePlace(Modifier.width(cover)) }
+                }
             }
         }
     }

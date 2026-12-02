@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Icon
@@ -14,6 +15,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +35,9 @@ import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
 import com.sumizuri.app.ui.kit.art.InkTonalButton
 import com.sumizuri.app.ui.kit.card.softCard
+import com.sumizuri.app.ui.kit.cover.PlaceBlock
+import com.sumizuri.app.ui.kit.cover.PlaceGroup
+import com.sumizuri.app.ui.kit.cover.PlaceLine
 import com.sumizuri.app.ui.kit.cover.SourceRing
 import org.jetbrains.compose.resources.stringResource
 
@@ -101,6 +106,25 @@ fun RepoSourceRow(
                     )
                 }
             }
+        }
+    }
+}
+
+// The place of a source of a repo still on its way: its icon, two lines and its button, breathing with the others under one glow.
+@Composable
+internal fun RepoRowPlace(glow: State<Float>) {
+    PlaceGroup(Modifier.fillMaxWidth().softCard(), glow) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PlaceBlock(Modifier.size(40.dp), CircleShape)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PlaceLine(0.6f, 14.dp)
+                PlaceLine(0.4f, 10.dp)
+            }
+            PlaceBlock(Modifier.size(width = 72.dp, height = 32.dp), CircleShape)
         }
     }
 }

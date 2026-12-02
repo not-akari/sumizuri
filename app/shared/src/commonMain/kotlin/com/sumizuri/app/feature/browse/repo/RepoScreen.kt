@@ -52,6 +52,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.card.SectionHead
 import com.sumizuri.app.ui.kit.cover.SourceRing
+import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import org.jetbrains.compose.resources.pluralStringResource
 import com.sumizuri.app.shared.resources.sources_count
 import com.sumizuri.app.ui.kit.chips.FilterTabs
@@ -62,6 +63,7 @@ import com.sumizuri.app.shared.resources.sources_updates_notice
 // The sources one repo lists, under a heading for each language, with the kinds as tabs, a field that narrows them by name and the languages as chips, each tile with the one thing to do with it. Everything uses the whole width like Browse.
 @Composable
 fun RepoScreen(state: RepoState, actions: RepoActions) {
+    val glow = rememberPlaceGlow()
     val kind = state.kind
     val groups = state.groups
     val updates = state.updates
@@ -79,7 +81,11 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
             rowGap = SoftGap + 2.dp,
             columns = GridCells.Adaptive(TileWidth + 60.dp),
         ) {
-            readableLine("status") { LoadStatus(state.loading, state.error, actions.onLoad) }
+            readableLine("status") { LoadStatus(false, state.error, actions.onLoad) }
+            // While the repo is read, places in the shape of its tiles stand where they will be.
+            if (state.loading && state.available.isEmpty()) {
+                items(RepoPlaces, contentType = { "place" }) { RepoRowPlace(glow) }
+            }
             if (state.available.isNotEmpty()) {
                 fullSpan("chips") {
                     Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,6 +186,9 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
         }
     }
 }
+
+// How many tiles stand in while a repo is read.
+private const val RepoPlaces = 8
 
 @Composable
 private fun Message(text: StringResource) {

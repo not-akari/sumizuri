@@ -18,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,10 @@ import com.sumizuri.app.shared.resources.shelf_style_grid
 import com.sumizuri.app.shared.resources.shelf_style_list
 import com.sumizuri.app.ui.kit.card.softPress
 import com.sumizuri.app.ui.kit.cover.CoverArt
+import com.sumizuri.app.ui.kit.cover.CoverBlock
+import com.sumizuri.app.ui.kit.cover.PlaceGroup
+import com.sumizuri.app.ui.kit.cover.PlaceLine
+import com.sumizuri.app.ui.kit.cover.TilePlace
 import com.sumizuri.app.ui.kit.cover.badge.SavedBadge
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
@@ -153,6 +158,41 @@ private fun EntryCover(title: Title, saved: Boolean, width: Dp, letterSize: Int)
     Box(Modifier.width(width)) {
         CoverArt(title, Modifier.fillMaxWidth(), letterSize = letterSize)
         if (saved) SavedBadge(Modifier.align(Alignment.TopStart).padding(4.dp))
+    }
+}
+
+// The place of an entry still on its way, in the shape of the style, breathing with the others under one glow.
+@Composable
+internal fun EntryPlace(style: BrowseStyle, glow: State<Float>) {
+    PlaceGroup(glow = glow) {
+        when (style) {
+            BrowseStyle.Grid -> TilePlace()
+
+            BrowseStyle.List -> Row(
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CoverBlock(Modifier.width(52.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PlaceLine(0.7f, 14.dp)
+                    PlaceLine(0.4f, 10.dp)
+                }
+            }
+
+            BrowseStyle.Cards -> Row(
+                Modifier.fillMaxWidth().padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                CoverBlock(Modifier.width(96.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlaceLine(0.8f, 16.dp)
+                    PlaceLine(0.5f, 11.dp)
+                    PlaceLine(0.9f, 10.dp)
+                    PlaceLine(0.7f, 10.dp)
+                }
+            }
+        }
     }
 }
 

@@ -28,7 +28,11 @@ internal fun headOf(slice: Slice, state: DiscoverState): HeadText {
     val one = if (section.content.fromSources) own ?: state.chosen else null
     val usual = when (section.content) {
         SectionContent.Popular -> when (section.style) {
-            SectionStyle.Chart -> stringResource(Res.string.browse_top_count, slice.from + slice.items.size)
+            // While the chart is on its way it is named by how far down it will go.
+            SectionStyle.Chart -> stringResource(
+                Res.string.browse_top_count,
+                slice.from + if (slice.items.isEmpty()) slice.count ?: 0 else slice.items.size,
+            )
 
             SectionStyle.Grid -> stringResource(Res.string.browse_more)
 
