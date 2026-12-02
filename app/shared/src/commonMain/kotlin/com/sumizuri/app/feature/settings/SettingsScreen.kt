@@ -38,10 +38,13 @@ import com.sumizuri.app.shared.resources.settings_title
 import com.sumizuri.app.ui.kit.card.ListChevron
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.input.AppSearchBar
+import com.sumizuri.app.ui.kit.page.FadeBounds
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
+import com.sumizuri.app.ui.kit.page.LocalFadeBounds
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.page.fadeBounds
 import com.sumizuri.app.ui.kit.page.pageScroll
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
@@ -79,12 +82,17 @@ internal fun SettingsScreen(
         ReadableColumn { list() }
         return
     }
+    // Each column fades only over itself under its bar, so the list and the page never darken each other.
+    val listFade = remember { FadeBounds() }
+    val paneFade = remember { FadeBounds() }
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.width(ListWidth).fillMaxHeight()) { list() }
+        Box(Modifier.width(ListWidth).fillMaxHeight().fadeBounds(listFade)) {
+            CompositionLocalProvider(LocalFadeBounds provides listFade) { list() }
+        }
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Box(
-            Modifier.weight(1f).fillMaxHeight(),
-        ) { CompositionLocalProvider(LocalSettingsBeside provides true) { pane() } }
+        Box(Modifier.weight(1f).fillMaxHeight().fadeBounds(paneFade)) {
+            CompositionLocalProvider(LocalSettingsBeside provides true, LocalFadeBounds provides paneFade) { pane() }
+        }
     }
 }
 
