@@ -8,6 +8,7 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.network.HttpException
+import coil3.request.CachePolicy
 import coil3.request.Options
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.source.host.net.ImageException
@@ -52,13 +53,15 @@ class GuardedImageFetcher(
     private val images: ImageHost,
     private val plain: Fetcher?,
     private val loader: ImageLoader,
+    // The usual way again, past the disk cache, for a picture that came cut short.
+    private val fresh: () -> Fetcher?,
 ) : Fetcher {
     override suspend fun fetch(): FetchResult? {
         if (FailedPictures.recently(url)) throw ImageException("failed a moment ago, ${url.substringBefore('?')}")
         try {
             if (plain != null && !images.isGuarded(url)) {
                 try {
-                    return plain.fetch()
+                    return whole(plain.fetch()) { fresh()?.fetch() }
                 } catch (error: HttpException) {
                     val challenge = error.response.headers["cf-mitigated"]
                         .orEmpty()
@@ -76,18 +79,39 @@ class GuardedImageFetcher(
         }
     }
 
+    // A picture that came cut short is let go of and fetched once more past the disk cache. Two copies of the same size are one whole picture with a little extra at its end, and one cut short twice fails, so it is asked again later and never kept broken.
+    private suspend fun whole(result: FetchResult?, again: suspend () -> FetchResult?): FetchResult? {
+        if (result !is SourceFetchResult || result.source.looksWhole()) return result
+        val firstSize = result.source.byteCount()
+        dropCutShort(result)
+        val second = again()
+        if (second !is SourceFetchResult || second.source.looksWhole()) return second
+        if (firstSize != null && firstSize == second.source.byteCount()) return second
+        dropCutShort(second)
+        throw ImageException("came cut short, ${url.substringBefore('?')}")
+    }
+
+    private fun dropCutShort(result: SourceFetchResult) {
+        runCatching { result.source.close() }
+        loader.diskCache?.remove(diskKey())
+    }
+
     private fun fromDisk(): FetchResult? {
         if (!options.diskCachePolicy.readEnabled) return null
         val snapshot = loader.diskCache?.openSnapshot(diskKey()) ?: return null
-        return SourceFetchResult(
-            ImageSource(snapshot.data, options.fileSystem, diskKey(), snapshot),
-            null,
-            DataSource.DISK,
-        )
+        val source = ImageSource(snapshot.data, options.fileSystem, diskKey(), snapshot)
+        // A picture kept cut short from before is fetched again.
+        if (!source.looksWhole()) {
+            runCatching { source.close() }
+            loader.diskCache?.remove(diskKey())
+            return null
+        }
+        return SourceFetchResult(source, null, DataSource.DISK)
     }
 
     private suspend fun throughBrowser(): FetchResult {
         val bytes = images.load(url)
+        if (!bytes.looksWhole()) throw ImageException("came cut short, ${url.substringBefore('?')}")
         val cache = loader.diskCache
         if (cache != null && options.diskCachePolicy.writeEnabled) {
             val editor = cache.openEditor(diskKey())
@@ -127,7 +151,7 @@ class GuardedImageFetcher(
                 images,
                 plain.create(data, options, imageLoader),
                 imageLoader,
-            )
+            ) { plain.create(data, options.copy(diskCachePolicy = CachePolicy.WRITE_ONLY), imageLoader) }
         }
     }
 }
