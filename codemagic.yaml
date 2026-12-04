@@ -5,7 +5,7 @@ workflows:
     max_build_duration: 120
     integrations:
       # Team settings > Integrations > App Store Connect: use this exact key name.
-      app_store_connect: sumizuri-testflight
+      app_store_connect: yokan-testflight
     triggering:
       events:
         - push
