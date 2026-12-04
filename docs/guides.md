@@ -1,37 +1,98 @@
 ---
 title: Guides
-description: Guides for making sources, building profile blocks and running a sync server.
+description: How to use Sumizuri, from the first start to sync, trackers and TV, and guides for making sources, profile blocks and a sync server.
 eyebrow: Guides
-lead: Sumizuri works out of the box. These guides are for when you want to go further, from your own sources to your own server.
+lead: Everything Sumizuri can do, in plain steps. Start with the first guide, or jump to what you need.
 aside: false
-start:
+using:
   - icon: tap
-    title: Test a source in the app
-    text: Write it, run each method and see what comes back, with no build step.
-    link: /extensions#2-build-and-test-in-the-app
-    action: Build and test
+    title: Getting started
+    text: Install the app, add a repo and open your first title.
+    link: /getting-started
+    action: Read the guide
+  - icon: globe
+    title: Browse and sources
+    text: Find titles, lay out Browse your way and keep sources in folders.
+    link: /browse
+    action: Read the guide
+  - icon: shelf
+    title: Your library
+    text: Shelves, search, new chapters, history and moving titles.
+    link: /library
+    action: Read the guide
+  - icon: book
+    title: Reading
+    text: Reading modes, the look of pages, novels, taps and keys.
+    link: /reading
+    action: Read the guide
+  - icon: play
+    title: Watching
+    text: The player, subtitles, audio and what to do when a video fails.
+    link: /watching
+    action: Read the guide
   - icon: folder
-    title: Share your sources
-    text: Put them in a repo that people add with one link.
-    link: /extensions#5-publishing-a-repo
-    action: Publish a repo
+    title: Downloads and local files
+    text: Read offline, read your own files and free up space.
+    link: /downloads
+    action: Read the guide
+  - icon: update
+    title: Trackers
+    text: Keep AniList, MyAnimeList, Kitsu and MangaBaka up to date.
+    link: /trackers
+    action: Read the guide
+  - icon: pages
+    title: Backups and moving apps
+    text: Back up, restore, and come over from Mihon or Mangayomi.
+    link: /backups
+    action: Read the guide
+  - icon: cloud
+    title: Sync your devices
+    text: The same library on every device, on your own server.
+    link: /sync
+    action: Read the guide
+  - icon: lock
+    title: Profiles and privacy
+    text: Profiles, your profile page, lists and the app lock.
+    link: /profiles
+    action: Read the guide
+  - icon: shield
+    title: Network
+    text: Send the app through a proxy, SSH or WireGuard.
+    link: /network
+    action: Read the guide
+  - icon: screen
+    title: TV
+    text: Watch on Android TV and set it up from your phone.
+    link: /tv
+    action: Read the guide
+further:
+  - icon: code
+    tag: For developers
+    title: Writing extensions
+    text: Connect Sumizuri to a site or an API of your own.
+    link: /extensions
+    action: Read the guide
   - icon: blocks
-    title: Work out your own stats
-    text: Count, sum and sort your library and history with formulas.
-    link: /profile-blocks#4-formulas
-    action: See formulas
+    tag: For tinkerers
+    title: Profile block scripts
+    text: Make your own blocks for the profile page.
+    link: /profile-blocks
+    action: Read the guide
   - icon: server
-    title: Use Postgres
-    text: Point the sync server at a database you already run.
-    link: /sync-server#use-postgres
-    action: Set it up
+    tag: For self-hosters
+    title: Run a sync server
+    text: Host the server that keeps your devices in step.
+    link: /sync-server
+    action: Read the guide
 ---
 
-<GuideCards />
+## Using Sumizuri
 
-## Where to start
+<Cards from="using" />
 
-<Cards from="start" />
+## Going further
+
+<Cards from="further" />
 
 ## Get help
 

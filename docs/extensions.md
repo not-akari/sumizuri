@@ -12,9 +12,9 @@ facts:
 
 A source tells Sumizuri how to talk to one API. It lists and searches the titles there. It gets the chapters of a title. It gets the pages, text or videos of a chapter.
 
-The usual source is a few requests to a JSON API, such as your own library server or a service that offers an API for people to build on. Only use APIs you have the right to use. If a server gives HTML and not JSON, `cheerio` is there to read it. See [part 1](#1-how-a-source-looks).
+The usual source is a few requests to a JSON API, such as your own library server or a service that offers an API for people to build on. Only use APIs you have the right to use. If a server gives HTML and not JSON, `cheerio` is there to read it. See [part 1](#_1-how-a-source-looks).
 
-Sumizuri sources are plain JavaScript files with a small, open format. Sumizuri adds a few things on top of the base format, such as videos for anime. Those are listed in [part 6](#6-sumizuri-additions).
+Sumizuri sources are plain JavaScript files with a small, open format. Sumizuri adds a few things on top of the base format, such as videos for anime. Those are listed in [part 6](#_6-sumizuri-additions).
 
 ## 1. How a source looks
 
@@ -35,12 +35,13 @@ These globals are there for you:
 
 | Global | What it is |
 | --- | --- |
-| `App` | Requests, settings and saved values. See [part 4](#4-the-app-helpers). |
+| `App` | Requests, settings and saved values. See [part 4](#_4-the-app-helpers). |
 | `cheerio` | Reads HTML, for a server that gives pages and not JSON. `cheerio.load(html)` gives you `$`, as on a web page. It is the slim build of cheerio 1.2.0, so a piece of HTML stays as it is and is not put inside html and body tags. Most sources talk to a JSON API and do not need it. |
 | `CryptoJS` | Hashes and ciphers, such as MD5, SHA and AES. |
 | `console` | `console.log`, `console.warn` and `console.error` write to the app log. |
+| `setTimeout`, `setInterval` | Timers, with `clearTimeout` and `clearInterval`. A long wait is fine, it is made of several short ones. |
 
-Sources run in a small JavaScript engine (QuickJS) on the device. The engine is closed off from the rest of the device. A source can only reach public `http` and `https` addresses. It can never reach the device itself or the local network.
+Sources run in a small JavaScript engine (QuickJS) on the device. The engine is closed off from the rest of the device. A source can only reach public `http` and `https` addresses. It can only reach servers on the home network, such as `192.168.1.20` or `nas.local`, when the person turns on **Home network** in the settings of that source.
 
 ### A small example
 
@@ -217,9 +218,11 @@ const response = await manager.schedule(request);
 
 `rateLimit` can also have `requestsPerMinute`. Keep it to what the API allows. A `body` that is not text is sent as JSON.
 
+When a site answers with a bot check, such as one from Cloudflare, the app passes it in a hidden browser and sends the request again by itself. The cookies it gets are kept for the source, so the next requests go through too. A person can also open the site from the page of the source to pass a check by hand, and the source uses that as well. A source does not have to do anything for this.
+
 ### 4.2 Settings and saved values
 
-`App.getSourceSetting(key)` gives the value the person chose on the settings page of the source, as text. The settings come from `settingsSchema` in the repo. See [part 5](#5-publishing-a-repo).
+`App.getSourceSetting(key)` gives the value the person chose on the settings page of the source, as text. The settings come from `settingsSchema` in the repo. See [part 5](#_5-publishing-a-repo).
 
 To keep a value between calls, such as a token:
 
@@ -235,6 +238,10 @@ const token = await state.retrieve('token');
 | --- | --- |
 | `App.base64Encode(text)` | Encodes text as base64. |
 | `App.base64Decode(text)` | Decodes base64 to text. |
+| `App.executeInWebView({ url, script })` | Opens the page in the hidden browser and runs the script there, once the page is parsed, or before its own scripts with `runBeforePageScripts: true`. The script calls `__reportResult(value)` or `__reportError(message)`. Gives `{ value }` or `{ error }`. Use it only for a site that builds its pages with scripts, as it is much slower than a request. |
+| `App.descrambleImage()` | Not supported. It always gives `{ error }`, so use the picture as it is. |
+
+`App.requestBrowserVerification` is not part of the format Sumizuri runs. Bot checks are handled for you, as described in [4.1](#_4-1-requests).
 
 ## 5. Publishing a repo
 

@@ -63,7 +63,7 @@ On a phone, the page has two tabs, **Script** and **Preview**, each with the who
 | --- | --- |
 | `title` | Shown at the top of the block's card. Optional. |
 | `let` | Named values, worked out in order, so a value can use the ones above it. A value is a formula in quotes, a number, or `true` or `false`. |
-| `view` | What the block shows. See [Views](#6-views). |
+| `view` | What the block shows. See [Views](#_6-views). |
 
 Any text the script shows, such as a `title`, `label` or `caption`, can hold formulas in braces: `"{done} of {goal}"`.
 
