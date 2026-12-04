@@ -18,6 +18,7 @@ import com.sumizuri.app.feature.title.chapter.ChapterWork
 import com.sumizuri.app.feature.title.chapter.ContinueTarget
 import com.sumizuri.app.feature.title.chapter.watchOrder
 import com.sumizuri.app.feature.title.chapter.withoutDuplicates
+import com.sumizuri.app.source.model.CastMember
 import com.sumizuri.app.ui.kit.cover.focus.CoverFocus
 import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
 
@@ -60,6 +61,8 @@ data class TitleState(
     val volumeSwitch: Boolean? = null,
     // The posters found for the seasons of an anime, by the key of the season.
     val seasonCovers: Map<String, String> = emptyMap(),
+    // The people of the title as its source names them.
+    val cast: List<CastMember> = emptyList(),
 ) {
     val selecting: Boolean get() = selected.isNotEmpty()
 

@@ -30,6 +30,8 @@ import platform.UIKit.*
 
 actual val touchPlayer: Boolean = true
 
+actual val keyedPlaylists: Boolean = false
+
 // Turning the screen sideways and hiding the bars are done by the view controller of the app, which is not written yet.
 @Composable
 actual fun PlayerWindow() = Unit

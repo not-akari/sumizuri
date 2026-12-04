@@ -34,6 +34,7 @@ import com.sumizuri.app.feature.settings.controls.ControlsPage
 import com.sumizuri.app.feature.settings.library.updateIntervalLabel
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.about_licenses
+import com.sumizuri.app.shared.resources.hide_age_rated
 import com.sumizuri.app.shared.resources.advanced_reset_library
 import com.sumizuri.app.shared.resources.advanced_reset_look
 import com.sumizuri.app.shared.resources.advanced_reset_reader
@@ -254,7 +255,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         if (now.unreachable > 0) add(page(SettingsGroup.Data, Icons.Outlined.LinkOff, stringResource(Res.string.settings_missing_sources), unreachable, emptyList(), SettingsTarget.MissingSources))
 
         // System
-        add(page(SettingsGroup.System, Icons.Outlined.Lock, stringResource(Res.string.settings_security), stringResource(Res.string.settings_security_hint), listOf(Res.string.lock_on, Res.string.lock_after, Res.string.lock_now, Res.string.secure_screen, Res.string.incognito_mode), SettingsTarget.Security))
+        add(page(SettingsGroup.System, Icons.Outlined.Lock, stringResource(Res.string.settings_security), stringResource(Res.string.settings_security_hint), listOf(Res.string.lock_on, Res.string.lock_after, Res.string.lock_now, Res.string.secure_screen, Res.string.incognito_mode, Res.string.hide_age_rated), SettingsTarget.Security))
         if (networkSupported) add(page(SettingsGroup.System, Icons.Outlined.Lan, stringResource(Res.string.settings_network), stringResource(Res.string.settings_network_hint), listOf(Res.string.network_routes_title, Res.string.network_connections, Res.string.network_type_wireguard), SettingsTarget.Network))
         add(page(SettingsGroup.System, Icons.Outlined.Tune, stringResource(Res.string.settings_advanced), stringResource(Res.string.settings_advanced_hint), listOf(Res.string.advanced_reset_look, Res.string.advanced_reset_library, Res.string.advanced_reset_reader, Res.string.settings_diagnostics, Res.string.settings_logs, Res.string.diagnostics_copy, Res.string.experimental_show), SettingsTarget.Advanced))
         add(page(SettingsGroup.System, Icons.Outlined.Info, stringResource(Res.string.settings_about), updateLine, listOf(Res.string.about_licenses, Res.string.legal_title, Res.string.privacy_title, Res.string.appupdate_title, Res.string.appupdate_check_now, Res.string.appupdate_auto_check, Res.string.appupdate_prerelease, Res.string.appupdate_source, Res.string.appupdate_changes), SettingsTarget.About))

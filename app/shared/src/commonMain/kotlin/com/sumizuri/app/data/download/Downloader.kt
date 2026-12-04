@@ -34,6 +34,7 @@ import com.sumizuri.app.shared.resources.download_saved_sound
 import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
+import com.sumizuri.app.source.model.PictureHeaders
 import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourcePage
 import com.sumizuri.app.source.model.SourceVideo
@@ -287,7 +288,7 @@ class Downloader(
                         async {
                             gate.withPermit {
                                 val url = page.imageUrl ?: return@withPermit SavedPage(text = page.text)
-                                val bytes = fetch(url, headers)
+                                val bytes = fetch(url, headers + PictureHeaders.of(url))
                                 val name = (index + 1).toString().padStart(4, '0') + "." + extensionOf(bytes)
                                 withContext(Dispatchers.IO) { files.write(part, name, bytes) }
                                 val (count, size) = progress.updateAndGet { (count, size) ->

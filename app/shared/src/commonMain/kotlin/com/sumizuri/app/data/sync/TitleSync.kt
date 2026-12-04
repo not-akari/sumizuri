@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.sync
 
+import com.sumizuri.app.source.chapterDateRounds
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.db.title.TitleKey
 import com.sumizuri.app.data.db.title.TitleOrigin
@@ -131,6 +132,26 @@ class TitleSync(
         }
         freshAt.update { it + (titleId to nowMillis()) }
         return null
+    }
+
+    // Fills in the dates of chapters the source listed without them, for a source that finds them later. Only a title with undated chapters is asked.
+    suspend fun fillDates(titleId: Long) {
+        // One title at a time, so a refresh while dates come in does not start the rounds again.
+        if (library.undatedCount(titleId) == 0 || !dating.tryLock()) return
+        try {
+            datesOf(titleId)
+        } finally {
+            dating.unlock()
+        }
+    }
+
+    private val dating = Mutex()
+
+    private suspend fun datesOf(titleId: Long) {
+        val origin = library.origin(titleId) ?: return
+        val installed = sources.installed.first().firstOrNull { it.id == origin.sourceId && it.enabled } ?: return
+        val source = manager.open(installed).valueOrNull() ?: return
+        source.chapterDateRounds(SourceEntry(url = origin.externalId, title = "")) { library.setChapterDates(titleId, it) }
     }
 
     // Set while a check runs, to ask it to stop. The titles being asked finish, and no new one is started. It is set from other threads, such as the button of the notice.

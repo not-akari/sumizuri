@@ -38,6 +38,7 @@ import com.sumizuri.app.feature.title.chapter.chapterSection
 import com.sumizuri.app.feature.title.chapter.rememberChapterListModel
 import com.sumizuri.app.feature.title.chapter.rememberOpenSeason
 import com.sumizuri.app.feature.title.chapter.spotText
+import com.sumizuri.app.feature.title.info.CastRow
 import com.sumizuri.app.feature.title.info.ContinueBlock
 import com.sumizuri.app.feature.title.info.SourceNotice
 import com.sumizuri.app.feature.title.info.TitleHeading
@@ -119,6 +120,7 @@ internal fun PhoneTitle(
                     TitleHeading(state, title, wide = false, onClick = onPreview)
                     // The story, two lines until More shows all of it.
                     if (title.summary.isNotBlank()) TitleSummary(title.summary, lines = 2, overCover = true)
+                    if (state.cast.isNotEmpty()) CastRow(state.cast, title.sourceId, calls.onOpenPerson, edge = true)
                     ContinueBlock(state, title, calls)
                     SourceNotice(state, calls)
                     LoadStatus(

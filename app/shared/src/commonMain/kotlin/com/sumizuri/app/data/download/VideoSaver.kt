@@ -2,6 +2,7 @@ package com.sumizuri.app.data.download
 
 import com.sumizuri.app.data.net.hostOf
 import com.sumizuri.app.playback.hls.HlsPlaylist
+import com.sumizuri.app.playback.hls.hlsKeyBytes
 import com.sumizuri.app.playback.hls.isHls
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.download_err_no_quality
@@ -135,7 +136,7 @@ private suspend fun saveWatched(
     // An address that does not end in .m3u8 may still give a playlist, which is then saved as HLS from what came.
     var given: String? = null
     if (!video.isHls) {
-        val name = "video." + extensionIn(video.url, "mp4")
+        val name = "video." + extensionIn(video.url, if (video.type == "mkv") "mkv" else "mp4")
         var total = 0L
         stream(video.url, headers, folder / name, meter) { bytes ->
             total = bytes
@@ -173,6 +174,13 @@ private suspend fun saveWatched(
         progress(done, all.size, bytes)
     }
     withContext(Dispatchers.IO) {
+        // A key the source gave takes the place of the wrapped one the site serves.
+        video.hlsKey?.let(::hlsKeyBytes)?.let { key ->
+            all
+                .filter {
+                    it.name.endsWith(".key")
+                }.forEach { fs.write(folder / it.name) { write(key) } }
+        }
         fs.write(folder / "index.m3u8") { writeUtf8(playlist) }
         sound?.let { fs.write(folder / "audio.m3u8") { writeUtf8(it.first) } }
     }

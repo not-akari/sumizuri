@@ -265,6 +265,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
             ),
         )
         if (existing != null && inLibrary) db.titles().setInLibrary(id, true, now)
+        if (existing == null) edits.saveCast(id, entry.cast)
         addChapters(id, chapters)
         if (inLibrary && !wasIn) onAdded?.invoke(listOf(id))
         return id
@@ -272,6 +273,10 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     // Saves the chapters a source lists. Gives the ids of the new ones.
     suspend fun addChapters(titleId: Long, chapters: List<SourceChapter>): List<Long> = writer.add(titleId, chapters)
+
+    // Dates a source found later for chapters it listed without them, and how many chapters still have none.
+    suspend fun setChapterDates(titleId: Long, dates: Map<String, Long>) = writer.setDates(titleId, dates)
+    suspend fun undatedCount(titleId: Long): Int = db.chapters().undatedCount(titleId)
 
     // Makes a picture the cover of a title, and keeps it there when the source says its own cover again.
     suspend fun setCustomCover(titleId: Long, url: String) = edits.setCustomCover(titleId, url)

@@ -70,6 +70,7 @@ internal fun TvSourceRoute(source: InstalledSource, onOpenPreview: (InstalledSou
     val model = viewModel(key = "browse_${source.id}") {
         SourceBrowseViewModel(
             source,
+            null,
             container.library,
             container.sources,
             container.catalogs,

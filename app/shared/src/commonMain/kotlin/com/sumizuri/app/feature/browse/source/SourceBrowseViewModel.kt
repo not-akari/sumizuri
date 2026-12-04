@@ -17,6 +17,7 @@ import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.browser.ChallengeSolver
+import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.valueOrNull
@@ -36,6 +37,8 @@ private const val SearchDelayMs = 500L
 // One source opened for browsing, with its popular and latest lists, the lists it offers, a search with filters, and the searches the reader kept as tabs.
 class SourceBrowseViewModel(
     source: InstalledSource,
+    // The list the page opens on instead of its usual one, such as the titles of a person of the cast, shown as a tab of its own.
+    feed: SourceCatalog?,
     private val library: LibraryRepository,
     private val sources: SourceRepository,
     private val catalogs: CatalogRepository,
@@ -51,6 +54,8 @@ class SourceBrowseViewModel(
             },
             // The page is loading from the start, while the source starts, so it shows its places and never a word that nothing was found.
             loading = true,
+            feed = feed,
+            tab = feed?.let { CatalogMark + it.id } ?: TabPopular,
         ),
     )
     val state: StateFlow<SourceBrowseState> = mutableState
@@ -80,7 +85,7 @@ class SourceBrowseViewModel(
                 readCatalogs(reading)
             }
             // The list of the last visit comes back first, when the source still has it.
-            val last = session.browseListing()?.lowercase()
+            val last = session.browseListing()?.lowercase()?.takeIf { feed == null }
             val known =
                 last == TabPopular || last == TabLatest ||
                     mutableState.value.catalogs.any { last == CatalogMark + it.id }
@@ -125,7 +130,9 @@ class SourceBrowseViewModel(
         // A saved tab brings its filters, so they can be changed from there.
         val saved = now.savedTabs.firstOrNull { SavedMark + it.name == tab }
         mutableState.update { it.copy(tab = tab, filters = saved?.filters ?: it.filters) }
-        val listing = tab == TabPopular || tab == TabLatest || tab.startsWith(CatalogMark)
+        // The list of one person is not kept as the list to come back to.
+        val own = now.feed?.let { tab == CatalogMark + it.id } == true
+        val listing = !own && (tab == TabPopular || tab == TabLatest || tab.startsWith(CatalogMark))
         if (listing) viewModelScope.launch { session.setBrowseListing(tab) }
         reload()
     }

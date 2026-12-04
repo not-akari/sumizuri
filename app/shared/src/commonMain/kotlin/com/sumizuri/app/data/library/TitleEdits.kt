@@ -5,9 +5,11 @@ import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.text.statusFromText
+import com.sumizuri.app.source.model.CastMember
 import com.sumizuri.app.source.model.SourceEntry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 
 // The parts of a title the person can write over by hand. A part written over is not replaced when the source says otherwise.
 enum class EditedPart { Name, Author, Summary, Status, Genres }
@@ -28,6 +30,21 @@ class TitleEdits(private val db: AppDatabase) {
     private fun nameKey(titleId: Long) = "title.sourceName.$titleId"
 
     private fun customCoverKey(titleId: Long) = "cover.custom.$titleId"
+
+    // The people of a title are kept with the notes of the device, as the source gives them again and a backup does not need them.
+    private fun castKey(titleId: Long) = "memo.cast.$titleId"
+
+    fun observeCast(titleId: Long): Flow<List<CastMember>> = db.settings().observe(castKey(titleId)).map { text ->
+        text?.let { runCatching { Json.decodeFromString<List<CastMember>>(it) }.getOrNull() }.orEmpty()
+    }
+
+    suspend fun saveCast(titleId: Long, cast: List<CastMember>) {
+        if (cast.isEmpty()) {
+            db.settings().delete(castKey(titleId))
+        } else {
+            db.settings().put(SettingEntity(castKey(titleId), Json.encodeToString(cast)))
+        }
+    }
 
     private fun partsOf(value: String?): Set<EditedPart> = value
         .orEmpty()
@@ -138,5 +155,6 @@ class TitleEdits(private val db: AppDatabase) {
             volumesId = entry.volumesId,
             now = nowMillis(),
         )
+        saveCast(titleId, entry.cast)
     }
 }

@@ -24,7 +24,10 @@ internal object PageRenderer {
         val clock = TimeSource.Monotonic.markNow()
         request.early?.let { page.runFirst(earlyWrapper(it)) }
         try {
-            withTimeout(request.timeout) { PageLoader.loadWithRetry(page, request.url) }
+            withTimeout(request.timeout) {
+                val html = request.html
+                if (html == null) PageLoader.loadWithRetry(page, request.url) else page.loadMarkup(html, request.url)
+            }
         } catch (error: TimeoutCancellationException) {
             throw PageLoadException("The page did not finish loading, waited ${request.timeout.inWholeSeconds} seconds")
         }

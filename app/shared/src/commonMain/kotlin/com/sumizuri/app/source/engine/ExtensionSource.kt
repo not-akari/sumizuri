@@ -10,6 +10,8 @@ import com.sumizuri.app.source.host.StandardHost
 import com.sumizuri.app.source.host.store.FilledHeaders
 import com.sumizuri.app.source.host.store.HomeNetwork
 import com.sumizuri.app.source.host.store.HomeNetworkKey
+import com.sumizuri.app.source.model.AgeLimit
+import com.sumizuri.app.source.model.ChapterDates
 import com.sumizuri.app.source.model.CommentPage
 import com.sumizuri.app.source.model.CommentSort
 import com.sumizuri.app.source.model.FilterGroup
@@ -23,13 +25,11 @@ import com.sumizuri.app.source.model.SourcePage
 import com.sumizuri.app.source.model.SourcePreference
 import com.sumizuri.app.source.model.SourceVideo
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -106,10 +106,9 @@ class ExtensionSource internal constructor(
     )
 
     override suspend fun catalog(id: String, page: Int): SourceResult<List<SourceEntry>> {
-        val feed =
-            others.firstOrNull { (it.id as? JsonPrimitive)?.content == id }
-                ?: return SourceResult.Err(SourceError.NotImplemented("catalog $id"))
-        return list(feed.id, "", emptyList(), page)
+        // A list that is not one of the tabs, such as the titles of a person of the cast, goes to the extension as it gave it.
+        val feed = others.firstOrNull { (it.id as? JsonPrimitive)?.content == id }?.id ?: JsonPrimitive(id)
+        return list(feed, "", emptyList(), page)
     }
 
     // The orders the source offers, its tag sections, and the tags to leave out for a source whose search reads them. A section that says single picks one tag.
@@ -159,6 +158,11 @@ class ExtensionSource internal constructor(
                 ResultParser.chapter(entry.url, it)
             }
         }
+
+    override suspend fun chapterDates(entry: SourceEntry): SourceResult<ChapterDates> {
+        if ("getChapterDates" !in methods) return SourceResult.Err(SourceError.NotImplemented("getChapterDates"))
+        return call("getChapterDates", JsonPrimitive(entry.url)) { ResultParser.chapterDates(entry.url, it) }
+    }
 
     // The pages of a chapter. A source that hands its pages out one at a time gives stand ins, and each real page comes from getPageData, a few at once.
     override suspend fun pages(chapter: SourceChapter, books: Boolean): SourceResult<List<SourcePage>> {
@@ -287,8 +291,13 @@ class ExtensionSource internal constructor(
         return call("getSearchResults", request, metadata) { reply ->
             val answer = reply as? JsonObject ?: throw ParseException("The search results are not an object")
             val next = answer["metadata"]
+            // Titles rated for an age the person chose to leave out are not listed.
             val results = (answer["results"] as? JsonArray).orEmpty().mapNotNull {
-                runCatching { ResultParser.entry(it) }.getOrNull()
+                runCatching {
+                    ResultParser.entry(
+                        it,
+                    )
+                }.getOrNull()?.takeUnless { entry -> AgeLimit.hides(entry.ageRating) }
             }
             next to results
         }.let { result ->
@@ -344,12 +353,13 @@ class ExtensionSource internal constructor(
         val started = TimeSource.Monotonic.markNow()
         fun record(ok: Boolean) = Perf.recordCall(info.name, started.elapsedNow().inWholeMilliseconds, ok)
         return try {
-            val reply = withTimeout(callTimeoutMs) { runtime.call(method, args.toList(), settings()) }
+            val reply =
+                withCallLimit(callTimeoutMs, { host.askingPerson }) { runtime.call(method, args.toList(), settings()) }
             val value = read(reply)
             record(ok = true)
             AppLog.debug(info.name, "$method ok in ${started.elapsedNow().inWholeMilliseconds} ms")
             SourceResult.Ok(value)
-        } catch (error: TimeoutCancellationException) {
+        } catch (error: CallTimedOut) {
             record(ok = false)
             AppLog.warn(info.name, "$method timed out after ${waited()}")
             SourceResult.Err(SourceError.Network("The source did not answer within ${waited()}."))

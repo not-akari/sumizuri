@@ -47,13 +47,18 @@ class AndroidRenderPage private constructor(private val webView: WebView) : Rend
         webView.webViewClient = client
     }
 
-    override suspend fun load(url: String) {
+    override suspend fun load(url: String) = loadWith(url) { webView.loadUrl(url) }
+
+    override suspend fun loadMarkup(html: String, baseUrl: String) =
+        loadWith(baseUrl) { webView.loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", baseUrl) }
+
+    private suspend fun loadWith(url: String, start: () -> Unit) {
         val done = CompletableDeferred<Unit>()
         withContext(Dispatchers.Main) {
             loading = done
             loadError = null
             sawChallenge = false
-            webView.loadUrl(url)
+            start()
         }
         try {
             done.await()

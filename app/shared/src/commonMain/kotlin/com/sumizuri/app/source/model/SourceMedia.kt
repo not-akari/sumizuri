@@ -16,6 +16,8 @@ data class SourceVideo(
     val type: String? = null,
     // The name of the server or host the video comes from, when the source says it.
     val server: String? = null,
+    // The AES-128 key of an HLS stream as 32 hex characters, for a site that serves its key wrapped. The player is given this key in place of the one at the address.
+    val hlsKey: String? = null,
 )
 
 // One page of a manga, or one block of text in a novel.
@@ -34,7 +36,15 @@ data class SourceBook(val url: String, val headers: Map<String, String> = emptyM
 data class Descramble(val cols: Int, val rows: Int, val order: List<Int>)
 
 // A subtitle or an audio track of a video.
-data class SourceTrack(val url: String, val label: String, val language: String? = null)
+data class SourceTrack(
+    val url: String,
+    val label: String,
+    val language: String? = null,
+    // The kind of subtitle file, such as vtt, srt or ass, when the address does not show it.
+    val format: String? = null,
+    // How many milliseconds later the lines of a subtitle file show than the file says, or earlier when below zero.
+    val offsetMs: Long = 0,
+)
 
 // A stretch of an episode in milliseconds, such as the intro.
 data class TimeRange(val startMs: Long, val endMs: Long)

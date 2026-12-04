@@ -41,12 +41,10 @@ import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentLength
 import io.ktor.http.HttpMethod
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -93,9 +91,8 @@ class HttpHost(
 
     private val client: HttpClient = createClient(engine)
 
-    // Requests run side by side, so the map of lookups is only touched with this lock held.
-    private val lookupLock = Mutex()
-    private val lookups = HashMap<String, Pair<Boolean, TimeSource.Monotonic.ValueTimeMark>>()
+    private val addresses = AddressCheck(allowedHosts, resolver, allowPrivateAddresses, homeNetwork)
+    private val recent = RecentAnswers()
 
     private fun createClient(engine: HttpClientEngine?): HttpClient {
         val configure: HttpClientConfig<*>.() -> Unit = {
@@ -125,7 +122,8 @@ class HttpHost(
     suspend fun fetch(arguments: JsonObject): JsonElement {
         Perf.requestStarted()
         try {
-            return same.run(arguments) { fetchNow(arguments) }
+            recent.get(arguments)?.let { return it }
+            return same.run(arguments) { fetchNow(arguments) }.also { recent.put(arguments, it) }
         } finally {
             Perf.requestEnded()
         }
@@ -253,21 +251,31 @@ class HttpHost(
         val headers = request.headers
 
         var response: HttpResponse? = null
-        for (hop in 0..MAX_REDIRECTS) {
+        var busy = 0
+        var hop = 0
+        while (true) {
             url = checked(url)
             response = send(url, method, headers, body)
+            val status = response.status.value
+            // A busy site is waited out and asked again a few times, as the format does.
+            val wait = busyWait(status, response.headers)
+            if (wait != null && busy < BusyRetries) {
+                busy++
+                AppLog.debug(label, "${hostOf(url)} is busy, asking again in ${wait.inWholeSeconds} s")
+                delay(wait)
+                continue
+            }
             val location = response.headers[HttpHeaders.Location]
-            val redirect = response.status.value in REDIRECTS && location != null
+            // A post answered with a 301 or 302 is handed on as it is, as the format does. Only a 303 turns it into a get.
+            val redirect = status in REDIRECTS && location != null && !(method == "POST" && (status == 301 || status == 302))
             if (!redirect) break
-            if (hop == MAX_REDIRECTS) throw BridgeException("Too many redirects from ${hostOf(url)}")
+            if (hop++ == MAX_REDIRECTS) throw BridgeException("Too many redirects from ${hostOf(url)}")
             AppLog.debug(
                 label,
                 "redirect ${response.status.value} from ${url.withoutQuery()} to ${location.withoutQuery()}",
             )
-            url = resolveLocation(url, location)
-            // A form post answered with a redirect is read again with a plain get, as browsers do.
-            val status = response.status.value
-            if (status == 303 || ((status == 301 || status == 302) && method == "POST")) {
+            url = resolveLocation(url, location!!)
+            if (status == 303) {
                 method = "GET"
                 body = null
             }
@@ -285,7 +293,7 @@ class HttpHost(
                 )
             }
         }
-        val replyBody = if (binary) null else last.bodyAsText()
+        val replyBody = if (binary) null else last.textAsFormatReads()
         AppLog.debug(label, "answer $status from ${url.withoutQuery()}, ${replyBody?.length ?: 0} characters")
         // A picture has no page to read, so the headers alone say that a bot check answered.
         ChallengeCheck.throwIfChallenge(url, status, replyHeaders, replyBody ?: "")
@@ -319,35 +327,8 @@ class HttpHost(
         )
     }
 
-    // The address, once it is known to be a public web address as written and as the name resolves.
-    private suspend fun checked(url: String): String {
-        allowedHosts?.let { allowed ->
-            val host = hostOf(url.trim())
-            if (allowed.none {
-                    hostMatches(it, host)
-                }
-            ) {
-                throw BlockedException("This source may not reach \"$host\", it is not in the hosts its repo gave.")
-            }
-        }
-        if (allowPrivateAddresses) return url.trim()
-        // With the home network allowed for this source, only the kind of address is still checked.
-        if (homeNetwork?.invoke() == true) return AddressGuard.checkScheme(url)
-        val homeAllowable = homeNetwork != null
-        val clean = AddressGuard.check(url, homeAllowable)
-        val host = hostOf(clean)
-        // A literal address was fully checked above.
-        if (AddressGuard.isLiteralAddress(host)) return clean
-        val known = lookupLock.withLock { lookups[host] }
-        if (known != null && known.second.elapsedNow().inWholeMinutes < LOOKUP_MINUTES) {
-            if (known.first) throw AddressGuard.blocked(host, homeAllowable)
-            return clean
-        }
-        val blocked = resolver.resolve(host).any { AddressGuard.isBlockedHost(it) }
-        lookupLock.withLock { lookups[host] = blocked to TimeSource.Monotonic.markNow() }
-        if (blocked) throw AddressGuard.blocked(host, homeAllowable)
-        return clean
-    }
+    // The address, once it is known to be one this source may reach.
+    internal suspend fun checked(url: String): String = addresses.check(url)
 
     // Writes a big file a source points at, such as a book, as it arrives. It goes through the same checks, cookies, agent and way as every other call of the source, with no time limit on the whole, since a book may take minutes.
     suspend fun download(url: String, headers: Map<String, String>, target: Path) {
@@ -391,8 +372,7 @@ class HttpHost(
     fun close() = client.close()
 
     private companion object {
-        const val MAX_REDIRECTS = 10
-        const val LOOKUP_MINUTES = 10
+        const val MAX_REDIRECTS = 5
         val REDIRECTS = setOf(301, 302, 303, 307, 308)
     }
 }

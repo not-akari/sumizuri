@@ -1,7 +1,11 @@
 package com.sumizuri.app.source.engine
 
 import com.fleeksoft.ksoup.nodes.Entities
+import com.sumizuri.app.data.text.nowMillis
+import com.sumizuri.app.source.model.CastMember
+import com.sumizuri.app.source.model.ChapterDates
 import com.sumizuri.app.source.model.Descramble
+import com.sumizuri.app.source.model.PictureHeaders
 import com.sumizuri.app.source.model.SourceBook
 import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourceEntry
@@ -34,11 +38,14 @@ internal object ResultParser {
         val id =
             text(outer, "mangaId") ?: text(outer, "id") ?: text(info, "mangaId") ?: fallbackId
                 ?: throw ParseException("A title has no mangaId")
+        val cover = text(info, "image") ?: text(outer, "image")
+        val banner = text(info, "banner") ?: text(outer, "banner")
+        PictureHeaders.put(listOfNotNull(cover, banner), pictureHeaders(info) + pictureHeaders(outer))
         return SourceEntry(
             url = id,
             title = plain(text(info, "title") ?: text(outer, "title")) ?: id,
-            coverUrl = text(info, "image") ?: text(outer, "image"),
-            bannerUrl = text(info, "banner") ?: text(outer, "banner"),
+            coverUrl = cover,
+            bannerUrl = banner,
             author = plain(text(info, "author") ?: text(outer, "author")),
             description = text(info, "desc") ?: text(info, "summary") ?: text(outer, "summary"),
             rating = number(info, "rating"),
@@ -46,14 +53,31 @@ internal object ResultParser {
             genres = words(info["tags"] ?: outer["tags"]),
             webUrl = text(info, "webURL") ?: text(outer, "webURL"),
             volumesId = text(info, "volumesId") ?: text(outer, "volumesId"),
+            ageRating = (number(info, "ageRating") ?: number(outer, "ageRating"))?.toInt()?.takeIf { it > 0 },
+            cast = cast(info["cast"] ?: outer["cast"], pictureHeaders(info) + pictureHeaders(outer)),
         )
+    }
+
+    // The people of a title, up to the number a page has room for, with their photos loaded like the cover.
+    private fun cast(element: JsonElement?, headers: Map<String, String>): List<CastMember> {
+        val people = (element as? JsonArray).orEmpty().take(MaxCast).mapNotNull { item ->
+            val person = item as? JsonObject ?: return@mapNotNull null
+            val name = plain(text(person, "name")) ?: return@mapNotNull null
+            CastMember(name, text(person, "image"), plain(text(person, "role")), text(person, "feed"))
+        }
+        PictureHeaders.put(people.mapNotNull { it.imageUrl }, headers)
+        return people
     }
 
     // A chapter, or an episode for an anime source. The season fields are an addition of Sumizuri for sources that split episodes by season.
     fun chapter(titleId: String, element: JsonElement): SourceChapter {
         val item = element as? JsonObject ?: throw ParseException("A chapter is not an object")
         val id = text(item, "id") ?: text(item, "chapterId") ?: throw ParseException("A chapter has no id")
-        val name = plain(text(item, "name") ?: text(item, "title")) ?: ""
+        val given = plain(text(item, "name") ?: text(item, "title")) ?: ""
+        // The lock label of the format at the end of the name says when the chapter opens, and is shown as a lock instead of as words.
+        val label = LockLabel.find(given)
+        val name = if (label == null) given else given.removeRange(label.range).trim()
+        val opensIn = label?.let { untilOpen(it.groupValues[1]) }
         return SourceChapter(
             url = titleId + PackedChapterMark + id,
             title = name,
@@ -66,13 +90,27 @@ internal object ResultParser {
             uploadedAt = time(item["time"]),
             // A flag when the extension gives one, and otherwise a chapter whose name says it is locked.
             locked =
-            flag(item, "isLocked") == true || flag(item, "locked") == true ||
+            label != null || flag(item, "isLocked") == true || flag(item, "locked") == true ||
                 Regex("""(^|[^a-z])locked([^a-z]|$)""", RegexOption.IGNORE_CASE).containsMatchIn(name),
-            unlocksAt = time(item["unlockAt"] ?: item["unlocksAt"]),
+            unlocksAt = time(item["unlockAt"] ?: item["unlocksAt"]) ?: opensIn?.let { nowMillis() + it },
             season = text(item, "season"),
             seasonName = text(item, "seasonName"),
             seasonCoverUrl = text(item, "seasonCover"),
         )
+    }
+
+    // One round of dates for chapters listed without them, by the address of each chapter, and how much work the source has left.
+    fun chapterDates(titleId: String, element: JsonElement): ChapterDates {
+        val reply = element as? JsonObject ?: throw ParseException("The chapter dates are not an object")
+        val dates = (reply["dates"] as? JsonObject).orEmpty().mapNotNull { (id, at) ->
+            (at as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.toLong()?.takeIf { it > 0 }?.let {
+                titleId +
+                    PackedChapterMark +
+                    id to
+                    it
+            }
+        }
+        return ChapterDates(dates.toMap(), number(reply, "remaining")?.toInt() ?: 0)
     }
 
     // The file a chapter points at instead of giving its pages, a PDF or an EPUB.
@@ -88,6 +126,7 @@ internal object ResultParser {
             val address = resolved?.getOrNull(index) ?: pageAddress(page)
             address?.let { SourcePage(index, imageUrl = it, descramble = (page as? JsonObject)?.let(::descrambleOf)) }
         }
+        PictureHeaders.put(pages.mapNotNull { it.imageUrl }, pictureHeaders(details))
         if (pages.isNotEmpty()) return pages
         return when (val text = details["text"]) {
             null, JsonNull -> emptyList()
@@ -110,7 +149,8 @@ internal object ResultParser {
     fun pageData(element: JsonElement): String? {
         val data = element as? JsonObject ?: return null
         text(data, "base64")?.let { return "data:${text(data, "mimeType") ?: "image/jpeg"};base64,$it" }
-        return text(data, "uri") ?: text(data, "url")
+        // An address can come with the referer and headers its picture wants.
+        return (text(data, "uri") ?: text(data, "url"))?.also { PictureHeaders.put(listOf(it), pictureHeaders(data)) }
     }
 
     // The videos of an episode, an addition of Sumizuri for anime sources: each with its address, quality, headers, subtitles, audio tracks and the times of its intro and outro.
@@ -127,7 +167,16 @@ internal object ResultParser {
             outro = range(video["outro"]),
             type = text(video, "type")?.lowercase(),
             server = text(video, "server"),
+            hlsKey = text(video, "hlsKey"),
         )
+    }
+
+    // The headers the pictures of a title or a chapter want: a referer, and a headers object whose Referer wins over it.
+    private fun pictureHeaders(item: JsonObject): Map<String, String> {
+        val given = strings(item["headers"])
+        val referer = text(item, "referer")
+        if (referer == null || given.keys.any { it.equals("Referer", ignoreCase = true) }) return given
+        return mapOf("Referer" to referer) + given
     }
 
     private fun pageAddress(page: JsonElement): String? = when (page) {
@@ -148,7 +197,13 @@ internal object ResultParser {
         (element as? JsonArray).orEmpty().mapNotNull { item ->
             val track = item as? JsonObject ?: return@mapNotNull null
             val url = text(track, "url") ?: return@mapNotNull null
-            SourceTrack(url, text(track, "label") ?: text(track, "language") ?: "", text(track, "language"))
+            SourceTrack(
+                url,
+                text(track, "label") ?: text(track, "language") ?: "",
+                text(track, "language"),
+                text(track, "format")?.lowercase(),
+                number(track, "offset")?.toLong() ?: 0,
+            )
         }
 
     private fun range(element: JsonElement?): TimeRange? {
@@ -156,6 +211,26 @@ internal object ResultParser {
         val start = number(span, "start")?.toLong() ?: return null
         val end = number(span, "end")?.toLong() ?: return null
         return TimeRange(start, end).takeIf { end > start }
+    }
+
+    private const val MaxCast = 40
+
+    // The lock label of the format, such as (Locked, unlocks in 5h 3m), at the end of a chapter name.
+    private val LockLabel = Regex("""\s*\(Locked, unlocks in ([^)]*)\)\s*$""", RegexOption.IGNORE_CASE)
+
+    // How long until a locked chapter opens, from the words of its label, in milliseconds.
+    private fun untilOpen(words: String): Long? {
+        if (words.trim().equals("moments", ignoreCase = true)) return 0
+        fun part(unit: String) = Regex("""(\d+)\s*$unit""")
+            .find(words)
+            ?.groupValues
+            ?.get(1)
+            ?.toLongOrNull()
+        val days = part("d")
+        val hours = part("h")
+        val minutes = part("m")
+        if (days == null && hours == null && minutes == null) return null
+        return (((days ?: 0) * 24 + (hours ?: 0)) * 60 + (minutes ?: 0)) * 60_000
     }
 
     // The status words of the format, as the words the app reads.

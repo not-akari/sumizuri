@@ -7,16 +7,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.source.model.SourceCatalog
+import com.sumizuri.app.source.repo.InstalledSource
 
 @Composable
-fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit, onMigrate: (Long) -> Unit, onOpenComments: (CommentsTarget) -> Unit, onEdit: (Long) -> Unit) {
+fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit, onMigrate: (Long) -> Unit, onOpenComments: (CommentsTarget) -> Unit, onEdit: (Long) -> Unit, onOpenFeed: (InstalledSource, SourceCatalog) -> Unit) {
     val container = LocalAppContainer.current
     val viewModel = viewModel(key = "title_$titleId") {
         TitleViewModel(titleId, container.library, container.sync, container.sources, container.session, container.focus, container.manager, container.solver, container.libraryPrefs, container.downloads, container.autoDownloads, container.seasonCovers, container.settings)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val guard = rememberDuplicateGuard()
-    val calls = remember(viewModel, onBack, onOpenChapter, onMigrate, onOpenComments, onEdit, guard) {
+    val calls = remember(viewModel, onBack, onOpenChapter, onMigrate, onOpenComments, onEdit, onOpenFeed, guard) {
         TitleCallbacks(
             onBack = onBack,
             onRefresh = viewModel::onRefresh,
@@ -43,6 +45,7 @@ fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit,
             onContinue = onOpenChapter,
             onSetFocus = viewModel::onSetFocus,
             onClearFocus = viewModel::onClearFocus,
+            onOpenPerson = { viewModel.onOpenPerson(it, onOpenFeed) },
             chapters = ChapterCallbacks(onOpenChapter, viewModel.chapters::onToggleRead, viewModel.chapters::onToggleBookmark, viewModel.chapters::onSelect),
             selection = SelectionCallbacks(
                 onClose = viewModel.chapters::onClearSelection,

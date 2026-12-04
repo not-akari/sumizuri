@@ -13,6 +13,7 @@ import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.playback.PlayerEngine
 import com.sumizuri.app.playback.PlayerProblem
 import com.sumizuri.app.playback.PlayerTrack
+import com.sumizuri.app.playback.hls.withStreamKeys
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.reader_chapter_gone
 import com.sumizuri.app.shared.resources.reader_source_missing
@@ -187,7 +188,7 @@ internal class PlayerSession(
         log.add("The source answered in ${nowMillis() - asked} ms with ${listed.size} video(s)")
         listed.forEach { log.add("  ${describeVideo(it)}") }
         markAnime(listed, here.sourceId)
-        val videos = withQualities(listed, log)
+        val videos = withShiftedSubtitles(withStreamKeys(withQualities(listed, log)))
         if (mine != generation) return
         mutable.update { it.copy(videos = videos) }
         val prefs = mutable.value.prefs

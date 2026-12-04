@@ -38,7 +38,7 @@
     try {
       return decodeURIComponent(escape(bytes));
     } catch (error) {
-      return bytes;
+      throw new Error('base64Decode: the bytes are not UTF-8 text. Use atob for binary data.');
     }
   }
 
@@ -63,7 +63,7 @@
     '  init = init || {};',
     '  if (!init.credentials) init.credentials = "include";',
     '  return fetch(url, init).then(function (response) {',
-    '    if (!response.ok) throw new Error("HTTP " + response.status + " from " + url);',
+    '    if (!response.ok) throw new Error("HTTP " + response.status);',
     '    return response.json();',
     '  });',
     '};',
@@ -172,16 +172,25 @@
     descrambleImage: async function () {
       return { error: 'Putting scrambled pictures back together is not supported.' };
     },
-    // Runs a script in a page of the hidden browser, before the page's own scripts or once it is parsed. The script reports back with __reportResult or __reportError.
+    // Shows the page to the person in the browser of the app, for a check only a person can pass, and resolves once they close it or after three minutes. The requests of the source then go through that browser, so they carry what was passed.
+    requestBrowserVerification: async function (options) {
+      var address = options && options.url;
+      if (!address) throw new Error('requestBrowserVerification needs a url.');
+      await call('verify', { url: String(address) });
+    },
+    // Runs a script in a page of the hidden browser, before the page's own scripts or once it is parsed. The page is the one at url, or the html given, shown as if it came from baseUrl. The script reports back with __reportResult or __reportError.
     executeInWebView: async function (options) {
-      var address = options.url || options.baseUrl;
-      if (!address) throw new Error('executeInWebView needs a url or a baseUrl.');
+      var markup = typeof options.html === 'string' && options.html ? options.html : null;
+      var address = markup ? options.baseUrl || options.url : options.url || options.baseUrl;
+      if (!address) throw new Error(markup ? 'executeInWebView needs a baseUrl with html.' : 'executeInWebView needs a url or a baseUrl.');
       var script = PageHelpers + String(options.script || '');
       var atParsed = '(function () { var run = function () { (0, eval)(' + JSON.stringify(XhrMirror + script) + '); };'
         + ' if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true }); else run(); })();';
       var answer;
       try {
-        answer = await call('render', { url: address, early: options.runBeforePageScripts ? script : atParsed, timeout: options.timeoutMs });
+        var asked = { url: address, early: options.runBeforePageScripts ? script : atParsed, timeout: options.timeoutMs };
+        if (markup) asked.html = markup;
+        answer = await call('render', asked);
       } catch (error) {
         return { error: String((error && error.message) || error) };
       }

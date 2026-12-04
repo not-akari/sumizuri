@@ -5,6 +5,7 @@ import com.sumizuri.app.data.text.enumNamed
 import com.sumizuri.app.feature.comments.CommentsTarget
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.controls.ControlsPage
+import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.serialization.json.Json
@@ -31,6 +32,10 @@ internal object PlaceJson {
                                 is Page.Source -> {
                                     put("type", "source")
                                     put("source", page.source.id)
+                                    page.feed?.let {
+                                        put("feed", it.id)
+                                        put("feedName", it.name)
+                                    }
                                 }
 
                                 Page.Logs -> put("type", "logs")
@@ -165,7 +170,9 @@ internal object PlaceJson {
             fun text(name: String) = (page[name] as? JsonPrimitive)?.contentOrNull
             fun number(name: String) = (page[name] as? JsonPrimitive)?.longOrNull
             when (text("type")) {
-                "source" -> installed.firstOrNull { it.id == text("source") }?.let { Page.Source(it) }
+                "source" -> installed.firstOrNull { it.id == text("source") }?.let { source ->
+                    Page.Source(source, text("feed")?.let { SourceCatalog(it, text("feedName").orEmpty()) })
+                }
 
                 "logs" -> Page.Logs
 

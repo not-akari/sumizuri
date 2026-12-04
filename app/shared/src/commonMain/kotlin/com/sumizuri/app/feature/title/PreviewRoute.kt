@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 
@@ -18,6 +19,7 @@ fun PreviewRoute(
     onSaved: (Long) -> Unit,
     onRead: (Long, Long) -> Unit,
     onOpenComments: (CommentsTarget) -> Unit,
+    onOpenFeed: (InstalledSource, SourceCatalog) -> Unit,
 ) {
     val container = LocalAppContainer.current
     val viewModel = viewModel(key = "preview_${source.id}_${entry.url}") {
@@ -35,7 +37,7 @@ fun PreviewRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A title of the same name in the library can be opened in place of the preview, as a saved one opens.
     val guard = rememberDuplicateGuard(onOpen = onSaved)
-    val calls = remember(viewModel, onBack, onSaved, onRead, onOpenComments, guard) {
+    val calls = remember(viewModel, onBack, onSaved, onRead, onOpenComments, onOpenFeed, guard) {
         TitleCallbacks(
             onBack = onBack,
             onRefresh = viewModel::onRefresh,
@@ -55,6 +57,7 @@ fun PreviewRoute(
             onContinue = {},
             onSetFocus = { _, _ -> },
             onClearFocus = {},
+            onOpenPerson = { person -> person.feed?.let { onOpenFeed(source, SourceCatalog(it, person.name)) } },
             // A chapter opens once the title is saved out of the library. Nothing can be marked or picked before that.
             chapters = ChapterCallbacks({ viewModel.onRead(it, onRead) }, { _, _ -> }, { _, _ -> }, {}),
             selection = SelectionCallbacks({}, {}, {}, {}, {}, {}),

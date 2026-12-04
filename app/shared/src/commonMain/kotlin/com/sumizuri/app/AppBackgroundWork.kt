@@ -27,7 +27,10 @@ import com.sumizuri.app.data.sync.rememberNoticePermission
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.tracker.TrackerPlatform
 import com.sumizuri.app.feature.sync.account.DefaultSyncMinutes
+import com.sumizuri.app.source.browser.OnScreen
+import com.sumizuri.app.source.model.AgeLimit
 import com.sumizuri.app.ui.kit.cover.CoverMemo
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -197,6 +200,21 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
     // Only while the app is on screen, so it does not wake a phone that has the app in the background.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { PerfWatch.run() } }
+    // Sources leave out the titles rated for the age the person chose.
+    LaunchedEffect(
+        container,
+    ) { container.settings.number(SettingKey.HideFromAge, 0).collect { AgeLimit.hideFrom = it } }
+    // Sources may show a page to the person only while the app can be seen.
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            OnScreen.shown = true
+            try {
+                awaitCancellation()
+            } finally {
+                OnScreen.shown = false
+            }
+        }
+    }
     // The frames are watched after every press and scroll, so drops reach the log with the overlay closed too.
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { watchFrames() } }
     LaunchedEffect(Unit) {

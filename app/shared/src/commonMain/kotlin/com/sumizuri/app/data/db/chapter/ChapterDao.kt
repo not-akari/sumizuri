@@ -176,6 +176,12 @@ interface ChapterDao {
     @Query("UPDATE chapter SET name = :name WHERE titleId = :titleId AND url = :url")
     suspend fun setName(titleId: Long, url: String, name: String?)
 
+    @Query("UPDATE chapter SET publishedAt = :at WHERE titleId = :titleId AND url = :url")
+    suspend fun setPublished(titleId: Long, url: String, at: Long)
+
+    @Query("SELECT COUNT(*) FROM chapter WHERE titleId = :titleId AND publishedAt <= 0")
+    suspend fun undatedCount(titleId: Long): Int
+
     @Query("UPDATE chapter SET number = :number WHERE titleId = :titleId AND url = :url")
     suspend fun setNumber(titleId: Long, url: String, number: Double)
 

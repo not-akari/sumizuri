@@ -55,6 +55,7 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
         } else {
             SourceBrowseRoute(
                 source = page.source,
+                feed = page.feed,
                 onBack = navigation::pop,
                 onOpenSaved = { navigation.push(Page.Saved(it)) },
                 onOpenPreview = { source, entry -> navigation.push(Page.Preview(source, entry)) },
@@ -169,6 +170,7 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                 onMigrate = { navigation.push(Page.Migrate(it)) },
                 onOpenComments = { navigation.push(Page.Comments(it)) },
                 onEdit = { navigation.push(Page.EditTitle(it)) },
+                onOpenFeed = { source, feed -> navigation.push(Page.Source(source, feed)) },
             )
         }
 
@@ -228,6 +230,7 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                     navigation.push(Page.Reader(chapter))
                 },
                 onOpenComments = { navigation.push(Page.Comments(it)) },
+                onOpenFeed = { source, feed -> navigation.push(Page.Source(source, feed)) },
             )
         }
     }

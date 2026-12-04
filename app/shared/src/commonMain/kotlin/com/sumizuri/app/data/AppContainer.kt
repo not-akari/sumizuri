@@ -113,13 +113,10 @@ class AppContainer(
     val catalogs = CatalogRepository(database)
     val sources = SourceRepository(database, session)
     val hostStore = DatabaseHostStore(database)
-    val manager = SourceManager(pages, hostStore, hostStore, localFolder(databasePath))
+    val manager = SourceManager(pages, hostStore, hostStore, localFolder(databasePath), opener)
 
-    // A bot check a person passes in a window they can see. The hidden browser then starts its pages again, so they carry what was passed.
-    val solver = ChallengeSolver { url ->
-        opener.solve(url)
-        manager.resetBrowser()
-    }
+    // A bot check a person passes in a window they can see.
+    val solver: ChallengeSolver get() = manager.solver
 
     val repos = RepoRepository(database, manager.repos)
     val carry = ChapterCarry(database)

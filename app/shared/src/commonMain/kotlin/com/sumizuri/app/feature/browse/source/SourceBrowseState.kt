@@ -19,6 +19,8 @@ data class SourceBrowseState(
     val tab: String = TabPopular,
     // The named lists the source offers, and the searches the reader kept as tabs.
     val catalogs: List<SourceCatalog> = emptyList(),
+    // The list the page was opened on, such as the titles of a person of the cast.
+    val feed: SourceCatalog? = null,
     val savedTabs: List<SavedCatalog> = emptyList(),
     // What the filters are set to, the filters the source offers once they are read, and whether it has any.
     val filters: Map<String, Any?> = emptyMap(),

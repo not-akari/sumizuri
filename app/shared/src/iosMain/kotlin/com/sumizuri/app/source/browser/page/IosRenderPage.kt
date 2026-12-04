@@ -54,14 +54,20 @@ class IosRenderPage private constructor(private val web: WKWebView) : RenderPage
         web.navigationDelegate = watcher
     }
 
-    override suspend fun load(url: String) {
+    override suspend fun load(url: String) =
+        loadWith(url) { address -> web.loadRequest(NSURLRequest.requestWithURL(address)) }
+
+    override suspend fun loadMarkup(html: String, baseUrl: String) =
+        loadWith(baseUrl) { address -> web.loadHTMLString(html, address) }
+
+    private suspend fun loadWith(url: String, start: (NSURL) -> Unit) {
         val done = CompletableDeferred<Unit>()
         withContext(Dispatchers.Main) {
             watcher.loading = done
             watcher.loadError = null
             watcher.sawChallenge = false
             val address = NSURL.URLWithString(url) ?: throw PageLoadException("The address $url is not valid")
-            web.loadRequest(NSURLRequest.requestWithURL(address))
+            start(address)
         }
         try {
             done.await()

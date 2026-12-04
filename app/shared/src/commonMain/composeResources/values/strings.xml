@@ -429,6 +429,7 @@
     </plurals>
     <string name="title_about_description">Description</string>
     <string name="title_about_genres">Genres</string>
+    <string name="title_cast">Cast</string>
     <string name="title_info_rating">Rating</string>
     <string name="title_fact_new">New %1$s</string>
     <string name="title_fact_usually">Usually on %1$s</string>
@@ -2182,6 +2183,10 @@
     <string name="secure_screen_always">Always</string>
     <string name="incognito_mode">Incognito mode</string>
     <string name="search_history">Remember searches</string>
+    <string name="hide_age_rated">Titles for older readers</string>
+    <string name="hide_age_rated_hint">Some sources rate each title with the youngest age it is for. Titles from that age up are left out of their lists and searches. Sources that do not rate titles show everything.</string>
+    <string name="hide_age_none">Show all</string>
+    <string name="hide_age_from">Hide %1$d+</string>
     <string name="search_history_hint">Recent searches show under the search field while it is empty. They stay on this device, and none are kept while reading incognito.</string>
     <string name="search_history_clear">Clear</string>
     <string name="incognito_mode_hint">Reading isn't saved to progress or history</string>

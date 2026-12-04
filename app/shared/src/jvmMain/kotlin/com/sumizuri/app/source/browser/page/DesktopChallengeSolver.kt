@@ -4,6 +4,7 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.source.browser.ChallengeSolver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.cef.browser.CefRendering
 import java.awt.BorderLayout
@@ -18,10 +19,11 @@ class DesktopChallengeSolver(private val runtime: DesktopBrowserRuntime) : Chall
         val client = runtime.client()
         val closed = CompletableDeferred<Unit>()
         val browser = client.createBrowser(url, CefRendering.DEFAULT)
+        var frame: JFrame? = null
         try {
             withContext(Dispatchers.IO) {
                 SwingUtilities.invokeAndWait {
-                    JFrame(url.substringAfter("://").substringBefore('/')).apply {
+                    frame = JFrame(url.substringAfter("://").substringBefore('/')).apply {
                         layout = BorderLayout()
                         add(browser.uiComponent, BorderLayout.CENTER)
                         setSize(WIDTH, HEIGHT)
@@ -46,7 +48,9 @@ class DesktopChallengeSolver(private val runtime: DesktopBrowserRuntime) : Chall
             )
             closed.await()
         } finally {
-            withContext(Dispatchers.IO) {
+            // A wait that was called off closes the window too, so no empty window is left behind.
+            withContext(NonCancellable + Dispatchers.IO) {
+                SwingUtilities.invokeAndWait { frame?.takeIf { it.isDisplayable }?.dispose() }
                 browser.dispose()
                 client.dispose()
             }

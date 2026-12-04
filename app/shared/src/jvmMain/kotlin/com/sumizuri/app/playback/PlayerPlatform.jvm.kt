@@ -21,6 +21,8 @@ import org.jetbrains.skia.Rect
 
 actual val touchPlayer: Boolean = false
 
+actual val keyedPlaylists: Boolean = true
+
 // How soft the copy of the picture in the bars is, and how much it is darkened so the picture stays the brightest part.
 private const val BlurSigma = 48f
 private const val BackdropDim = 0.45f

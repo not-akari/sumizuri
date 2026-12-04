@@ -35,6 +35,15 @@ class DesktopRenderPage internal constructor(
         }
     }
 
+    override suspend fun loadMarkup(html: String, baseUrl: String) {
+        state.markup = html
+        try {
+            load(baseUrl)
+        } finally {
+            state.markup = null
+        }
+    }
+
     override suspend fun runFirst(script: String) {
         state.early = script
     }
