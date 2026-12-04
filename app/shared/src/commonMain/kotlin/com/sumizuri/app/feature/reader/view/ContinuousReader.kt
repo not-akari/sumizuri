@@ -38,6 +38,7 @@ import com.sumizuri.app.feature.reader.lookup.LookupText
 import com.sumizuri.app.feature.reader.novel.novelStyle
 import com.sumizuri.app.ui.controls.LocalReaderControls
 import com.sumizuri.app.ui.kit.page.PageGutter
+import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -221,8 +222,9 @@ fun ContinuousReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long)
         // The list is as wide as the screen and each page keeps to the width set, so a finger beside the pages still stops a glide and drags the list.
         val widest = settings.width.widest(settings.customWidth)?.dp
         val pageWidth = (if (widest == null) Modifier else Modifier.widthIn(max = widest)).fillMaxWidth()
+        // A mouse drags the list up and down and lets it glide, and a drag stops the auto scroll like a finger does.
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().mouseDragScroll(list, onDrag = view.onAutoStopped),
             state = list,
             // Words start a little way down, and pictures start at the very top.
             contentPadding = PaddingValues(top = if (state.isText) 24.dp else 0.dp),
