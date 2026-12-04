@@ -36,6 +36,7 @@ import com.sumizuri.app.feature.reader.view.readerInput
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.image.ImageFit
 import com.sumizuri.app.ui.kit.page.PageGutter
+import com.sumizuri.app.ui.kit.scroll.mouseDragPager
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -137,7 +138,7 @@ private fun NovelScreens(
             true
         },
     ) {
-        HorizontalPager(pager, Modifier.fillMaxSize()) { index ->
+        HorizontalPager(pager, Modifier.fillMaxSize().mouseDragPager(pager)) { index ->
             if (index == end) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     ChapterEnd(

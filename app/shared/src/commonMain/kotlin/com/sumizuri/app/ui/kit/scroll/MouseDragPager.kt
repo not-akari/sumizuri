@@ -20,12 +20,17 @@ import kotlin.math.abs
 // How fast a let go drag must be, in pixels a second, to turn to the next page even when it moved less than half of one.
 private const val TurnSpeed = 400f
 
-// Lets a sideways pager be dragged with the mouse, the way a finger does, and settle on a page when it is let go: the next or the one before when the drag was quick, else the one nearest. Once the drag goes more sideways than up and down it is the pager's, so the card pressed is not opened, and one the page around took first is left to it. A plain click is left to the cards.
+// Lets a pager be dragged with the mouse, the way a finger does, and settle on a page when it is let go: the next or the one before when the drag was quick, else the one nearest. Once the drag goes more along the pager than across it is the pager's, so the card pressed is not opened, and one the page around took first is left to it. A plain click is left to the cards. A reversed pager has its next page on the left.
 @Composable
-fun Modifier.mouseDragPager(pager: PagerState, onDrag: () -> Unit = {}): Modifier {
+fun Modifier.mouseDragPager(
+    pager: PagerState,
+    vertical: Boolean = false,
+    reversed: Boolean = false,
+    onDrag: () -> Unit = {},
+): Modifier {
     val scope = rememberCoroutineScope()
     val dragged by rememberUpdatedState(onDrag)
-    return pointerInput(pager) {
+    return pointerInput(pager, vertical, reversed) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             if (down.type != PointerType.Mouse) return@awaitEachGesture
@@ -34,8 +39,8 @@ fun Modifier.mouseDragPager(pager: PagerState, onDrag: () -> Unit = {}): Modifie
             val start = pager.currentPage
             val tracker = VelocityTracker()
             tracker.addPosition(down.uptimeMillis, down.position)
-            var movedX = 0f
-            var movedY = 0f
+            var movedAlong = 0f
+            var movedAcross = 0f
             var dragging = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -43,21 +48,23 @@ fun Modifier.mouseDragPager(pager: PagerState, onDrag: () -> Unit = {}): Modifie
                 if (!dragging && MouseDragClaim.isClaimed(down.id)) return@awaitEachGesture
                 tracker.addPosition(change.uptimeMillis, change.position)
                 if (!change.pressed) break
-                // The page around took the drag first, as one that goes more up and down than sideways, so the cards stay where they are.
+                // The page around took the drag first, as one that goes across the pager, so the cards stay where they are.
                 if (!dragging && change.isConsumed) return@awaitEachGesture
                 val delta = change.position - change.previousPosition
-                movedX += delta.x
-                movedY += delta.y
-                if (!dragging && abs(movedX) > viewConfiguration.touchSlop && abs(movedX) > abs(movedY)) {
+                val along = if (vertical) delta.y else delta.x
+                movedAlong += along
+                movedAcross += if (vertical) delta.x else delta.y
+                if (!dragging && abs(movedAlong) > viewConfiguration.touchSlop && abs(movedAlong) > abs(movedAcross)) {
                     dragging = true
                     dragged()
                 }
                 if (!dragging) continue
                 change.consume()
-                pager.dispatchRawDelta(-delta.x)
+                pager.dispatchRawDelta(if (reversed) along else -along)
             }
             if (!dragging) return@awaitEachGesture
-            val speed = tracker.calculateVelocity().x
+            val velocity = tracker.calculateVelocity()
+            val speed = (if (vertical) velocity.y else velocity.x) * if (reversed) -1f else 1f
             val target = when {
                 speed < -TurnSpeed -> start + 1
                 speed > TurnSpeed -> start - 1

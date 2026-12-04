@@ -33,6 +33,7 @@ import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.feature.reader.ReaderState
 import com.sumizuri.app.feature.reader.controls.ink
 import com.sumizuri.app.ui.kit.image.ImageFit
+import com.sumizuri.app.ui.kit.scroll.mouseDragPager
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -162,12 +163,14 @@ fun PagedReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long) -> U
                 }
             }
         }
+        // A mouse drags the pages along the way they turn, as a finger does.
+        val drag = Modifier.fillMaxSize().mouseDragPager(pager, vertical, reversed = rtl)
         if (vertical) {
-            VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = Ahead) { screen(it) }
+            VerticalPager(pager, drag, beyondViewportPageCount = Ahead) { screen(it) }
         } else {
             HorizontalPager(
                 pager,
-                Modifier.fillMaxSize(),
+                drag,
                 beyondViewportPageCount = Ahead,
                 reverseLayout = rtl,
             ) { screen(it) }

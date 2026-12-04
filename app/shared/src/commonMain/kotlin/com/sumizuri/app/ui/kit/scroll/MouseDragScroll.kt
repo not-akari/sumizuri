@@ -7,8 +7,10 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -23,10 +25,11 @@ import kotlin.math.min
 // The slowest a let go drag still flings at, in pixels a second.
 private const val FlingFrom = 50f
 
-// Lets a list be moved by pressing the mouse on it and dragging, the way a finger does, and glide on when it is let go while moving. A mouse does not scroll a list that way by itself. The drag is watched before the rows see it, and once it goes more along the list than across it is the list's and the rows that were pressed are let go. A plain click is left to the rows, and a press stops a glide. Pulling down at the top of the list is told to the page, for the refresh.
+// Lets a list be moved by pressing the mouse on it and dragging, the way a finger does, and glide on when it is let go while moving. A mouse does not scroll a list that way by itself. The drag is watched before the rows see it, and once it goes more along the list than across it is the list's and the rows that were pressed are let go. A plain click is left to the rows, and a press stops a glide. A drag the page around took first is left to it. Pulling down at the top of the list is told to the page, for the refresh.
 @Composable
-fun Modifier.mouseDragScroll(state: ScrollableState, horizontal: Boolean = false): Modifier {
+fun Modifier.mouseDragScroll(state: ScrollableState, horizontal: Boolean = false, onDrag: () -> Unit = {}): Modifier {
     val pull = LocalDragPull.current
+    val dragged by rememberUpdatedState(onDrag)
     val scope = rememberCoroutineScope()
     val decay = rememberSplineBasedDecay<Float>()
     val glide = remember { arrayOfNulls<Job>(1) }
@@ -47,12 +50,16 @@ fun Modifier.mouseDragScroll(state: ScrollableState, horizontal: Boolean = false
                 if (!dragging && MouseDragClaim.isClaimed(down.id)) return@awaitEachGesture
                 tracker.addPosition(change.uptimeMillis, change.position)
                 if (!change.pressed) break
+                if (!dragging && change.isConsumed) return@awaitEachGesture
                 val delta = change.position - change.previousPosition
                 val along = if (horizontal) delta.x else delta.y
                 moved += delta
                 val main = if (horizontal) moved.x else moved.y
                 val cross = if (horizontal) moved.y else moved.x
-                if (!dragging && abs(main) > viewConfiguration.touchSlop && abs(main) > abs(cross)) dragging = true
+                if (!dragging && abs(main) > viewConfiguration.touchSlop && abs(main) > abs(cross)) {
+                    dragging = true
+                    dragged()
+                }
                 if (!dragging) continue
                 change.consume()
                 // A pull down past the top is kept apart from the scroll, and is given back first when the mouse turns around.
