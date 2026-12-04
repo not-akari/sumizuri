@@ -14,6 +14,8 @@ data class PlayerTrack(
     val language: String? = null,
     val url: String? = null,
     val ordinal: Int = 0,
+    // The kind of a subtitle file, such as vtt, srt or ass, when the source said it.
+    val format: String? = null,
 )
 
 // What the engine is asked to play: the address of the video, the headers the site wants with it, the subtitle files and audio files that go with it, and the sound that is kept apart from the picture in some streams.

@@ -81,6 +81,9 @@ object SettingKey {
     const val LockPin = "security.pin"
     const val SecureScreen = "security.secureScreen"
 
+    // From which age titles that sources rate are left out of their lists and searches, 0 for none.
+    const val HideFromAge = "content.hideFromAge"
+
     // Whether the reader passes over read chapters, and the chapters the filters of the chapter list hide, on its way to the next or the one before.
     const val ReaderSkipRead = "reader.skipRead"
     const val ReaderSkipFiltered = "reader.skipFiltered"

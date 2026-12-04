@@ -14,10 +14,12 @@ import com.sumizuri.app.feature.browse.asTitle
 import com.sumizuri.app.feature.comments.CommentsTarget
 import com.sumizuri.app.feature.title.chapter.seasonLookupNames
 import com.sumizuri.app.feature.title.chapter.seasonNumbers
+import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.browser.ChallengeSolver
+import com.sumizuri.app.source.chapterDateRounds
 import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
@@ -203,7 +205,7 @@ class PreviewViewModel(
         }
         // Details are optional. A source without them keeps the entry from the listing.
         source.details(entry).valueOrNull()?.let { entry = merge(entry, it) }
-        mutableState.update { it.copy(title = entry.asTitle(installed.kind, installed.id)) }
+        mutableState.update { it.copy(title = entry.asTitle(installed.kind, installed.id), cast = entry.cast) }
         // The list that is shown is asked again: the chapters, or the volumes for a source that lists the title both ways.
         val volumeEntry = volumeEntry().takeIf { showingVolumes }
         when (val result = source.chapters(volumeEntry ?: entry)) {
@@ -212,8 +214,15 @@ class PreviewViewModel(
             is SourceResult.Ok -> {
                 if (volumeEntry != null) volumes = result.value else chapters = result.value
                 showList()
+                if (volumeEntry == null && chapters.any { it.uploadedAt == null }) fillDates(source)
             }
         }
+    }
+
+    // Dates the source finds later for chapters it listed without them come into the list as they arrive.
+    private suspend fun fillDates(source: Source) = source.chapterDateRounds(entry) { found ->
+        chapters = chapters.map { chapter -> found[chapter.url]?.let { chapter.copy(uploadedAt = it) } ?: chapter }
+        if (!showingVolumes) mutableState.update { it.copy(chapters = items(chapters)) }
     }
 
     private fun fail(error: SourceError) = mutableState.update {

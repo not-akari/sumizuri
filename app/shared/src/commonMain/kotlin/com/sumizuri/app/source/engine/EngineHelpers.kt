@@ -2,11 +2,35 @@ package com.sumizuri.app.source.engine
 
 import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.host.HostBridge
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+
+// A call that took longer than it may.
+internal class CallTimedOut : Exception("The call took too long")
+
+// Runs a call within its time limit, with the clock stopped while the call waits for a person, who may take longer than a call may.
+internal suspend fun <T : Any> withCallLimit(limitMs: Long, paused: () -> Boolean, block: suspend () -> T): T =
+    coroutineScope {
+        val work = async { block() }
+        var left = limitMs
+        var result: T? = null
+        while (result == null) {
+            if (left <= 0) {
+                work.cancel()
+                throw CallTimedOut()
+            }
+            val step = minOf(left, 500L)
+            result = withTimeoutOrNull(step) { work.await() }
+            if (!paused()) left -= step
+        }
+        result
+    }
 
 // A script's errors arrive as text, so the kind is read from the wording the host and the engine use.
 internal fun classifyFailure(method: String, message: String): SourceError = when {

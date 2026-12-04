@@ -11,6 +11,12 @@ import kotlinx.coroutines.flow.map
 
 // Writes the chapters a source lists for a title, adding the new ones and bringing the saved ones up to date.
 internal class ChapterWriter(private val db: AppDatabase) {
+    // The dates a source found later for chapters it listed without them, written at once.
+    suspend fun setDates(titleId: Long, dates: Map<String, Long>) {
+        if (dates.isEmpty()) return
+        db.withWriteTransaction { for ((url, at) in dates) db.chapters().setPublished(titleId, url, at) }
+    }
+
     // A chapter with no number takes its place in the list, counted from the end. Chapters already saved are kept, with their place in the list of the source brought up to date. Only the new ones and the places that moved are written, so a title with nothing new changes nothing and the lists that watch the chapters are not worked out again. Gives the ids of the new ones.
     suspend fun add(titleId: Long, chapters: List<SourceChapter>): List<Long> {
         if (chapters.isEmpty()) return emptyList()

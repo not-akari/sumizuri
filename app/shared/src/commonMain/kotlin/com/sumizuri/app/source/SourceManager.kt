@@ -3,6 +3,7 @@ package com.sumizuri.app.source
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.source.browser.BrowserBroker
+import com.sumizuri.app.source.browser.ChallengeSolver
 import com.sumizuri.app.source.browser.page.RenderPageFactory
 import com.sumizuri.app.source.engine.EngineScripts
 import com.sumizuri.app.source.engine.ExtensionSource
@@ -36,11 +37,22 @@ class SourceManager(
     private val cookies: CookieStore,
     // Where the built in sources of files on the device read them.
     val localFolder: Path,
+    // Opens a site in a window a person can see.
+    private val opener: ChallengeSolver = ChallengeSolver {},
 ) {
     private class Running(val version: Int, val source: ExtensionSource)
 
     private val broker = BrowserBroker(pages)
     private val lock = Mutex()
+    private val windowLock = Mutex()
+
+    // A bot check a person passes in a window they can see, one window at a time. The hidden browser then starts its pages again, so they carry what was passed.
+    val solver = ChallengeSolver { url ->
+        windowLock.withLock {
+            opener.solve(url)
+            broker.resetSessions()
+        }
+    }
     private val running = mutableMapOf<String, Running>()
 
     // The ids of the sources that are running, copied after every change so the performance overlay can read it from any thread.
@@ -76,10 +88,11 @@ class SourceManager(
         runningIds = running.keys.toList()
         try {
             val engine = scripts ?: EngineScripts.load().also { scripts = it }
+            val browserFirst = StoredBrowserFirstFlag(installed.id, values)
             val http = HttpHost(
                 engine = engine(),
                 browser = broker,
-                browserFirst = StoredBrowserFirstFlag(installed.id, values),
+                browserFirst = browserFirst,
                 label = installed.id,
                 cookieStore = cookies,
                 cookieScope = installed.id,
@@ -96,6 +109,8 @@ class SourceManager(
                     storage = storage,
                     browser = broker,
                     label = installed.id,
+                    solver = solver,
+                    browserFirst = browserFirst,
                 )
             val source = ExtensionSource.open(runnable(installed), engine, host)
             source.fillHeaders()
@@ -114,10 +129,11 @@ class SourceManager(
     // Starts a draft of a source for the editor to try, apart from the sources the app uses, so a test never replaces one of them. The script knows it is tested and tells what it finds, which the log keeps under the label. It shares the cookies and the saved values of the source it is a draft of. The caller closes it.
     suspend fun openTest(draft: InstalledSource, label: String): SourceResult<Source> = try {
         val engine = lock.withLock { scripts ?: EngineScripts.load().also { scripts = it } }
+        val browserFirst = StoredBrowserFirstFlag(draft.id, values)
         val http = HttpHost(
             engine = engine(),
             browser = broker,
-            browserFirst = StoredBrowserFirstFlag(draft.id, values),
+            browserFirst = browserFirst,
             label = label,
             cookieStore = cookies,
             cookieScope = draft.id,
@@ -127,7 +143,7 @@ class SourceManager(
             homeNetwork = { HomeNetwork.allowed(draft.id, values) },
         )
         val storage = StorageHost(draft.id, values, draft.secureSettingKeys())
-        val host = StandardHost(http = http, storage = storage, browser = broker, label = label)
+        val host = StandardHost(http, storage, broker, label, solver, browserFirst)
         val source = ExtensionSource.open(runnable(draft), engine, host, callTimeoutMs = TestTimeoutMs)
         SourceResult.Ok(source)
     } catch (error: CancellationException) {
@@ -148,9 +164,6 @@ class SourceManager(
         }
         return installed
     }
-
-    // Closes the hidden pages that are kept, so the next request opens a new one that has what a person just passed.
-    suspend fun resetBrowser() = broker.resetSessions()
 
     suspend fun close(id: String) = lock.withLock {
         running.remove(id)?.source?.close()

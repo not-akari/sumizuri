@@ -28,9 +28,11 @@ internal val MpvPlayOptions: List<Pair<String, String>> = listOf(
     "demuxer-max-bytes" to "64MiB",
     "demuxer-max-back-bytes" to "16MiB",
     "network-timeout" to "30",
-    // Some sources name the pieces of a stream as pictures or pages, such as .png, .html or .txt, which the newer ffmpeg turns away by their name. The name is not checked, and the content says what a piece is.
-    "demuxer-lavf-o" to "extension_picky=0,allowed_segment_extensions=ALL",
+    "demuxer-lavf-o" to LavfOptions,
 )
+
+// Some sources name the pieces of a stream as pictures or pages, such as .png, .html or .txt, which the newer ffmpeg turns away by their name. The name is not checked, and the content says what a piece is.
+internal const val LavfOptions = "extension_picky=0,allowed_segment_extensions=ALL"
 
 // How high mpv takes the picture to be when it measures the subtitles.
 private const val ScriptHeight = 720
@@ -132,6 +134,15 @@ internal fun cutReason(host: String): String = if (host.isEmpty()) "SSL connect 
 
 // The router of the app as libcurl reads it, or nothing while the app goes straight. The h has the router look up the names of sites, so it can tell which way each one takes.
 internal fun routerForVideo(): String = Network.routerPort?.let { "socks5h://127.0.0.1:$it" }.orEmpty()
+
+// A playlist on the device, a saved episode or a stream kept with its key written in, may read its key from a file or from the playlist itself, which ffmpeg refuses for a file by default. The app writes those playlists with web addresses or files of their own only.
+internal fun MpvApi.useLavfOptions(here: Pointer, url: String) {
+    mpv_set_property_string(
+        here,
+        "demuxer-lavf-o",
+        LavfOptions + if (url.startsWith("file:")) ",allowed_extensions=ALL" else "",
+    )
+}
 
 // The headers the site of a video wants, and the router of the app. Those of the last video are taken back first, so a site never gets the headers of another.
 internal fun MpvApi.useHeaders(here: Pointer, headers: Map<String, String>) {

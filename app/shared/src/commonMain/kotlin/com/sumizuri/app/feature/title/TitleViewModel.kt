@@ -28,7 +28,10 @@ import com.sumizuri.app.feature.title.chapter.seasonNumbers
 import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.browser.ChallengeSolver
+import com.sumizuri.app.source.model.CastMember
+import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
+import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.originIdOf
 import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.Dispatchers
@@ -107,7 +110,7 @@ class TitleViewModel(
             val shown = if (hidden.isEmpty()) items else items.filter { it.facets().none(hidden::contains) }
             items to continueTargetOf(shown, nowMillis(), sort)
         },
-        combine(loading, error, sourceName, volumeSwitch, ::PageStatus),
+        combine(loading, error, sourceName, volumeSwitch, library.edits.observeCast(titleId), ::PageStatus),
         combine(
             look,
             prefs.prefs.map { it.favoritesEnabled },
@@ -115,7 +118,7 @@ class TitleViewModel(
             listId.flatMapLatest { downloads.observeOf(it) },
             seasonArt,
         ) { now, favorites, talk, saved, art -> PageExtras(now, favorites, talk, saved, art) },
-    ) { title, (items, target), (isLoading, message, source, switch), (now, favorites, talk, saved, art) ->
+    ) { title, (items, target), (isLoading, message, source, switch, people), (now, favorites, talk, saved, art) ->
         TitleState(
             title = title,
             sourceName = source,
@@ -138,6 +141,7 @@ class TitleViewModel(
             downloads = saved,
             seasonCovers = art,
             volumeSwitch = switch,
+            cast = people,
         ).also { ahead ->
             // The order of the chapters and what else is worked out from all of them is done here, away from the thread that draws, and kept for the next state of the same chapters.
             ahead.shown
@@ -245,6 +249,16 @@ class TitleViewModel(
         }
     }
 
+    // Opens the titles of a person on the source of this title, when it is installed.
+    fun onOpenPerson(person: CastMember, open: (InstalledSource, SourceCatalog) -> Unit) {
+        val feed = person.feed ?: return
+        viewModelScope.launch {
+            val origin = library.origin(titleId) ?: return@launch
+            val source = sources.installed.first().firstOrNull { it.id == origin.sourceId } ?: return@launch
+            open(source, SourceCatalog(feed, person.name))
+        }
+    }
+
     // The other list of this title: its volumes, or the title its volumes belong to.
     private suspend fun findOther(): Long? {
         val origin = library.origin(titleId) ?: return null
@@ -270,6 +284,7 @@ class TitleViewModel(
         viewModelScope.launch {
             error.value = sync.refresh(id)
             loading.value = false
+            if (error.value == null) sync.fillDates(id)
         }
     }
 

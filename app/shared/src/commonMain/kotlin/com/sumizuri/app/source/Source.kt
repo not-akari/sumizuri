@@ -1,5 +1,6 @@
 package com.sumizuri.app.source
 
+import com.sumizuri.app.source.model.ChapterDates
 import com.sumizuri.app.source.model.CommentPage
 import com.sumizuri.app.source.model.CommentSort
 import com.sumizuri.app.source.model.FilterGroup
@@ -28,6 +29,10 @@ interface Source {
     // With books off, a chapter that is a whole PDF or EPUB gives no pages, and the file is not fetched.
     suspend fun pages(chapter: SourceChapter, books: Boolean = true): SourceResult<List<SourcePage>>
     suspend fun videos(chapter: SourceChapter): SourceResult<List<SourceVideo>>
+
+    // Dates for chapters the list gave without them, a few at a time, for a source whose chapter pages have the dates its list lacks.
+    suspend fun chapterDates(entry: SourceEntry): SourceResult<ChapterDates> =
+        SourceResult.Err(SourceError.NotImplemented("getChapterDates"))
 
     // The settings a search can use. Only a source that says it has filters has any.
     suspend fun filters(): SourceResult<List<FilterGroup>>

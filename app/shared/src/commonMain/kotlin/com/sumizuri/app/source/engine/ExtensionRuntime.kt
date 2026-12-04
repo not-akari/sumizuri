@@ -101,11 +101,10 @@ class ExtensionRuntime private constructor(private val quickJs: QuickJs, private
         // One extension may not use more than this much memory.
         private const val MemoryLimitBytes = 256L * 1024 * 1024
 
-        // A stand in for the Node Buffer and an atob, which the cheerio bundle looks for while it loads. atob is taken away again, since the format gives none.
+        // A stand in for the Node Buffer, which the cheerio bundle looks for, and the atob of the format, which drops what is not base64 and gives one character for each byte.
         private const val BeforeCheerio = """
             globalThis.Buffer = globalThis.Buffer || { isBuffer: function () { return false; } };
             if (typeof globalThis.atob !== 'function') {
-              globalThis.__tempAtob = true;
               globalThis.atob = function (text) {
                 var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
                 var clean = String(text).replace(/[^A-Za-z0-9+/]/g, '');
@@ -121,8 +120,6 @@ class ExtensionRuntime private constructor(private val quickJs: QuickJs, private
             }
         """
 
-        private const val AfterCheerio = "if (globalThis.__tempAtob) { delete globalThis.atob; delete globalThis.__tempAtob; }"
-
         suspend fun open(id: String, code: String, scripts: EngineScripts, bridge: HostBridge): ExtensionRuntime {
             val quickJs = QuickJs.create(Dispatchers.Default)
             quickJs.memoryLimit = MemoryLimitBytes
@@ -136,7 +133,6 @@ class ExtensionRuntime private constructor(private val quickJs: QuickJs, private
                 }
                 quickJs.evaluate<Any?>(BeforeCheerio, "before.js")
                 quickJs.evaluate<Any?>(scripts.cheerio)
-                quickJs.evaluate<Any?>(AfterCheerio, "after.js")
                 quickJs.evaluate<Any?>(scripts.cryptoJs)
                 quickJs.evaluate<Any?>(scripts.runtime)
                 // The file runs inside a function with its own module, so it can end with module.exports as the format expects.

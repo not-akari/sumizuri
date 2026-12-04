@@ -30,10 +30,10 @@ fun decodeRepoIndex(text: String, indexUrl: String = ""): RepoIndex {
     }
     val base = indexUrl.substringBeforeLast('/', "")
     val sources = list.flatMap { element ->
-        decodeSources(
-            element as? JsonObject ?: throw RepoFormatException("Not a valid repo index, a source is not an object"),
-            base,
-        )
+        val json =
+            element as? JsonObject ?: throw RepoFormatException("Not a valid repo index, a source is not an object")
+        // A source the repo made only for the Boundless apps is not listed here, as the format says.
+        if (BoundlessOnly in tagsOf(json)) emptyList() else decodeSources(json, base)
     }
     return RepoIndex(name = json.string("name") ?: json.string("repositoryName") ?: "Repo", sources = sources)
 }
@@ -74,6 +74,8 @@ private fun decodeSource(json: JsonObject, base: String): RepoSource {
         json.string("category")?.let { put("category", it) }
         json.string("status")?.let { put("status", it) }
         json.string("statusNote")?.let { put("statusNote", it) }
+        json.string("description")?.let { put("description", it) }
+        tagsOf(json).takeIf { it.isNotEmpty() }?.let { tags -> put("tags", JsonArray(tags.map(::JsonPrimitive))) }
     }
     return RepoSource(
         id = id,
@@ -89,6 +91,18 @@ private fun decodeSource(json: JsonObject, base: String): RepoSource {
         extra = extra.toString(),
         sha256 = json.string("sha256"),
     )
+}
+
+// The tag of a source made only for the Boundless apps.
+private const val BoundlessOnly = "boundless-exclusive"
+
+// The tags of a source, such as hentai or sumizuri-exclusive, in lower case.
+private fun tagsOf(json: JsonObject): List<String> = (json["tags"] as? JsonArray).orEmpty().mapNotNull {
+    (it as? JsonPrimitive)
+        ?.content
+        ?.trim()
+        ?.lowercase()
+        ?.takeIf(String::isNotEmpty)
 }
 
 // The medium of a source, in any case and with the other names repos give it, so a repo that writes Anime or video still lists its sources as anime and not as comics.

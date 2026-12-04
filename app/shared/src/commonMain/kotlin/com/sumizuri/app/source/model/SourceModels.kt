@@ -1,5 +1,7 @@
 package com.sumizuri.app.source.model
 
+import kotlinx.serialization.Serializable
+
 // A title as a source lists it.
 data class SourceEntry(
     val url: String,
@@ -14,6 +16,19 @@ data class SourceEntry(
     val webUrl: String? = null,
     // The id of the same title listed by volume instead of by chapter, for a source that offers both. Opening it gives whole volumes as the chapters.
     val volumesId: String? = null,
+    // The youngest age the title is for, when the source rates titles one by one: 16 for mature and 18 for adults.
+    val ageRating: Int? = null,
+    // The people of the title in billing order, as the title page shows them.
+    val cast: List<CastMember> = emptyList(),
+)
+
+// One person of a title: a name, a photo, the part they play or their job, and the list of the source that holds their other titles.
+@Serializable
+data class CastMember(
+    val name: String,
+    val imageUrl: String? = null,
+    val role: String? = null,
+    val feed: String? = null,
 )
 
 // A chapter, or an episode for anime. Times are epoch milliseconds.
@@ -35,6 +50,9 @@ data class SourceChapter(
     val seasonName: String? = null,
     val seasonCoverUrl: String? = null,
 )
+
+// One round of chapter dates, by the address of each chapter, and the work the source says is left.
+data class ChapterDates(val dates: Map<String, Long>, val remaining: Int)
 
 data class SourceComment(
     val author: String,

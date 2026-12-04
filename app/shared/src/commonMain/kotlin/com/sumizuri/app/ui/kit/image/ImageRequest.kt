@@ -19,6 +19,7 @@ import coil3.size.Size
 import com.sumizuri.app.data.net.SiteKinds
 import com.sumizuri.app.data.net.hostOf
 import com.sumizuri.app.source.host.store.SettingHeaders
+import com.sumizuri.app.source.model.PictureHeaders
 
 // The start of an address up to its host, made once.
 private val OriginPattern = Regex("^(https?://[^/]+)")
@@ -66,8 +67,9 @@ fun buildImageRequest(
         .Builder()
         .apply {
             if (origin != null) add("Referer", "$origin/")
-            // What the source asks for wins, including its own referrer.
+            // What the source asks for wins, including its own referrer, and what the extension gave with this picture wins over that.
             extra.forEach { (name, value) -> set(name, value) }
+            PictureHeaders.of(url).forEach { (name, value) -> set(name, value) }
         }.build()
     return ImageRequest
         .Builder(context)

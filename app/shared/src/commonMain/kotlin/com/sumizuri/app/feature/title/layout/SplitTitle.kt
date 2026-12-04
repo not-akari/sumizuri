@@ -29,6 +29,7 @@ import com.sumizuri.app.feature.title.chapter.ItemGap
 import com.sumizuri.app.feature.title.chapter.chapterSection
 import com.sumizuri.app.feature.title.chapter.rememberChapterListModel
 import com.sumizuri.app.feature.title.chapter.rememberOpenSeason
+import com.sumizuri.app.feature.title.info.CastRow
 import com.sumizuri.app.feature.title.info.ContinueBlock
 import com.sumizuri.app.feature.title.info.SourceNotice
 import com.sumizuri.app.feature.title.info.TitleHeading
@@ -170,6 +171,7 @@ private fun SplitHead(state: TitleState, title: Title, calls: TitleCallbacks, mo
     Column(modifier.padding(top = 12.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
         TitleHeading(state, title, wide = true)
         if (title.summary.isNotBlank()) TitleSummary(title.summary, lines = 3)
+        if (state.cast.isNotEmpty()) CastRow(state.cast, title.sourceId, calls.onOpenPerson)
         ContinueBlock(state, title, calls)
     }
 }

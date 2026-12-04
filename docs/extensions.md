@@ -238,10 +238,29 @@ const token = await state.retrieve('token');
 | --- | --- |
 | `App.base64Encode(text)` | Encodes text as base64. |
 | `App.base64Decode(text)` | Decodes base64 to text. |
-| `App.executeInWebView({ url, script })` | Opens the page in the hidden browser and runs the script there, once the page is parsed, or before its own scripts with `runBeforePageScripts: true`. The script calls `__reportResult(value)` or `__reportError(message)`. Gives `{ value }` or `{ error }`. Use it only for a site that builds its pages with scripts, as it is much slower than a request. |
+| `App.executeInWebView({ url, script })` | Opens the page in the hidden browser and runs the script there. With `html` and `baseUrl` instead of `url`, the given markup is shown as if it came from `baseUrl`, with the cookies of that site. The script runs once the page is parsed, or before its own scripts with `runBeforePageScripts: true`. The script calls `__reportResult(value)` or `__reportError(message)`. Gives `{ value }` or `{ error }`. Use it only for a site that builds its pages with scripts, as it is much slower than a request. |
+| `App.requestBrowserVerification({ url })` | Shows the page to the person in the browser of the app, for a check only a person can pass. It resolves when they close it, or after 3 minutes. The address must be on the `hosts` of the source. From then on the requests of the source go through that browser, so they carry what the person passed. The extension never sees the cookies. It works only while the app is on the screen, and fails during updates in the background. |
 | `App.descrambleImage()` | Not supported. It always gives `{ error }`, so use the picture as it is. |
 
-`App.requestBrowserVerification` is not part of the format Sumizuri runs. Bot checks are handled for you, as described in [4.1](#_4-1-requests).
+Most sites never need `requestBrowserVerification`. The app passes common bot checks by itself, as described in [4.1](#_4-1-requests). Call it only when the site still shows a check, then try your request once more.
+
+### 4.4 What Sumizuri supports
+
+Sumizuri runs the whole Inkstone format, with these differences:
+
+- `App.descrambleImage` always gives `{ error }`, and `scrambled: true` on a chapter is left out. The rules of that one scheme are not published, and no extension uses it now.
+- `btoa` is not given, as in the format. `atob` is, and it also decodes binary data.
+- Requests work as the format says. A 429, or a 503 that says when to come back, is waited out and asked again up to 3 times. The same plain read within 90 seconds gets the answer it got before. A post answered with a 301 or 302 is handed back as it is.
+- `ageRating` on a title is read. A person can hide titles from 16 or 18 up in Settings, Security.
+- A chapter name that ends with the lock label, such as `(Locked, unlocks in 5h 3m)`, shows as a locked chapter with the time it opens.
+- `referer` and `headers` on a title go with its cover. On the chapter details they go with its pages.
+- A subtitle track can have `format` and `offset`.
+- `cast` on `mangaInfo` shows as a row of people on the title page. A person with a `feed` opens that list of the source when tapped.
+- `getChapterDates` is asked after the chapter list shows, up to 80 times, and the dates fill in as they come.
+- `hlsKey` on a video is used in place of the key at the address of the stream. It works on Android and on computers. The iPhone player only takes keys from the site, so there such a stream still does not play.
+- A video with `type: 'mkv'` plays on Android and on computers. The iPhone player cannot play these files.
+- `logo`, `backdrop`, `year`, `photos` and `related` are not shown yet.
+- In the repo, a source with the `boundless-exclusive` tag is not listed.
 
 ## 5. Publishing a repo
 

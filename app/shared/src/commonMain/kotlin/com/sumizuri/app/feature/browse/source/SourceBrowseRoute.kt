@@ -10,6 +10,7 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.text.enumNamed
 import com.sumizuri.app.feature.title.rememberDuplicateGuard
+import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.coroutines.flow.map
@@ -18,15 +19,17 @@ import kotlinx.coroutines.launch
 @Composable
 fun SourceBrowseRoute(
     source: InstalledSource,
+    feed: SourceCatalog? = null,
     onBack: () -> Unit,
     onOpenSaved: (Long) -> Unit,
     onOpenPreview: (InstalledSource, SourceEntry) -> Unit,
     onEditCode: () -> Unit,
 ) {
     val container = LocalAppContainer.current
-    val viewModel = viewModel(key = "browse_${source.id}") {
+    val viewModel = viewModel(key = "browse_${source.id}_${feed?.id.orEmpty()}") {
         SourceBrowseViewModel(
             source,
+            feed,
             container.library,
             container.sources,
             container.catalogs,

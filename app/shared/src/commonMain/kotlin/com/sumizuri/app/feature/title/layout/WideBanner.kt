@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.title.TitleCallbacks
 import com.sumizuri.app.feature.title.TitleState
+import com.sumizuri.app.feature.title.info.CastRow
 import com.sumizuri.app.feature.title.info.ContinueBlock
 import com.sumizuri.app.feature.title.info.TitleHeading
 import com.sumizuri.app.feature.title.info.TitleSummary
@@ -49,6 +50,14 @@ internal fun WideBanner(state: TitleState, title: Title, calls: TitleCallbacks, 
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 TitleHeading(state, title, wide = true)
                 if (title.summary.isNotBlank()) TitleSummary(title.summary, Modifier.widthIn(max = 760.dp), lines = 4)
+                if (state.cast.isNotEmpty()) {
+                    CastRow(
+                        state.cast,
+                        title.sourceId,
+                        calls.onOpenPerson,
+                        Modifier.widthIn(max = 760.dp),
+                    )
+                }
             }
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 ContinueBlock(state, title, calls, Modifier.widthIn(max = 520.dp))

@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.browser.CefRendering
@@ -116,11 +117,23 @@ internal object DesktopPageBuilder {
         result!!.getOrThrow()
     }
 
+    private fun writeOver(html: String): String =
+        "window.stop(); document.open(); document.write(${Json.encodeToString(html)}); document.close();"
+
     private fun loadHandler(state: DesktopLoadState) = object : CefLoadHandlerAdapter() {
         override fun onLoadStart(browser: CefBrowser, frame: CefFrame, transitionType: CefRequest.TransitionType?) {
-            if (frame.isMain && frame.url.contains("__cf_chl_")) state.sawChallenge = true
+            // The blank page the browser starts on is not the page asked for, and a script sent to it is lost when the real page comes.
+            if (!frame.isMain || frame.url.startsWith("about:")) return
+            if (frame.url.contains("__cf_chl_")) state.sawChallenge = true
+            // Markup an extension gave takes the place of the page as it starts, so it runs at the address of the site with its cookies. This browser cannot answer a page from the app, so the page is stopped and written over.
+            state.markup?.let { html ->
+                state.markup = null
+                frame.executeJavaScript(writeOver(html), frame.url, 0)
+                // A stopped page never tells that it finished, and the page is read only once it says it is complete.
+                state.loading?.complete(Unit)
+            }
             // Sent as the document starts, which reaches the page before its own scripts run.
-            state.early?.let { if (frame.isMain) frame.executeJavaScript(it, frame.url, 0) }
+            state.early?.let { frame.executeJavaScript(it, frame.url, 0) }
         }
 
         override fun onLoadEnd(browser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {

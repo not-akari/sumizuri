@@ -17,6 +17,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 
 actual val touchPlayer: Boolean = true
 
+actual val keyedPlaylists: Boolean = true
+
 // How long the fade stays the way the screen turns after the player closes, so the turn back fades too.
 private const val TurnBackMs = 1500L
 

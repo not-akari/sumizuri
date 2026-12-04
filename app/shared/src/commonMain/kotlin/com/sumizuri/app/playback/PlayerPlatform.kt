@@ -10,9 +10,13 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.isSuccess
+import okio.Path.Companion.toPath
 
 // True on a phone or tablet held in the hands, where swipes, holding to speed up and locking the controls make sense, and false on a computer with a mouse and keys.
 expect val touchPlayer: Boolean
+
+// True where the player takes a playlist kept on the device with its key written in. The player of the iPhone asks keys only of the site.
+expect val keyedPlaylists: Boolean
 
 // Makes the window fill the whole screen and puts it back, for a computer. A phone has nothing to give.
 class FullscreenControl(val active: Boolean, val toggle: () -> Unit)
@@ -57,6 +61,11 @@ suspend fun fetchPlaylist(url: String, headers: Map<String, String>): String? = 
 
 // Reads a small file, such as the key of a stream or one part of it, as bytes with the headers a site wants, or gives null when it cannot be read.
 suspend fun fetchBytes(url: String, headers: Map<String, String>): ByteArray? = runCatching {
+    // A file on the device, such as a saved or moved subtitle file, is read from the disk.
+    if (url.startsWith("file:", ignoreCase = true)) {
+        val path = url.removePrefix("file://").let { if (Regex("^/[A-Za-z]:").containsMatchIn(it)) it.drop(1) else it }
+        return@runCatching okio.FileSystem.SYSTEM.read(path.toPath()) { readByteArray() }
+    }
     val response = playlists.value.get(url) { headers.forEach { (name, value) -> header(name, value) } }
     if (response.status.isSuccess()) response.readRawBytes() else null
 }.getOrNull()

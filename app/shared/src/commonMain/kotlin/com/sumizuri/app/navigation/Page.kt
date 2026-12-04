@@ -4,13 +4,14 @@ import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.feature.comments.CommentsTarget
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.controls.ControlsPage
+import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 
 // A page that opens over the main tabs and goes away with the back action.
 sealed interface Page {
-    // A source open for browsing.
-    data class Source(val source: InstalledSource) : Page
+    // A source open for browsing, on one of its lists when a feed is given, such as the titles of a person of the cast.
+    data class Source(val source: InstalledSource, val feed: SourceCatalog? = null) : Page
 
     // A chapter of a saved title, open in the reader. From the reader itself (the next or the previous chapter) it opens without the opening card.
     data class Reader(val chapterId: Long, val fromReader: Boolean = false) : Page

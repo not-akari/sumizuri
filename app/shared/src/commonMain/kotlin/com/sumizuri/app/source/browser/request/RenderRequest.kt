@@ -18,10 +18,14 @@ class RenderRequest(
     // Runs before the page's own scripts and answers through the same result as script.
     val early: String? = null,
     val userAgent: String? = null,
+    // Markup shown at the address instead of what the site would send.
+    val html: String? = null,
     val timeout: Duration = DefaultRenderTimeout,
     val settle: Duration = 300.milliseconds,
 ) {
     companion object {
+        private const val MaxMarkup = 5_000_000
+
         fun fromJson(json: JsonObject): RenderRequest {
             val url = json.string("url") ?: throw BridgeException("host.render needs a url")
             return RenderRequest(
@@ -32,6 +36,13 @@ class RenderRequest(
                 script = text(json, "script"),
                 early = text(json, "early"),
                 userAgent = text(json, "userAgent"),
+                html = text(json, "html")?.also {
+                    if (it.length >
+                        MaxMarkup
+                    ) {
+                        throw BridgeException("host.render: the html is longer than ${MaxMarkup / 1_000_000} MB")
+                    }
+                },
                 timeout = minOf(timeout(json), MaxRenderTimeout),
             )
         }

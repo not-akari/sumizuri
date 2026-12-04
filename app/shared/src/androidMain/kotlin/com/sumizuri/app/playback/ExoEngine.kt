@@ -99,7 +99,7 @@ class ExoEngine(context: Context) : PlayerEngine {
             val address = track.url ?: return@mapNotNull null
             MediaItem.SubtitleConfiguration
                 .Builder(Uri.parse(address))
-                .setMimeType(subtitleMime(address))
+                .setMimeType(subtitleMime(track.format ?: address))
                 .setLanguage(track.language)
                 .setLabel(track.label)
                 .setId(track.id)
@@ -228,12 +228,13 @@ class ExoEngine(context: Context) : PlayerEngine {
         mutable.update { it.copy(subtitles = subtitles, audios = audios, subtitle = subtitle, audio = audio) }
     }
 
+    // The kind of a subtitle file, from the format the source named or else from the end of its address.
     private fun subtitleMime(address: String): String {
         val clean = address.substringBefore('?').lowercase()
         return when {
-            clean.endsWith(".vtt") -> MimeTypes.TEXT_VTT
-            clean.endsWith(".ass") || clean.endsWith(".ssa") -> MimeTypes.TEXT_SSA
-            clean.endsWith(".ttml") || clean.endsWith(".xml") -> MimeTypes.APPLICATION_TTML
+            clean.endsWith("vtt") || clean == "webvtt" -> MimeTypes.TEXT_VTT
+            clean.endsWith("ass") || clean.endsWith("ssa") -> MimeTypes.TEXT_SSA
+            clean.endsWith("ttml") || clean.endsWith("xml") -> MimeTypes.APPLICATION_TTML
             else -> MimeTypes.APPLICATION_SUBRIP
         }
     }

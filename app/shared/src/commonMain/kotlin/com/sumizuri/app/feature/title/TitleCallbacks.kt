@@ -4,6 +4,7 @@ import com.sumizuri.app.data.model.ChapterFilter
 import com.sumizuri.app.data.model.ChapterSort
 import com.sumizuri.app.data.model.Facet
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.source.model.CastMember
 
 // The titles whose page last showed their volumes, so the page opens on them again while the app runs.
 internal object VolumeViews {
@@ -61,6 +62,8 @@ data class TitleCallbacks(
     val onContinue: (Long) -> Unit,
     val onSetFocus: (Float, Float) -> Unit,
     val onClearFocus: () -> Unit,
+    // Opens the titles of a person of the cast on the source.
+    val onOpenPerson: (CastMember) -> Unit = {},
     val chapters: ChapterCallbacks,
     val selection: SelectionCallbacks,
     // Saving chapters to the device. A title whose chapters cannot be saved, such as a preview, has none.

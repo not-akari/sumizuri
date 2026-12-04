@@ -209,6 +209,12 @@ fun SourceBrowseHeader(state: SourceBrowseState, actions: SourceBrowseActions, o
         // A list of the source named like Popular or Latest above would show the same name twice, so it is left out.
         val taken = map { it.second.trim().lowercase() }.toSet()
         state.catalogs.filter { it.name.trim().lowercase() !in taken }.forEach { add(CatalogMark + it.id to it.name) }
+        // The list the page was opened on, such as the titles of one person, when it is not one of the lists above.
+        state.feed?.takeIf { feed -> state.catalogs.none { it.id == feed.id } }?.let {
+            add(
+                CatalogMark + it.id to it.name,
+            )
+        }
         state.savedTabs.forEach { add(SavedMark + it.name to it.name) }
         // A search that is on shows as the last tab, named by what was searched for.
         if (state.tab == TabSearch || state.activeQuery != null) {
