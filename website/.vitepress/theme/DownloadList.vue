@@ -28,7 +28,7 @@ const deviceName = computed(() => devices.find((d) => d.id === chosen.value)?.la
 </script>
 
 <template>
-  <div class="downloads">
+  <div class="downloads raw">
     <p v-if="failed" class="status">
       The list of files could not be loaded. You can still get them from
       <a :href="RELEASES" target="_blank" rel="noopener">the releases page</a>.
@@ -89,7 +89,7 @@ const deviceName = computed(() => devices.find((d) => d.id === chosen.value)?.la
 .status,
 .hint,
 .version {
-  color: var(--vp-c-text-2);
+  color: var(--sz-text-2);
 }
 .hint {
   font-size: 14px;
@@ -106,16 +106,16 @@ const deviceName = computed(() => devices.find((d) => d.id === chosen.value)?.la
   gap: 8px;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-1);
+  border: 1px solid var(--sz-line);
+  background: var(--sz-surface);
+  color: var(--sz-text);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 .picker button.active {
-  background: var(--vp-button-brand-bg);
-  color: var(--vp-button-brand-text);
+  background: var(--sz-high);
+  color: var(--sz-text);
   border-color: transparent;
 }
 .you {
@@ -123,12 +123,12 @@ const deviceName = computed(() => devices.find((d) => d.id === chosen.value)?.la
   font-weight: 600;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
+  background: var(--sz-accent-soft);
+  color: var(--sz-accent);
 }
 .active .you {
-  background: rgba(255, 255, 255, 0.2);
-  color: inherit;
+  background: var(--sz-accent);
+  color: var(--sz-on-accent);
 }
 .hero,
 li {
@@ -137,14 +137,14 @@ li {
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  border: 1px solid var(--vp-c-divider);
+  border: 1px solid var(--sz-line);
   border-radius: 16px;
-  background: var(--vp-c-bg-soft);
+  background: var(--sz-surface);
   margin: 0;
 }
 .hero {
   padding: 20px;
-  border-color: var(--vp-c-brand-1);
+  border-color: var(--sz-accent);
   margin-bottom: 14px;
 }
 ul {
@@ -166,11 +166,11 @@ ul {
   font-size: 18px;
 }
 .note {
-  color: var(--vp-c-text-2);
+  color: var(--sz-text-2);
   font-size: 14px;
 }
 .file {
-  color: var(--vp-c-text-3);
+  color: var(--sz-text-3);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -180,14 +180,14 @@ ul {
   border-radius: 12px;
   font-weight: 600;
   text-decoration: none;
-  background: var(--vp-button-brand-bg);
-  color: var(--vp-button-brand-text);
+  background: var(--sz-accent);
+  color: var(--sz-on-accent);
 }
 .button.big {
   padding: 12px 28px;
 }
 .button:hover {
-  background: var(--vp-button-brand-hover-bg);
+  background: var(--sz-accent-hover);
 }
 @media (max-width: 520px) {
   .hero,
