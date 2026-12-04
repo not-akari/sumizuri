@@ -2,7 +2,8 @@
 import { withBase } from 'vitepress'
 
 // A screenshot of the app in a phone: a metal rim with side buttons, a dark bezel and a small camera hole. The pictures are 720 by 1500.
-withDefaults(defineProps<{ src: string; alt: string; eager?: boolean }>(), { eager: false })
+// With no picture, the screen shows what is put inside the phone instead.
+withDefaults(defineProps<{ src?: string; alt?: string; eager?: boolean }>(), { eager: false })
 </script>
 
 <template>
@@ -10,7 +11,9 @@ withDefaults(defineProps<{ src: string; alt: string; eager?: boolean }>(), { eag
     <span class="key power" aria-hidden="true" />
     <span class="key volume" aria-hidden="true" />
     <div class="bezel">
+      <div v-if="!src" class="live"><slot /></div>
       <img
+        v-else
         :src="withBase(src)"
         :alt="alt"
         width="720"
@@ -48,6 +51,14 @@ img {
   /* Small corners, so the screen of the app is not cut at its edges. */
   border-radius: 18.5px;
   background: #0f1114;
+}
+.live {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 720 / 1500;
+  border-radius: 18.5px;
+  background: #0f1114;
+  container-type: inline-size;
 }
 .camera {
   position: absolute;

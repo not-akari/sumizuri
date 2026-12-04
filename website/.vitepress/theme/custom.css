@@ -1,301 +1,133 @@
 /*
-  Moonlight over sumi ink: the default theme of the app, Sumizuri.
-  The colors are worked out from the six numbers of the preset in app/shared/.../ui/theme/spec/ThemePresets.kt
-  by the same steps as ThemeColorScheme.kt, so the site reads as the app does. Light is ink on warm paper, with the moon as its tint.
-  Dark is night slate with pale moon gold. The corners are the round look of the app: 16 for cards, 12 for buttons, 24 for large pieces.
+  The look of the site is the look of the app: Moonlight, its default theme. Night slate pages, raised cards a step lighter,
+  pale moon gold for what is chosen, outlined pill chips, and ink hills low on the page. Light keeps the same parts on cool paper.
+  Every color is a token here, so the pieces only name tokens.
 */
 
 :root {
-  --vp-font-family-base: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sz-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sz-jp: 'Yu Gothic UI', 'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', 'Meiryo', sans-serif;
+  --sz-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'SF Mono', Consolas, monospace;
 
-  --sz-primary: #343a4a;
-  --sz-on-primary: #efeff1;
-  --sz-moon: #ece5c2;
-  --sz-ink: #191818;
-  --sz-page: #f5f4ef;
-  --sz-low: #edece7;
-  --sz-container: #e7e6e2;
-  --sz-high: #e2e1dd;
-  --sz-highest: #dcdcd7;
-  --sz-text-2: #666563;
-  --sz-outline: #92918e;
-  --sz-outline-variant: #c9c8c4;
-  --sz-secondary: #4e5260;
-  --sz-tertiary: #6b6a80;
-  --sz-error: #b3261e;
+  --sz-bg: #f2f3f5;
+  --sz-bg-2: #eaecef;
+  --sz-surface: #fbfbfc;
+  --sz-surface-2: #eef0f3;
+  --sz-high: #e4e7eb;
+  --sz-line: #dcdfe4;
+  --sz-line-2: #c3c7ce;
+  --sz-text: #16181d;
+  --sz-text-2: #5a5f69;
+  --sz-text-3: #8a8e96;
+  --sz-accent: #343a4a;
+  --sz-accent-hover: #444b5e;
+  --sz-on-accent: #f1f2f4;
+  --sz-accent-soft: rgba(52, 58, 74, 0.08);
+  --sz-accent-line: rgba(52, 58, 74, 0.3);
+  --sz-link: #343a4a;
+  --sz-glow: rgba(120, 136, 180, 0.16);
+  --sz-ink-wash: rgba(52, 58, 74, 0.06);
+  --sz-hill: rgba(22, 24, 29, 0.035);
+  --sz-arc: rgba(22, 24, 29, 0.07);
+  --sz-bar: rgba(242, 243, 245, 0.78);
+  --sz-island: rgba(251, 251, 252, 0.9);
+  --sz-shadow: 0 1px 2px rgba(17, 19, 24, 0.05), 0 12px 32px -14px rgba(17, 19, 24, 0.18);
+  --sz-grain: 0.03;
 
-  --sz-radius-card: 16px;
-  --sz-radius-button: 12px;
-  --sz-radius-large: 24px;
 
-  --vp-c-bg: var(--sz-page);
-  --vp-c-bg-alt: var(--sz-low);
-  --vp-c-bg-elv: var(--sz-page);
-  --vp-c-bg-soft: var(--sz-container);
+  --sz-radius: 14px;
+  --sz-radius-lg: 22px;
+  --sz-bar-h: 68px;
+  --sz-gutter: 28px;
+  --sz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  --vp-c-text-1: var(--sz-ink);
-  --vp-c-text-2: var(--sz-text-2);
-  --vp-c-text-3: var(--sz-outline);
-
-  --vp-c-divider: var(--sz-outline-variant);
-  --vp-c-gutter: var(--sz-outline-variant);
-  --vp-c-border: var(--sz-outline-variant);
-
-  --vp-c-brand-1: var(--sz-primary);
-  --vp-c-brand-2: var(--sz-secondary);
-  --vp-c-brand-3: var(--sz-primary);
-  --vp-c-brand-soft: rgba(236, 229, 194, 0.7);
-
-  --vp-c-default-1: var(--sz-outline-variant);
-  --vp-c-default-2: var(--sz-highest);
-  --vp-c-default-3: var(--sz-outline);
-  --vp-c-default-soft: var(--sz-container);
-
-  --vp-c-tip-1: var(--sz-primary);
-  --vp-c-tip-soft: rgba(236, 229, 194, 0.7);
-  --vp-c-warning-1: #7a5a12;
-  --vp-c-warning-soft: rgba(236, 229, 194, 0.7);
-  --vp-c-danger-1: var(--sz-error);
-
-  --vp-button-brand-bg: var(--sz-primary);
-  --vp-button-brand-text: var(--sz-on-primary);
-  --vp-button-brand-border: transparent;
-  --vp-button-brand-hover-bg: var(--sz-secondary);
-  --vp-button-brand-hover-text: var(--sz-on-primary);
-  --vp-button-brand-hover-border: transparent;
-  --vp-button-brand-active-bg: var(--sz-secondary);
-  --vp-button-brand-active-text: var(--sz-on-primary);
-  --vp-button-brand-active-border: transparent;
-  --vp-button-alt-bg: var(--sz-container);
-  --vp-button-alt-text: var(--sz-ink);
-  --vp-button-alt-border: transparent;
-  --vp-button-alt-hover-bg: var(--sz-high);
-  --vp-button-alt-hover-text: var(--sz-ink);
-  --vp-button-alt-hover-border: transparent;
-
-  --vp-code-block-bg: var(--sz-low);
-  --vp-code-bg: var(--sz-container);
-  --vp-code-color: var(--sz-primary);
-  --vp-code-line-highlight-color: rgba(236, 229, 194, 0.7);
-
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(120deg, var(--sz-primary) 30%, var(--sz-tertiary));
-  --vp-home-hero-image-background-image: radial-gradient(circle at 50% 50%, rgba(236, 229, 194, 0.9), transparent 70%);
-  --vp-home-hero-image-filter: blur(48px);
+  color-scheme: light;
 }
 
 .dark {
-  --sz-primary: #e8e0b0;
-  --sz-on-primary: #1c1b15;
-  --sz-moon: #2c2f38;
-  --sz-ink: #e7e7e8;
-  --sz-page: #0f1114;
-  --sz-low: #191a1d;
-  --sz-container: #1f2123;
-  --sz-high: #26282a;
-  --sz-highest: #2e3032;
+  --sz-bg: #0f1114;
+  --sz-bg-2: #131518;
+  --sz-surface: #191a1d;
+  --sz-surface-2: #1f2123;
+  --sz-high: #2a2c2f;
+  --sz-line: #2a2c2f;
+  --sz-line-2: #3a3c3e;
+  --sz-text: #e7e7e8;
   --sz-text-2: #9b9c9d;
-  --sz-outline: #707173;
-  --sz-outline-variant: #3a3c3e;
-  --sz-secondary: #b9bfcc;
-  --sz-tertiary: #9aa6c2;
-  --sz-error: #e58592;
+  --sz-text-3: #707173;
+  --sz-accent: #e8e0b0;
+  --sz-accent-hover: #f1ebc9;
+  --sz-on-accent: #1c1b15;
+  --sz-accent-soft: rgba(232, 224, 176, 0.1);
+  --sz-accent-line: rgba(232, 224, 176, 0.34);
+  --sz-link: #e8e0b0;
+  --sz-glow: rgba(232, 224, 176, 0.06);
+  --sz-ink-wash: rgba(154, 166, 194, 0.05);
+  --sz-hill: rgba(255, 255, 255, 0.022);
+  --sz-arc: rgba(255, 255, 255, 0.06);
+  --sz-bar: rgba(15, 17, 20, 0.78);
+  --sz-island: rgba(31, 33, 35, 0.9);
+  --sz-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px -18px rgba(0, 0, 0, 0.8);
+  --sz-grain: 0.04;
 
-  --vp-c-brand-2: #f1ebc9;
-  --vp-c-brand-soft: rgba(232, 224, 176, 0.16);
-
-  --vp-c-tip-soft: rgba(232, 224, 176, 0.14);
-  --vp-c-warning-1: #e8c46a;
-  --vp-c-warning-soft: rgba(232, 196, 106, 0.14);
-
-  --vp-button-brand-hover-bg: #f1ebc9;
-  --vp-button-brand-active-bg: #f1ebc9;
-
-  --vp-code-line-highlight-color: rgba(232, 224, 176, 0.12);
-
-  --vp-home-hero-name-background: linear-gradient(120deg, #e8e0b0 30%, #9aa6c2);
-  --vp-home-hero-image-background-image: radial-gradient(circle at 50% 50%, rgba(232, 224, 176, 0.35), transparent 70%);
+  color-scheme: dark;
 }
 
-/* The round look of the app: soft even corners on cards, buttons and blocks of code. */
-.VPButton {
-  border-radius: var(--sz-radius-button);
-  font-weight: 600;
-}
-
-.VPFeature {
-  border-radius: var(--sz-radius-card);
-  border: 1px solid var(--sz-outline-variant);
-  background: var(--sz-container);
-}
-
-.vp-doc div[class*='language-'],
-.vp-doc .custom-block {
-  border-radius: var(--sz-radius-card);
-}
-
-.vp-doc :not(pre) > code {
-  border-radius: 8px;
-}
-
-.vp-doc table {
-  border-radius: var(--sz-radius-card);
-  overflow: hidden;
-}
-
-.VPNavBar.has-sidebar .content,
-.VPNavBar:not(.home.top) {
-  backdrop-filter: blur(12px);
-}
-
-.VPSidebarItem.level-0 > .item .text {
-  font-weight: 600;
-}
-
-.VPHero .image-src {
-  max-width: 220px;
-  border-radius: var(--sz-radius-large);
-}
-
-.VPFooter {
-  border-top: 1px solid var(--sz-outline-variant);
-}
-
-/* A cleaner frame: a quiet top bar, room to breathe around the text, and links without loud underlines. */
-.VPNavBar {
-  border-bottom: 1px solid var(--sz-outline-variant);
-}
-.VPNavBar.home.top {
-  border-bottom-color: transparent;
-}
-.VPNavBarMenuLink,
-.VPNavBarMenuGroup .button {
-  font-weight: 600;
-}
-
-.vp-doc h1 {
-  letter-spacing: -0.02em;
-}
-.vp-doc h2 {
-  margin-top: 44px;
-  padding-top: 28px;
-  letter-spacing: -0.01em;
-}
-.vp-doc p,
-.vp-doc li {
-  line-height: 1.75;
-}
-.vp-doc a {
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.VPDoc.has-aside .content-container {
-  max-width: 760px;
-}
-
-.VPFooter a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* A calmer reading page: the sidebar sits on the page and not on a panel of its own, headings are spaced and not ruled, and text is a little larger. */
-:root {
-  --vp-sidebar-bg-color: var(--vp-c-bg);
-  --vp-nav-bg-color: var(--vp-c-bg);
-}
-
-.VPSidebar {
-  border-right: 1px solid var(--sz-outline-variant);
-}
-.VPSidebarItem.level-0 > .item {
-  padding-bottom: 6px;
-}
-.VPSidebarItem .link {
-  border-radius: 10px;
-  padding: 0 10px;
-  margin: 1px 0;
-}
-.VPSidebarItem.is-active > .item > .link {
-  background: var(--vp-c-brand-soft);
-}
-.VPSidebarItem.is-active > .item > .link > .text {
-  color: var(--vp-c-brand-1);
-}
-
-.vp-doc {
-  font-size: 16.5px;
-}
-.vp-doc h1 {
-  font-size: 34px;
-  margin-bottom: 20px;
-}
-.vp-doc h2 {
-  border-top: 0;
-  margin: 52px 0 16px;
-  padding-top: 0;
-  font-size: 24px;
-}
-.vp-doc h3 {
-  margin: 36px 0 12px;
-  font-size: 19px;
-}
-.vp-doc div[class*='language-'] {
-  margin: 20px 0;
-  background: var(--sz-low);
-  border: 1px solid var(--sz-outline-variant);
-}
-.vp-doc table {
-  display: table;
-  width: 100%;
-  border: 1px solid var(--sz-outline-variant);
-}
-/* Long names and code in a cell may break, and a table that is still too wide scrolls on its own instead of the page. */
-.vp-doc td code {
-  overflow-wrap: anywhere;
-}
-@media (max-width: 767px) {
-  .vp-doc table {
-    display: block;
-    overflow-x: auto;
+@media (max-width: 640px) {
+  :root {
+    --sz-gutter: 16px;
+    --sz-bar-h: 60px;
   }
 }
-.vp-doc th {
-  background: var(--sz-container);
+
+/* The base of every page. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
-.vp-doc tr {
-  background: transparent;
+html {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--sz-bar-h) + 24px);
 }
-.vp-doc tr:nth-child(2n) {
-  background: var(--sz-low);
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--sz-bg);
+  color: var(--sz-text);
+  font-family: var(--sz-font);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv11', 'ss01';
+  overflow-x: hidden;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+a {
+  color: inherit;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+::selection {
+  background: var(--sz-accent);
+  color: var(--sz-on-accent);
+}
+:focus-visible {
+  outline: 2px solid var(--sz-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
-.VPDocAsideOutline .outline-link {
-  font-size: 13px;
-}
-.VPDocAsideOutline .outline-title {
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.VPDoc.has-aside .content-container {
-  max-width: 740px;
-}
-.VPDoc:not(.has-sidebar) .container {
-  max-width: 760px;
-}
-
-/* Ink wash behind every page: a pale moon glow at the top, a cloud of ink low on the other side, and a faint paper grain, all drawn here so nothing is loaded from elsewhere. */
-:root {
-  --sz-wash-moon: rgba(236, 229, 194, 0.55);
-  --sz-wash-ink: rgba(52, 58, 74, 0.10);
-  --sz-grain-opacity: 0.05;
-}
-.dark {
-  --sz-wash-moon: rgba(232, 224, 176, 0.10);
-  --sz-wash-ink: rgba(154, 166, 194, 0.07);
-  --sz-grain-opacity: 0.06;
-}
+/* A faint moon glow at the top and a paper grain behind every page. The ink hills and the arc are drawn by InkWash. */
 body::before,
 body::after {
   content: '';
@@ -305,60 +137,292 @@ body::after {
   pointer-events: none;
 }
 body::before {
-  background:
-    radial-gradient(60vw 60vw at 88% -10%, var(--sz-wash-moon), transparent 60%),
-    radial-gradient(70vw 50vw at -10% 105%, var(--sz-wash-ink), transparent 65%);
+  background: radial-gradient(60vw 44vw at 50% -6%, var(--sz-glow), transparent 64%);
 }
 body::after {
-  opacity: var(--sz-grain-opacity);
+  opacity: var(--sz-grain);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* The home page has no panel of its own, so the wash shows through from edge to edge. */
-.VPHome,
-.VPContent.is-home {
-  background: transparent;
+/* Buttons shared by every piece. */
+.sz-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--sz-line-2);
+  background: color-mix(in srgb, var(--sz-surface) 70%, transparent);
+  color: var(--sz-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--sz-ease),
+    border-color 0.2s var(--sz-ease),
+    transform 0.2s var(--sz-ease);
+}
+.sz-button:hover {
+  border-color: var(--sz-text-3);
+  transform: translateY(-1px);
+}
+.sz-button.primary {
+  border-color: transparent;
+  background: var(--sz-accent);
+  color: var(--sz-on-accent);
+}
+.sz-button.primary:hover {
+  background: var(--sz-accent-hover);
 }
 
-/* Inner pages in the look of the home page: see through tables, code and notes over the wash, and a small moon mark before each part. */
-.vp-doc h2::before {
-  content: '';
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin: 0 14px 0 4px;
-  border-radius: 50%;
-  vertical-align: middle;
-  background: var(--vp-c-brand-1);
-  box-shadow: 0 0 0 5px var(--vp-c-brand-soft);
+/* The text of a page written in markdown. Every rule is kept weak with :where, so a piece placed in the text keeps its own look, and pieces marked raw are left alone. */
+.prose {
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: var(--sz-text);
+  overflow-wrap: break-word;
 }
-.vp-doc table,
-.vp-doc div[class*='language-'],
-.vp-doc .custom-block {
-  background: color-mix(in srgb, var(--vp-c-bg-soft) 70%, transparent);
-  backdrop-filter: blur(6px);
+:where(.prose) :where(h2, h3, h4):not(:where(.raw *)) {
+  position: relative;
+  font-weight: 700;
+  color: var(--sz-text);
+  scroll-margin-top: calc(var(--sz-bar-h) + 24px);
 }
-.vp-doc th {
-  background: color-mix(in srgb, var(--sz-high) 80%, transparent);
+:where(.prose) :where(h2):not(:where(.raw *)) {
+  margin: 60px 0 16px;
+  font-size: 25px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
-.vp-doc tr:nth-child(2n) {
-  background: color-mix(in srgb, var(--sz-low) 70%, transparent);
+:where(.prose) > :where(div) > :where(h2:first-child) {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
 }
-.vp-doc .custom-block {
-  border: 1px solid var(--sz-outline-variant);
+:where(.prose) :where(h3):not(:where(.raw *)) {
+  margin: 40px 0 12px;
+  font-size: 19px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
-.vp-doc ol > li::marker,
-.vp-doc ul > li::marker {
-  color: var(--vp-c-brand-1);
+:where(.prose) :where(h4):not(:where(.raw *)) {
+  margin: 28px 0 8px;
+  font-size: 16.5px;
+}
+:where(.prose) :where(p, ul, ol, table, blockquote):not(:where(.raw *)) {
+  margin: 16px 0;
+}
+:where(.prose) :where(ul, ol):not(:where(.raw *)) {
+  padding-left: 1.35em;
+}
+:where(.prose) :where(li):not(:where(.raw *)) {
+  margin: 6px 0;
+  padding-left: 4px;
+}
+:where(.prose) :where(li)::marker {
+  color: var(--sz-text-3);
   font-weight: 600;
 }
-.vp-doc blockquote {
-  padding: 4px 18px;
-  border-left: 3px solid var(--vp-c-brand-1);
-  border-radius: 0 12px 12px 0;
-  background: var(--vp-c-brand-soft);
+:where(.prose) :where(strong) {
+  font-weight: 650;
+  color: var(--sz-text);
 }
-.VPDoc .content-container,
-.VPDoc .aside-container {
-  padding-top: 8px;
+:where(.prose) :where(a):not(:where(.raw *, .header-anchor)) {
+  color: var(--sz-link);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--sz-accent-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s;
+}
+:where(.prose) :where(a):not(:where(.raw *, .header-anchor)):hover {
+  text-decoration-color: currentColor;
+}
+:where(.prose) :where(hr) {
+  margin: 48px 0;
+  border: 0;
+  border-top: 1px solid var(--sz-line);
+}
+:where(.prose) :where(blockquote):not(:where(.raw *)) {
+  padding: 12px 20px;
+  border-left: 3px solid var(--sz-accent);
+  border-radius: 0 12px 12px 0;
+  background: var(--sz-accent-soft);
+  color: var(--sz-text-2);
+}
+:where(.prose) :where(blockquote) > :where(p) {
+  margin: 0;
+}
+
+/* The link mark beside a heading, shown when the heading is hovered or focused. */
+.prose .header-anchor {
+  position: absolute;
+  left: -0.9em;
+  padding-right: 0.25em;
+  color: var(--sz-text-3);
+  text-decoration: none;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.prose .header-anchor::before {
+  content: '#';
+}
+.prose :is(h2, h3, h4):hover .header-anchor,
+.prose .header-anchor:focus {
+  opacity: 1;
+}
+
+/* Code in a line, and blocks of code with the colors of both themes. */
+:where(.prose) :where(:not(pre) > code) {
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  border: 1px solid var(--sz-line);
+  background: var(--sz-surface-2);
+  font-family: var(--sz-mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+.prose div[class*='language-'] {
+  position: relative;
+  margin: 20px 0;
+  border-radius: 18px;
+  border: 1px solid var(--sz-line);
+  background: var(--sz-surface);
+  overflow: hidden;
+}
+.prose div[class*='language-'] pre {
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  background: transparent !important;
+}
+.prose div[class*='language-'] code {
+  display: block;
+  width: fit-content;
+  min-width: 100%;
+  font-family: var(--sz-mono);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.shiki,
+.shiki span {
+  color: var(--shiki-light, inherit);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark, inherit);
+}
+.prose div[class*='language-'] > span.lang {
+  display: none;
+}
+.prose div[class*='language-'] pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sz-line-2) transparent;
+}
+.prose div[class*='language-'] > button.copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--sz-line);
+  background: var(--sz-surface);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    border-color 0.2s;
+}
+.prose div[class*='language-'] > button.copy::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sz-text-2);
+  -webkit-mask: var(--sz-icon-copy) center / 16px no-repeat;
+  mask: var(--sz-icon-copy) center / 16px no-repeat;
+}
+.prose div[class*='language-'] > button.copy.copied::before {
+  -webkit-mask-image: var(--sz-icon-done);
+  mask-image: var(--sz-icon-done);
+  background: var(--sz-accent);
+}
+.prose div[class*='language-']:hover > button.copy,
+.prose div[class*='language-'] > button.copy:focus-visible,
+.prose div[class*='language-'] > button.copy.copied {
+  opacity: 1;
+}
+@media (hover: none) {
+  .prose div[class*='language-'] > button.copy {
+    opacity: 1;
+  }
+}
+:root {
+  --sz-icon-copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'/%3E%3C/svg%3E");
+  --sz-icon-done: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");
+}
+
+/* Tables sit in a rounded frame, and a table too wide for the screen scrolls on its own. */
+.prose table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--sz-line);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--sz-surface) 88%, transparent);
+  font-size: 15px;
+  line-height: 1.6;
+}
+@media (min-width: 768px) {
+  .prose table {
+    display: table;
+  }
+}
+.prose th,
+.prose td {
+  padding: 11px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--sz-line);
+}
+.prose th {
+  background: var(--sz-surface-2);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sz-text-2);
+}
+.prose tr:last-child td {
+  border-bottom: 0;
+}
+.prose td code {
+  overflow-wrap: anywhere;
+}
+/* Names in the first column stay on one line, and the table scrolls when they do not fit. */
+.prose td:first-child code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.prose thead:has(th:empty:only-child),
+.prose thead tr:has(> th:empty + th:empty) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

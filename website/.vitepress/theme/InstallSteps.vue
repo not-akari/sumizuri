@@ -74,7 +74,7 @@ const guide = computed(() => guides[chosen.value]!)
 </script>
 
 <template>
-  <div class="install vp-raw">
+  <div class="install raw">
     <div class="picker" role="tablist" aria-label="Device">
       <button
         v-for="device in order"
@@ -113,30 +113,30 @@ const guide = computed(() => guides[chosen.value]!)
 .picker button {
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--vp-c-divider);
-  background: color-mix(in srgb, var(--vp-c-bg-soft) 70%, transparent);
+  border: 1px solid var(--sz-line);
+  background: color-mix(in srgb, var(--sz-surface) 70%, transparent);
   font-size: 14px;
   font-weight: 600;
-  color: var(--vp-c-text-2);
+  color: var(--sz-text-2);
   transition: background 0.15s, color 0.15s;
 }
 .picker button.active {
   border-color: transparent;
-  background: var(--vp-button-brand-bg);
-  color: var(--vp-button-brand-text);
+  background: var(--sz-high);
+  color: var(--sz-text);
 }
 .panel {
   padding: 24px;
   border-radius: 20px;
-  border: 1px solid var(--vp-c-divider);
-  background: color-mix(in srgb, var(--vp-c-bg-soft) 75%, transparent);
+  border: 1px solid var(--sz-line);
+  background: color-mix(in srgb, var(--sz-surface) 75%, transparent);
   backdrop-filter: blur(6px);
 }
 .intro,
 .after {
   margin: 0 0 16px;
   line-height: 1.65;
-  color: var(--vp-c-text-2);
+  color: var(--sz-text-2);
 }
 .after {
   margin: 16px 0 0;
@@ -161,21 +161,21 @@ li {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
+  background: var(--sz-accent-soft);
+  color: var(--sz-accent);
   font-size: 13px;
   font-weight: 700;
 }
 .install :deep(code) {
   padding: 2px 6px;
   border-radius: 6px;
-  background: var(--vp-code-bg);
-  color: var(--vp-code-color);
+  background: var(--sz-surface-2);
+  color: var(--sz-text);
   font-size: 0.88em;
   overflow-wrap: anywhere;
 }
 .install :deep(a) {
-  color: var(--vp-c-brand-1);
+  color: var(--sz-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

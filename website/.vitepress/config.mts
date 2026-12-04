@@ -22,18 +22,38 @@ const app = {
 // The packages are in the website folder, but the pages are in the docs folder beside it, where nothing can be found by looking up. So the pages are pointed at them.
 const modules = fileURLToPath(new URL('../node_modules/', import.meta.url))
 
-// The guides share one sidebar.
+// The guides share one sidebar: how to use the app first, then the guides for going further.
 const guides = [
+  { text: 'Overview', link: '/guides', icon: 'list' },
   {
-    text: 'Guides',
+    text: 'Using Sumizuri',
     items: [
-      { text: 'Overview', link: '/guides' },
-      { text: 'Writing extensions', link: '/extensions' },
-      { text: 'Profile block scripts', link: '/profile-blocks' },
-      { text: 'Run a sync server', link: '/sync-server' },
+      { text: 'Getting started', link: '/getting-started', icon: 'tap' },
+      { text: 'Browse and sources', link: '/browse', icon: 'globe' },
+      { text: 'Your library', link: '/library', icon: 'shelf' },
+      { text: 'Reading', link: '/reading', icon: 'book' },
+      { text: 'Watching', link: '/watching', icon: 'play' },
+      { text: 'Downloads and local files', link: '/downloads', icon: 'folder' },
+      { text: 'Trackers', link: '/trackers', icon: 'update' },
+      { text: 'Backups and moving apps', link: '/backups', icon: 'pages' },
+      { text: 'Sync your devices', link: '/sync', icon: 'cloud' },
+      { text: 'Profiles and privacy', link: '/profiles', icon: 'lock' },
+      { text: 'Network', link: '/network', icon: 'shield' },
+      { text: 'TV', link: '/tv', icon: 'screen' },
+    ],
+  },
+  {
+    text: 'Going further',
+    items: [
+      { text: 'Writing extensions', link: '/extensions', icon: 'code' },
+      { text: 'Profile block scripts', link: '/profile-blocks', icon: 'blocks' },
+      { text: 'Run a sync server', link: '/sync-server', icon: 'server' },
     ],
   },
 ]
+
+// Every page of the guides, for the sidebar and for the Guides tab to stay lit on them.
+const guidePages = guides.flatMap((group) => ('items' in group ? group.items : [group])).map((item) => item.link.slice(1))
 
 // The pages are the markdown files of the docs folder of the repo, so the guides there are the guides of the site and nothing is copied.
 export default defineConfig({
@@ -66,6 +86,10 @@ export default defineConfig({
     },
   },
   lastUpdated: false,
+  // The site opens dark like the app, and a person can switch it to light.
+  appearance: 'dark',
+  // Links to a part of a page stop under the top bar.
+  scrollOffset: 88,
   head: [
     ['link', { rel: 'icon', href: `${process.env.SITE_BASE ?? '/'}logo.png` }],
     ['meta', { name: 'theme-color', content: '#0f1114' }],
@@ -81,31 +105,11 @@ export default defineConfig({
   themeConfig: {
     logo: '/logo.png',
     nav: [
-      { text: 'Guides', link: '/guides', activeMatch: '^/(guides|extensions|profile-blocks|sync-server)' },
-      { text: 'Download', link: '/download' },
-      {
-        text: 'About',
-        items: [
-          { text: 'Terms', link: '/terms' },
-          { text: 'Privacy', link: '/privacy' },
-          { text: 'Contact', link: '/contact' },
-        ],
-      },
+      { text: 'Guides', link: '/guides', icon: 'book', activeMatch: `^/(${guidePages.join('|')})$` },
+      { text: 'Download', link: '/download', icon: 'download' },
+      { text: 'Privacy', link: '/privacy', icon: 'shield' },
+      { text: 'Contact', link: '/contact', icon: 'chat' },
     ],
-    sidebar: {
-      '/guides': guides,
-      '/extensions': guides,
-      '/profile-blocks': guides,
-      '/sync-server': guides,
-    },
-    socialLinks: [
-      { icon: 'discord', link: 'https://discord.gg/JZaqv5VFj7' },
-      { icon: 'github', link: 'https://github.com/not-akari/sumizuri' },
-    ],
-    outline: { level: [2, 3], label: 'On this page' },
-    docFooter: { prev: 'Previous', next: 'Next' },
-    footer: {
-      message: 'Sumizuri comes with no content. You bring your own, and you are responsible for it.<br><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a>',
-    },
+    sidebar: Object.fromEntries(guidePages.map((page) => [`/${page}`, guides])),
   },
 })
