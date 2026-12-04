@@ -75,9 +75,28 @@ The compose file publishes the server on `127.0.0.1:8080`, so only the same mach
 
 Your data is kept in the `sumizuri-data` volume, mounted at `/data`.
 
-## 4. Connect the app
+## 4. Become the owner
 
-In the app, open the sync page, enter the address you set in `SUMIZURI_PUBLIC_URL`, and sign in or sign up.
+A new server has no owner. Each time it starts without one, it prints a setup code in its log:
+
+```bash
+docker compose logs sumizuri-sync
+```
+
+In the app, open the sync page and enter the address you set in `SUMIZURI_PUBLIC_URL`. The app sees the server has no owner and asks for the setup code. Enter it with a username and password, and you are the owner. Nobody else can sign up before that.
+
+Each start makes a new code and the old one stops working, so always use the newest one in the log.
+
+## 5. Let people in
+
+As the owner, open **Server admin** on the sync page. It has:
+
+- **People**: everyone with an account. Make someone an admin, sign out their devices, turn off their two-step sign in if they lost their phone, turn an account off, or bring back a deleted one within a week. You can also hand the server to someone else as owner.
+- **Invite codes**: make a code for each person you invite. Each code works once, and you pick how many days it works.
+- **Settings**: the live settings above, unless your `sumizuri.env` locks them.
+- **Log**: what happened on the server.
+
+People sign up on the sync page with the address of your server, and an invite code when the server asks for one.
 
 ## Update
 
