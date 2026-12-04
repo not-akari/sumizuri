@@ -1,0 +1,87 @@
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    integrations:
+      # Team settings > Integrations > App Store Connect: use this exact key name.
+      app_store_connect: sumizuri-testflight
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    environment:
+      groups:
+        # Set APP_STORE_APPLE_ID to Sumizuri's numeric App Store Connect Apple ID.
+        - ios_testflight
+      ios_signing:
+        distribution_type: app_store
+        # The PRODUCT_BUNDLE_IDENTIFIER of iosApp/project.yml, registered as an App ID in the Apple Developer account.
+        bundle_identifier: com.sumizuri.app
+      xcode: latest
+      java: 21
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+        - $HOME/.konan
+    scripts:
+      - name: Set release version and TestFlight build number
+        script: |
+          set -eu
+          : "${APP_STORE_APPLE_ID:?Set APP_STORE_APPLE_ID in the ios_testflight variable group}"
+          VERSION=$(grep '^app.version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          VERSION=${VERSION%%-*}
+          IFS=. read -r major minor patch <<< "$VERSION"
+          VERSION_CODE=$(( ${major:-0} * 1000000 + ${minor:-0} * 1000 + ${patch:-0} ))
+          LATEST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" --platform IOS --all-versions)
+          LATEST_BUILD_NUMBER=${LATEST_BUILD_NUMBER:-0}
+          case "$LATEST_BUILD_NUMBER" in
+            *[!0-9]*) echo "Expected an integer TestFlight build number, got: $LATEST_BUILD_NUMBER" >&2; exit 1 ;;
+          esac
+          NEXT_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
+          if [ "$NEXT_BUILD_NUMBER" -gt "$VERSION_CODE" ]; then
+            VERSION_CODE=$NEXT_BUILD_NUMBER
+          fi
+          # Share the release version with the Xcode build below.
+          echo "SUMIZURI_VERSION=$VERSION" >> "$CM_ENV"
+          echo "SUMIZURI_VERSION_CODE=$VERSION_CODE" >> "$CM_ENV"
+          # The Gradle build phase of Xcode runs without the release arguments, so the version goes in the Gradle settings of the user of the machine, which is thrown away after the run, like the release workflow does. The Mac gives Gradle most of its memory for the Release build of the framework, which studies the whole app at once, and each library is built once into a cache so the release link only optimizes the app.
+          mkdir -p "$HOME/.gradle"
+          printf 'app.version=%s\napp.versionCode=%s\norg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx1g\nkotlin.native.binary.enableReleaseBinaryCache=true\nkotlin.internal.native.enableReleaseBinaryCache=true\n' "$VERSION" "$VERSION_CODE" >> "$HOME/.gradle/gradle.properties"
+      - name: Make the Xcode project
+        script: |
+          set -eu
+          # Homebrew would update its whole list first, which takes minutes, and XcodeGen does not need the newest one.
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install xcodegen
+          cd iosApp
+          xcodegen
+      - name: Apply App Store provisioning profiles
+        script: |
+          set -eu
+          xcode-project use-profiles --project "$CM_BUILD_DIR/iosApp/Sumizuri.xcodeproj"
+      - name: Build signed TestFlight IPA
+        script: |
+          set -euo pipefail
+          mkdir -p build/ios/logs
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/iosApp/Sumizuri.xcodeproj" \
+            --scheme Sumizuri \
+            --config Release \
+            --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO MARKETING_VERSION=$SUMIZURI_VERSION CURRENT_PROJECT_VERSION=$SUMIZURI_VERSION_CODE" 2>&1 | tee build/ios/logs/build-ipa.log
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/xcarchive/**/*.dSYM
+      - build/ios/logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # Create this group in App Store Connect > Sumizuri > TestFlight first.
+        beta_groups:
+          - Sumizuri Dev
+        submit_to_app_store: false
