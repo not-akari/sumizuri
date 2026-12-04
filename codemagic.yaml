@@ -81,7 +81,8 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        # Create this group in App Store Connect > Sumizuri > TestFlight first.
+        # Create these groups in App Store Connect > Sumizuri > TestFlight first: Sumizuri Dev as an internal group, Sumizuri External Testers as an external group. Publishing fails while a listed group does not exist. Builds for an external group wait for Apple's Beta App Review before testers can install them.
         beta_groups:
           - Sumizuri Dev
+          - Sumizuri External Testers
         submit_to_app_store: false
