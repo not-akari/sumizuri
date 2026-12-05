@@ -1,0 +1,19 @@
+[package]
+name = "sumizuri-debug-java"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+jni-sys = "0.3"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
