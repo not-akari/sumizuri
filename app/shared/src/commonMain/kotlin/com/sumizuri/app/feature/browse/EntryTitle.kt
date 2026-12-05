@@ -18,5 +18,7 @@ fun SourceEntry.asTitle(kind: Kind, sourceId: String = ""): Title = Title(
     author = author.orEmpty(),
     genres = genres,
     webUrl = webUrl,
+    rating = rating,
+    ageRating = ageRating,
     inLibrary = false,
 )

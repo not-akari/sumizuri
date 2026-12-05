@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.tv.title
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +78,9 @@ internal fun TvPreviewRoute(
         )
     }
     val state by model.state.collectAsStateWithLifecycle()
+    // A title that is saved already opens as its saved page in place of the preview.
+    val saved by model.saved.collectAsStateWithLifecycle()
+    LaunchedEffect(saved) { saved?.let(onSaved) }
     val guard = rememberDuplicateGuard(onOpen = onSaved)
     val calls = remember(model, onSaved, onRead, guard) {
         TvTitleCalls(
