@@ -632,6 +632,8 @@
     <string name="shelves_delete">Delete</string>
     <string name="shelves_delete_message">The titles stay in the library.</string>
     <string name="shelves_exclude">Exclude from updates</string>
+    <string name="shelves_adult">18+ shelf</string>
+    <string name="shelves_adult_hint">Hidden with its titles while 18+ titles are hidden</string>
     <plurals name="library_remove_message">
         <item quantity="one">%1$d title leaves your library. Its chapters and marks stay if you add it again.</item>
         <item quantity="other">%1$d titles leave your library. Their chapters and marks stay if you add them again.</item>
@@ -2183,10 +2185,8 @@
     <string name="secure_screen_always">Always</string>
     <string name="incognito_mode">Incognito mode</string>
     <string name="search_history">Remember searches</string>
-    <string name="hide_age_rated">Titles for older readers</string>
-    <string name="hide_age_rated_hint">Some sources rate each title with the youngest age it is for. Titles from that age up are left out of their lists and searches. Sources that do not rate titles show everything.</string>
-    <string name="hide_age_none">Show all</string>
-    <string name="hide_age_from">Hide %1$d+</string>
+    <string name="hide_age_rated">Hide 18+ titles</string>
+    <string name="hide_age_rated_hint">Titles for adults are left out of the library, Browse, and the lists and searches of sources. A title counts by what its source says or by its genres. Shelves marked 18+ hide with their titles.</string>
     <string name="search_history_hint">Recent searches show under the search field while it is empty. They stay on this device, and none are kept while reading incognito.</string>
     <string name="search_history_clear">Clear</string>
     <string name="incognito_mode_hint">Reading isn't saved to progress or history</string>

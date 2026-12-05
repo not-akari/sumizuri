@@ -35,6 +35,7 @@ import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.net.siteNameOf
+import com.sumizuri.app.feature.settings.system.AgeLimitButton
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_turned_off
 import com.sumizuri.app.shared.resources.extensions_empty
@@ -277,6 +278,8 @@ private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders,
         else -> null
     }
     PageTopBar(stringResource(Res.string.extensions_repos), subtitle = subtitle, onBack = calls.onBack) {
+        // Hides the sources for adults here and in the rest of Browse, with the titles for adults in the library.
+        AgeLimitButton()
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             if (updates.checking) {
                 InkCircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

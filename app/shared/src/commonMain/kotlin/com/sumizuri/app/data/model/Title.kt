@@ -23,6 +23,8 @@ data class Title(
     val favorite: Boolean = false,
     // How many chapters the title has, to work out how far the reader is through it.
     val chapterCount: Int = 0,
+    // The youngest age the source says the title is for, or null when it does not rate titles one by one.
+    val ageRating: Int? = null,
 ) {
     // A colour for the painted cover, taken from the name so it never changes.
     val hue: Float get() = name.fold(7) { sum, char -> sum * 31 + char.code }.mod(360).toFloat()

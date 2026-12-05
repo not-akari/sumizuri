@@ -29,10 +29,6 @@ import com.sumizuri.app.feature.settings.GlobalReaderViewModel
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.cancel
-import com.sumizuri.app.shared.resources.hide_age_from
-import com.sumizuri.app.shared.resources.hide_age_none
-import com.sumizuri.app.shared.resources.hide_age_rated
-import com.sumizuri.app.shared.resources.hide_age_rated_hint
 import com.sumizuri.app.shared.resources.incognito_mode
 import com.sumizuri.app.shared.resources.incognito_mode_hint
 import com.sumizuri.app.shared.resources.lock_after
@@ -95,7 +91,6 @@ fun SecurityRoute(onBack: () -> Unit) {
     val reader = viewModel { GlobalReaderViewModel(container.reading) }
     val reading by reader.settings.collectAsStateWithLifecycle()
     val searchHistory by container.searchHistory.on.collectAsStateWithLifecycle(true)
-    val hideFromAge by container.settings.number(SettingKey.HideFromAge, 0).collectAsStateWithLifecycle(0)
     var pinDialog by remember { mutableStateOf(false) }
     var noSystemLock by remember { mutableStateOf(false) }
     // The lock of the phone is asked for once before it is turned on, so it is known to work.
@@ -197,19 +192,8 @@ fun SecurityRoute(onBack: () -> Unit) {
                     }
                 }, Res.string.search_history_hint)
             }
-            // Sources that rate their titles one by one can leave out the ones for older readers.
-            padded {
-                ChoiceSetting(Res.string.hide_age_rated, listOf(0, 16, 18), hideFromAge, { age ->
-                    when (age) {
-                        0 -> stringResource(Res.string.hide_age_none)
-                        else -> stringResource(Res.string.hide_age_from, age)
-                    }
-                }, hint = Res.string.hide_age_rated_hint) { age ->
-                    scope.launch {
-                        container.settings.setNumber(SettingKey.HideFromAge, age)
-                    }
-                }
-            }
+            // Titles for older readers can be left out everywhere they show.
+            padded { AgeLimitChoice() }
         }
     }
     if (pinDialog) {

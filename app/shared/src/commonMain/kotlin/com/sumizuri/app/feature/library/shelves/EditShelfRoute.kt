@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Explicit
 import androidx.compose.material.icons.outlined.UpdateDisabled
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,8 @@ import com.sumizuri.app.shared.resources.edit_name
 import com.sumizuri.app.shared.resources.rule_own_order
 import com.sumizuri.app.shared.resources.rule_status
 import com.sumizuri.app.shared.resources.save
+import com.sumizuri.app.shared.resources.shelves_adult
+import com.sumizuri.app.shared.resources.shelves_adult_hint
 import com.sumizuri.app.shared.resources.shelves_delete
 import com.sumizuri.app.shared.resources.shelves_delete_message
 import com.sumizuri.app.shared.resources.shelves_edit
@@ -96,6 +99,7 @@ private fun EditShelfScreen(
 ) {
     var name by remember(shelf.id) { mutableStateOf(shelf.name) }
     var exclude by remember(shelf.id) { mutableStateOf(shelf.excludeFromUpdate) }
+    var adult by remember(shelf.id) { mutableStateOf(shelf.adult) }
     var kind by remember(shelf.id) { mutableStateOf(shelf.kind) }
     var rule by remember(shelf.id) { mutableStateOf(shelf.rule) }
     var status by remember(shelf.id) { mutableStateOf(shelf.status) }
@@ -103,7 +107,7 @@ private fun EditShelfScreen(
     var matchAll by remember(shelf.id) { mutableStateOf(shelf.matchAll) }
     var leaving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    val edit = ShelfEdit(name, exclude, kind, rule, status, conditions, matchAll)
+    val edit = ShelfEdit(name, exclude, kind, rule, status, conditions, matchAll, adult)
     val dirty = edit.differsFrom(shelf)
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = dirty) {
         leaving = true
@@ -160,6 +164,15 @@ private fun EditShelfScreen(
                     exclude,
                     { exclude = it },
                     icon = Icons.Outlined.UpdateDisabled,
+                )
+            }
+            padded {
+                SwitchSetting(
+                    Res.string.shelves_adult,
+                    adult,
+                    { adult = it },
+                    hint = Res.string.shelves_adult_hint,
+                    icon = Icons.Outlined.Explicit,
                 )
             }
         }

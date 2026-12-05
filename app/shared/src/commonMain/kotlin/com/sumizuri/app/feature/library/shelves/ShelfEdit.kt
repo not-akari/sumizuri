@@ -15,11 +15,13 @@ internal class ShelfEdit(
     val status: Status?,
     val conditions: List<ShelfCondition>,
     val matchAll: Boolean,
+    val adult: Boolean,
 ) {
     // Whether anything here is not what the shelf has now.
     fun differsFrom(shelf: Category): Boolean =
         name.trim() != shelf.name || exclude != shelf.excludeFromUpdate || kind != shelf.kind || rule != shelf.rule ||
-            status != shelf.status || conditions != shelf.conditions || matchAll != shelf.matchAll
+            status != shelf.status || conditions != shelf.conditions || matchAll != shelf.matchAll ||
+            adult != shelf.adult
 }
 
 // What the page of the shelves can ask for.

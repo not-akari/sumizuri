@@ -38,6 +38,9 @@ interface CategoryDao {
     @Query("UPDATE category SET excludeFromUpdate = :exclude WHERE id = :id")
     suspend fun setExcluded(id: Long, exclude: Boolean)
 
+    @Query("UPDATE category SET adult = :adult WHERE id = :id")
+    suspend fun setAdult(id: Long, adult: Boolean)
+
     @Query(
         "UPDATE category SET sortField = :sortField, sortAscending = :ascending, thenField = :thenField, thenAscending = :thenAscending, statusFilter = :status WHERE id = :id",
     )

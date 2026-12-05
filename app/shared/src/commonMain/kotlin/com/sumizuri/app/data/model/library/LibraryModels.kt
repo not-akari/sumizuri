@@ -24,6 +24,8 @@ data class Category(
     // What puts titles on the shelf by itself: the conditions, and whether a title must meet all of them or any one. A shelf with none holds only the titles put on it.
     val conditions: List<ShelfCondition> = emptyList(),
     val matchAll: Boolean = true,
+    // Marked as 18+ by the person, which hides the shelf while titles for older readers are hidden.
+    val adult: Boolean = false,
 ) {
     // The conditions that have a value, which are the ones that count.
     private val active: List<ShelfCondition> get() = conditions.filter { it.complete }

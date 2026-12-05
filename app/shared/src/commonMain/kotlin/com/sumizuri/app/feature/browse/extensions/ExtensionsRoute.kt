@@ -67,7 +67,7 @@ fun ReposRoute(
     val care = viewModel { SourceCare(container.sources, container.manager, container.session, container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val removing by care.removing.collectAsStateWithLifecycle()
-    val installed by remember(container) { container.sources.installed }.collectAsStateWithLifecycle(emptyList())
+    val installed by remember(container) { container.sources.shown }.collectAsStateWithLifecycle(emptyList())
     val pinned by remember(container) { container.session.browsePinned() }.collectAsStateWithLifecycle(emptySet())
     val missing by remember(container) { container.library.unreachableTitles() }.collectAsStateWithLifecycle(emptyList())
     val linking by container.matcher.linking.collectAsStateWithLifecycle()

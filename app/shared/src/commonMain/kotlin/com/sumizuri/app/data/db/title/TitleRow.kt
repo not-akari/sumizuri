@@ -16,6 +16,7 @@ data class TitleRow(
     val webUrl: String?,
     val addedAt: Long,
     val favorite: Boolean,
+    val ageRating: Int? = null,
 )
 
 // Where a title came from, which is what a refresh needs to ask the source again.

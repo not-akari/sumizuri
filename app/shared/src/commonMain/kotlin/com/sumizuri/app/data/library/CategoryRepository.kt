@@ -33,6 +33,7 @@ class CategoryRepository(private val db: AppDatabase) {
                     kind = Kind.entries.firstOrNull { it.code == row.kind },
                     conditions = ShelfConditions.decode(row.conditions),
                     matchAll = row.matchAll,
+                    adult = row.adult,
                 )
             }
         }
@@ -102,6 +103,8 @@ class CategoryRepository(private val db: AppDatabase) {
         db.categories().setConditions(id, ShelfConditions.encode(conditions), matchAll)
 
     suspend fun setExcluded(id: Long, exclude: Boolean) = db.categories().setExcluded(id, exclude)
+
+    suspend fun setAdult(id: Long, adult: Boolean) = db.categories().setAdult(id, adult)
 
     // Puts the shelves in the order of the ids.
     suspend fun reorder(ids: List<Long>) {

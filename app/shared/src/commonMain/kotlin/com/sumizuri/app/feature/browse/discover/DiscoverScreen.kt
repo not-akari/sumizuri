@@ -50,6 +50,7 @@ import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.share.ShareKind
 import com.sumizuri.app.feature.browse.manage.SourceCalls
 import com.sumizuri.app.feature.lists.libraryGrid
+import com.sumizuri.app.feature.settings.system.AgeLimitButton
 import com.sumizuri.app.feature.share.ShareDialog
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_add_section
@@ -308,6 +309,8 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
             }
             return@PageTopBar
         }
+        // Hides the sources and titles for adults, the same setting as on the page of the sources and in the library.
+        AgeLimitButton()
         if (state.sourceCount > 0) {
             IconButton({
                 calls.onSearch(state.kind)

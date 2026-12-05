@@ -36,4 +36,6 @@ data class TitleEntity(
     @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
     // The id of the same title listed by volume, when its source offers that, which shows the switch between chapters and volumes.
     val volumesId: String? = null,
+    // The youngest age the title is for when its source rates titles one by one, such as 18, or null when it does not.
+    val ageRating: Int? = null,
 )

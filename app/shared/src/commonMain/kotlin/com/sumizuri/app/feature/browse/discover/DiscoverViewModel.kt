@@ -84,7 +84,7 @@ internal class DiscoverViewModel(
 
     // The strip and the mix of the kind on show. The library can hold thousands of titles, so this is worked out once, away from the screen, and shared, and picking a source in the strip does not work it out again.
     private val shelf = combine(
-        sources.installed,
+        sources.shown,
         library.library,
         kind,
         keeping,

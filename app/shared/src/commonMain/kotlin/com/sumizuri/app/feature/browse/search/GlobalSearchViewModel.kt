@@ -43,7 +43,7 @@ class GlobalSearchViewModel(
 
     init {
         viewModelScope.launch {
-            installed = sources.installed.first().filter { it.enabled }
+            installed = sources.shown.first().filter { it.enabled }
             val kinds = Kind.entries.filter { kind -> installed.any { it.kind == kind } }
             // It starts in every kind, so manga, novels and anime are all found by one search, unless the page that opened it asked for one.
             mutable.update { it.copy(loaded = true, kinds = kinds, kind = initialKind?.let(Kind::fromCode)) }
