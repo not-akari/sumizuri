@@ -2184,6 +2184,8 @@
     <string name="incognito_mode">Incognito mode</string>
     <string name="search_history">Remember searches</string>
     <string name="hide_age_rated">Titles for older readers</string>
+    <string name="player_landscape_hold">Keep the screen sideways</string>
+    <string name="player_landscape_free">Let the screen turn</string>
     <string name="hide_age_rated_hint">Some sources rate each title with the youngest age it is for. Titles from that age up are left out of their lists and searches. Sources that do not rate titles show everything.</string>
     <string name="hide_age_none">Show all</string>
     <string name="hide_age_from">Hide %1$d+</string>

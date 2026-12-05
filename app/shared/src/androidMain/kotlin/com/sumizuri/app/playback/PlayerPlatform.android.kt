@@ -19,6 +19,10 @@ actual val touchPlayer: Boolean = true
 
 actual val keyedPlaylists: Boolean = true
 
+actual val landscapeLockable: Boolean = false
+
+actual fun holdLandscape(on: Boolean) = Unit
+
 // How long the fade stays the way the screen turns after the player closes, so the turn back fades too.
 private const val TurnBackMs = 1500L
 
