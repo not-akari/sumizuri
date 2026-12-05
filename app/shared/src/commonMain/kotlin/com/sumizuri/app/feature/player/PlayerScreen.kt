@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,7 +72,6 @@ import com.sumizuri.app.ui.kit.input.rememberFilePicker
 import kotlinx.coroutines.delay
 
 // How far the arrow keys jump, how long the jump icon stays, how long the button to unlock stays, and the room kept under the buttons over the video while the controls show and while they are hidden.
-private const val ArrowJumpMs = 5000L
 private const val FlashMs = 550L
 private const val UnlockMs = 2000L
 private const val IslandSettleMs = 450L
@@ -293,32 +293,27 @@ internal fun PlayerScreen(session: PlayerSession, engine: PlayerEngine, onClose:
         },
     )
 
+    // The keys and the mouse buttons of the player, as the person bound them, told what the screen can do now.
+    val keyCalls = remember(engine, session) { PlayerKeyCalls(engine, session) }
+    SideEffect {
+        keyCalls.screen = PlayerKeyScreen(
+            ::playPause, ::seekBy, ::skip, ::volumeBy, ::skipMarker, ::cycleFit, ::back, ::show, ::toggle,
+            open = calls.onOpen,
+            lock = calls.onLock,
+            toggleLog = { logShown = !logShown },
+            loadSubtitle = pickSubtitle,
+            fullscreen = fullscreen?.toggle,
+            mini = calls.onMini,
+        )
+    }
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(focus)
             .focusable()
-            .onPreviewKeyEvent { event ->
-                val plain = event.type == KeyEventType.KeyDown && !event.isCtrlPressed && !event.isAltPressed
-                if (!plain) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.Spacebar, Key.K -> playPause()
-                    Key.DirectionLeft -> seekBy(-ArrowJumpMs)
-                    Key.DirectionRight -> seekBy(ArrowJumpMs)
-                    Key.J -> skip(false)
-                    Key.L -> skip(true)
-                    Key.DirectionUp -> volumeBy(5)
-                    Key.DirectionDown -> volumeBy(-5)
-                    Key.M -> engine.setVolume(if (engine.state.value.volume > 0) 0 else 100)
-                    Key.F -> fullscreen?.toggle()
-                    Key.N -> if (state.hasNext) session.nextEpisode()
-                    Key.P -> if (state.hasPrevious) session.previousEpisode()
-                    Key.Escape -> back()
-                    else -> return@onPreviewKeyEvent false
-                }
-                true
-            }.pointerInput(touchPlayer) {
+            .playerKeys(keyCalls)
+            .pointerInput(touchPlayer) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()

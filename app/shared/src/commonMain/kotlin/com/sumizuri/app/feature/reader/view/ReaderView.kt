@@ -14,8 +14,8 @@ class ReaderView(
     val startFraction: Double,
     val onCount: (Int) -> Unit,
     val onToggleControls: () -> Unit,
-    // Does what the viewer does not do itself, such as opening the next chapter or the options. It says whether it did.
-    val onCommon: (ReaderAction) -> Boolean,
+    // Does what the viewer does not do itself, such as opening the next chapter or the options, with the value a key set for it. It says whether it did.
+    val onCommon: (ReaderAction, value: Float?) -> Boolean,
     // Called when the pages in view are the last few that are loaded, so the next chapter can be added.
     val onNearEnd: () -> Unit,
     // Whether the long scroll moves by itself, how fast in dp each second, and what to call when it stops.

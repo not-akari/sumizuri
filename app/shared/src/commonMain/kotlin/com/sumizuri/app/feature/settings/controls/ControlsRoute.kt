@@ -11,10 +11,10 @@ fun ControlsRoute(page: ControlsPage, onBack: () -> Unit) {
     val model = viewModel(key = "controls_${page.name}") { ControlsViewModel(container.controls) }
     val reader by model.reader.collectAsStateWithLifecycle()
     val app by model.app.collectAsStateWithLifecycle()
+    val binds by model.binds.collectAsStateWithLifecycle()
     when (page) {
-        ControlsPage.ReaderKeys -> ReaderKeysPage(reader, model::onReader, onBack)
+        ControlsPage.Keys -> KeysPage(binds, reader, model::onBinds, model::onReader, onBack)
         ControlsPage.TapZones -> TapZonesPage(reader, model::onReader, onBack)
-        ControlsPage.Shortcuts -> ShortcutsPage(app, model::onApp, onBack)
         ControlsPage.Gestures -> GesturesPage(app, model::onApp, onBack)
     }
 }

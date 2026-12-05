@@ -16,9 +16,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import com.sumizuri.app.data.model.controls.KeyBind
+import com.sumizuri.app.data.model.controls.KeyPlace
 import com.sumizuri.app.data.model.controls.ReaderAction
 import com.sumizuri.app.data.model.controls.TapLayout
+import com.sumizuri.app.data.model.controls.readerActionOf
 import com.sumizuri.app.feature.reader.at
+import com.sumizuri.app.ui.controls.LocalKeyBinds
 import com.sumizuri.app.ui.controls.LocalReaderControls
 import com.sumizuri.app.ui.controls.mouseChords
 import com.sumizuri.app.ui.controls.toChord
@@ -27,15 +31,19 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Turns the keys and the taps into the actions the person bound to them. A tap is looked up in the grid of the layout by how far across and down it landed. The callback says whether it did the action and is told whether it came from a tap, since a tap and a key may move by different steps.
+// Turns the keys and the taps into the actions the person bound to them. A key runs every step of its binding in turn. A tap is looked up in the grid of the layout by how far across and down it landed. The callback says whether it did the action, and is told whether it came from a tap, since a tap and a key may move by different steps, and the value a key set for the action, such as the share of the screen for a scroll.
 @Composable
-fun Modifier.readerInput(layout: TapLayout, onAction: (action: ReaderAction, tap: Boolean) -> Boolean): Modifier {
+fun Modifier.readerInput(
+    layout: TapLayout,
+    onAction: (action: ReaderAction, tap: Boolean, value: Float?) -> Boolean,
+): Modifier {
     val focus = remember { FocusRequester() }
     val controls by rememberUpdatedState(LocalReaderControls.current)
+    val binds by rememberUpdatedState(LocalKeyBinds.current)
     val act by rememberUpdatedState(onAction)
     LaunchedEffect(Unit) { focus.requestFocus() }
     return this
-        .mouseChords { chord -> controls.actionForKey(chord)?.let { act(it, false) } ?: false }
+        .mouseChords { chord -> runBind(binds.find(KeyPlace.Reader, chord), act) }
         .focusRequester(focus)
         .focusable()
         .onPreviewKeyEvent { event ->
@@ -43,32 +51,42 @@ fun Modifier.readerInput(layout: TapLayout, onAction: (action: ReaderAction, tap
             if (controls.volumeKeys && (event.key == Key.VolumeDown || event.key == Key.VolumeUp)) {
                 if (event.type == KeyEventType.KeyDown) {
                     val forward = (event.key == Key.VolumeDown) != controls.volumeInverted
-                    act(if (forward) ReaderAction.NextPage else ReaderAction.PreviousPage, false)
+                    act(if (forward) ReaderAction.NextPage else ReaderAction.PreviousPage, false, null)
                 }
                 return@onPreviewKeyEvent true
             }
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            val action = event.toChord()?.let { controls.actionForKey(it) } ?: return@onPreviewKeyEvent false
-            act(action, false)
+            val bind = event.toChord()?.let { binds.find(KeyPlace.Reader, it) } ?: return@onPreviewKeyEvent false
+            runBind(bind, act)
         }.pointerInput(Unit) {
             // A tap that shows or hides the controls waits a moment for a second tap, since two taps zoom the page and should not bring the controls up as well.
             coroutineScope {
                 var pending: Job? = null
                 detectTapGestures(
                     onPress = { pending?.cancel() },
-                    onLongPress = { if (controls.longTapMenu) act(ReaderAction.PageMenu, true) },
+                    onLongPress = { if (controls.longTapMenu) act(ReaderAction.PageMenu, true, null) },
                     onTap = { at ->
                         val action = controls.actionForTap(layout, at.x / size.width, at.y / size.height)
                         if (action == ReaderAction.ToggleControls) {
                             pending = launch {
                                 delay(viewConfiguration.doubleTapTimeoutMillis)
-                                act(action, true)
+                                act(action, true, null)
                             }
                         } else if (action != null) {
-                            act(action, true)
+                            act(action, true, null)
                         }
                     },
                 )
             }
         }
+}
+
+// Runs the steps of a binding of the reader in turn, and says whether any of them was done.
+private fun runBind(bind: KeyBind?, act: (ReaderAction, Boolean, Float?) -> Boolean): Boolean {
+    var done = false
+    for (step in bind?.steps.orEmpty()) {
+        val action = readerActionOf(step.action) ?: continue
+        if (act(action, false, step.value)) done = true
+    }
+    return done
 }

@@ -21,6 +21,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import com.sumizuri.app.data.model.controls.AppShortcut
+import com.sumizuri.app.data.model.controls.KeyBind
+import com.sumizuri.app.data.model.controls.KeyPlace
+import com.sumizuri.app.data.model.controls.appShortcutOf
 import com.sumizuri.app.ui.tv.LocalTv
 import com.sumizuri.app.ui.tv.TvFocusMemory
 import kotlinx.coroutines.delay
@@ -42,7 +45,7 @@ private val RemoteKeys = setOf(
 @Composable
 fun Modifier.appShortcuts(onShortcut: (AppShortcut) -> Boolean): Modifier {
     val focus = remember { FocusRequester() }
-    val gestures by rememberUpdatedState(LocalAppGestures.current)
+    val binds by rememberUpdatedState(LocalKeyBinds.current)
     val act by rememberUpdatedState(onShortcut)
     val tv = LocalTv.current
     val manager = LocalFocusManager.current
@@ -59,7 +62,7 @@ fun Modifier.appShortcuts(onShortcut: (AppShortcut) -> Boolean): Modifier {
         if (!TvFocusMemory.restore()) manager.moveFocus(FocusDirection.Next)
     }
     return this
-        .mouseChords { chord -> gestures.shortcutFor(chord)?.let(act) ?: false }
+        .mouseChords { chord -> runShortcuts(binds.find(KeyPlace.Everywhere, chord), act) }
         .onFocusChanged { state ->
             holding = state.isFocused
             if (tv && !state.hasFocus) lost++
@@ -71,7 +74,14 @@ fun Modifier.appShortcuts(onShortcut: (AppShortcut) -> Boolean): Modifier {
                 manager.moveFocus(FocusDirection.Next)
                 return@onPreviewKeyEvent true
             }
-            val shortcut = event.toChord()?.let { gestures.shortcutFor(it) } ?: return@onPreviewKeyEvent false
-            act(shortcut)
+            val bind = event.toChord()?.let { binds.find(KeyPlace.Everywhere, it) } ?: return@onPreviewKeyEvent false
+            runShortcuts(bind, act)
         }
+}
+
+// Runs the steps of a binding of the whole app in turn, and says whether any of them was done.
+private fun runShortcuts(bind: KeyBind?, act: (AppShortcut) -> Boolean): Boolean {
+    var done = false
+    for (step in bind?.steps.orEmpty()) if (appShortcutOf(step.action)?.let(act) == true) done = true
+    return done
 }

@@ -42,8 +42,6 @@ data class ReaderControls(
 
     fun geometryOf(layout: TapLayout): TapGeometry = geometry[layout] ?: TapGeometry()
 
-    fun actionForKey(pressed: KeyChord): ReaderAction? = keys.entries.firstOrNull { pressed in it.value }?.key
-
     // The action of the cell under a tap, given as how far across and down it landed from 0 to 1.
     fun actionForTap(layout: TapLayout, x: Float, y: Float): ReaderAction? {
         val sizes = geometryOf(layout)
@@ -56,23 +54,6 @@ data class ReaderControls(
         }
         return tapZones.getValue(layout)[band(y, sizes.edgeY) * 3 + band(x, sizes.edgeX)]
     }
-
-    // The chord goes to the action, and is taken from any other action that had it.
-    fun withKey(action: ReaderAction, chord: KeyChord): ReaderControls = copy(keys = keys.mapValues { (own, chords) -> if (own == action) chords.filter { it != chord } + chord else chords.filter { it != chord } })
-
-    fun withoutKey(action: ReaderAction, chord: KeyChord): ReaderControls = copy(keys = keys.mapValues { (own, chords) -> if (own == action) chords.filter { it != chord } else chords })
-
-    // The keys of one action back to the usual, leaving out any that another action holds now.
-    fun withKeysReset(action: ReaderAction): ReaderControls {
-        val taken = keys
-            .filterKeys { it != action }
-            .values
-            .flatten()
-            .toSet()
-        return copy(keys = keys + (action to DefaultKeys.getValue(action).filter { it !in taken }))
-    }
-
-    fun withAllKeysReset(): ReaderControls = copy(keys = DefaultKeys)
 
     fun withTapZone(layout: TapLayout, zone: Int, action: ReaderAction?): ReaderControls = copy(tapZones = tapZones + (layout to tapZones.getValue(layout).toMutableList().also { it[zone] = action }))
 

@@ -1,36 +1,62 @@
 package com.sumizuri.app.data.model.controls
 
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.shortcut_appearance
 import com.sumizuri.app.shared.resources.shortcut_back
+import com.sumizuri.app.shared.resources.shortcut_backup
+import com.sumizuri.app.shared.resources.shortcut_download_settings
 import com.sumizuri.app.shared.resources.shortcut_forward
+import com.sumizuri.app.shared.resources.shortcut_fullscreen
+import com.sumizuri.app.shared.resources.shortcut_global_search
 import com.sumizuri.app.shared.resources.shortcut_go_browse
 import com.sumizuri.app.shared.resources.shortcut_go_history
 import com.sumizuri.app.shared.resources.shortcut_go_library
 import com.sumizuri.app.shared.resources.shortcut_go_profile
 import com.sumizuri.app.shared.resources.shortcut_go_updates
 import com.sumizuri.app.shared.resources.shortcut_help
+import com.sumizuri.app.shared.resources.shortcut_import
+import com.sumizuri.app.shared.resources.shortcut_keys
+import com.sumizuri.app.shared.resources.shortcut_lists
+import com.sumizuri.app.shared.resources.shortcut_logs
 import com.sumizuri.app.shared.resources.shortcut_next_tab
+import com.sumizuri.app.shared.resources.shortcut_player_settings
 import com.sumizuri.app.shared.resources.shortcut_previous_tab
+import com.sumizuri.app.shared.resources.shortcut_reader_settings
 import com.sumizuri.app.shared.resources.shortcut_refresh
 import com.sumizuri.app.shared.resources.shortcut_scroll_top
 import com.sumizuri.app.shared.resources.shortcut_search
 import com.sumizuri.app.shared.resources.shortcut_settings
+import com.sumizuri.app.shared.resources.shortcut_shelves
+import com.sumizuri.app.shared.resources.shortcut_sources
 import org.jetbrains.compose.resources.StringResource
 
-// What a key can do anywhere in the app, outside the reader.
-enum class AppShortcut(val label: StringResource) {
-    NextTab(Res.string.shortcut_next_tab),
-    PreviousTab(Res.string.shortcut_previous_tab),
-    GoToLibrary(Res.string.shortcut_go_library),
-    GoToUpdates(Res.string.shortcut_go_updates),
-    GoToHistory(Res.string.shortcut_go_history),
-    GoToBrowse(Res.string.shortcut_go_browse),
-    GoToProfile(Res.string.shortcut_go_profile),
-    Search(Res.string.shortcut_search),
-    ScrollToTop(Res.string.shortcut_scroll_top),
-    RefreshLibrary(Res.string.shortcut_refresh),
-    OpenSettings(Res.string.shortcut_settings),
-    GoBack(Res.string.shortcut_back),
-    GoForward(Res.string.shortcut_forward),
-    ShowShortcuts(Res.string.shortcut_help),
+// What a key can do anywhere in the app, outside the reader, with the group it is listed under.
+enum class AppShortcut(val label: StringResource, val group: BindGroup) {
+    NextTab(Res.string.shortcut_next_tab, BindGroup.Tabs),
+    PreviousTab(Res.string.shortcut_previous_tab, BindGroup.Tabs),
+    GoToLibrary(Res.string.shortcut_go_library, BindGroup.Tabs),
+    GoToUpdates(Res.string.shortcut_go_updates, BindGroup.Tabs),
+    GoToHistory(Res.string.shortcut_go_history, BindGroup.Tabs),
+    GoToBrowse(Res.string.shortcut_go_browse, BindGroup.Tabs),
+    GoToProfile(Res.string.shortcut_go_profile, BindGroup.Tabs),
+    Search(Res.string.shortcut_search, BindGroup.App),
+    ScrollToTop(Res.string.shortcut_scroll_top, BindGroup.App),
+    RefreshLibrary(Res.string.shortcut_refresh, BindGroup.App),
+    OpenSettings(Res.string.shortcut_settings, BindGroup.Open),
+    GoBack(Res.string.shortcut_back, BindGroup.App),
+    GoForward(Res.string.shortcut_forward, BindGroup.App),
+    ShowShortcuts(Res.string.shortcut_help, BindGroup.App),
+    Fullscreen(Res.string.shortcut_fullscreen, BindGroup.App),
+    GlobalSearch(Res.string.shortcut_global_search, BindGroup.App),
+    OpenShelves(Res.string.shortcut_shelves, BindGroup.Open),
+    OpenLists(Res.string.shortcut_lists, BindGroup.Open),
+    OpenSources(Res.string.shortcut_sources, BindGroup.Open),
+    OpenBackup(Res.string.shortcut_backup, BindGroup.Open),
+    OpenImport(Res.string.shortcut_import, BindGroup.Open),
+    OpenLogs(Res.string.shortcut_logs, BindGroup.Open),
+    OpenKeys(Res.string.shortcut_keys, BindGroup.Open),
+    OpenAppearance(Res.string.shortcut_appearance, BindGroup.Open),
+    OpenReaderSettings(Res.string.shortcut_reader_settings, BindGroup.Open),
+    OpenPlayerSettings(Res.string.shortcut_player_settings, BindGroup.Open),
+    OpenDownloadSettings(Res.string.shortcut_download_settings, BindGroup.Open),
 }

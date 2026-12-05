@@ -72,6 +72,7 @@ import com.sumizuri.app.feature.settings.controls.ControlsViewModel
 import com.sumizuri.app.feature.settings.system.perfDetails
 import com.sumizuri.app.feature.sync.HandoffNotice
 import com.sumizuri.app.navigation.AppPrompts
+import com.sumizuri.app.playback.LocalFullscreen
 import com.sumizuri.app.feature.theme.ThemeViewModel
 import com.sumizuri.app.navigation.AppLinkEffects
 import com.sumizuri.app.navigation.Destination
@@ -94,6 +95,7 @@ import com.sumizuri.app.navigation.rememberBackInput
 import com.sumizuri.app.navigation.runShortcut
 import com.sumizuri.app.ui.UiRefreshRate
 import com.sumizuri.app.ui.controls.LocalAppGestures
+import com.sumizuri.app.ui.controls.LocalKeyBinds
 import com.sumizuri.app.ui.controls.LocalReaderControls
 import com.sumizuri.app.ui.controls.appShortcuts
 import com.sumizuri.app.ui.kit.cover.CoverFlight
@@ -206,6 +208,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     val controls = viewModel { ControlsViewModel(container.controls) }
     val readerControls by controls.reader.collectAsStateWithLifecycle()
     val gestures by controls.app.collectAsStateWithLifecycle()
+    val keyBinds by controls.binds.collectAsStateWithLifecycle()
     // The covers of the library for the background that shows them, read only while that background is in use, in a steady mix.
     val coverBackground = theme.options.background.style == BackgroundStyle.Covers
     val backdropCovers by remember(container, coverBackground) {
@@ -223,6 +226,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
             LocalTv provides remember { isTvDevice() },
             LocalReaderControls provides readerControls,
             LocalAppGestures provides gestures,
+            LocalKeyBinds provides keyBinds,
             LocalBackdropCovers provides backdropCovers,
         ) {
             val navigation = viewModel { NavigationViewModel(container.session, container.sources, container.library) }
@@ -260,6 +264,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                 scrollToTop = { scope.launch { ScrollTops.toTop() } },
                 showShortcuts = { shortcutsOpen = true },
                 goBack = backInput::back,
+                fullscreen = LocalFullscreen.current?.toggle,
             )
             val onShortcut: (AppShortcut) -> Boolean = { shortcut -> runShortcut(shortcut, place, navigation, tabs, actions) }
             // A second tap on the tab that is open does what the person chose for it.
@@ -367,7 +372,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                     OpeningCover(opening, ready)
                     }
                     }
-                    if (locked == false && shortcutsOpen) ShortcutsDialog(gestures) { shortcutsOpen = false }
+                    if (locked == false && shortcutsOpen) ShortcutsDialog(keyBinds) { shortcutsOpen = false }
                 }
                     }
                 }
