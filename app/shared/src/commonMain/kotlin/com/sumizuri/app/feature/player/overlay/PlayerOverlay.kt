@@ -30,12 +30,15 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
+import androidx.compose.material.icons.outlined.ScreenLockLandscape
+import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +63,8 @@ import com.sumizuri.app.shared.resources.player_back_seconds
 import com.sumizuri.app.shared.resources.player_close
 import com.sumizuri.app.shared.resources.player_forward_seconds
 import com.sumizuri.app.shared.resources.player_fullscreen_short
+import com.sumizuri.app.shared.resources.player_landscape_free
+import com.sumizuri.app.shared.resources.player_landscape_hold
 import com.sumizuri.app.shared.resources.player_lock_short
 import com.sumizuri.app.shared.resources.player_mini_short
 import com.sumizuri.app.shared.resources.player_next
@@ -230,6 +235,17 @@ private fun WindowButtons(volume: Int, fullscreen: Boolean, calls: OverlayCalls)
         }
         calls.onMini?.let {
             IconButton(it) { Icon(Icons.Outlined.PictureInPictureAlt, stringResource(Res.string.player_mini_short)) }
+        }
+        calls.landscape?.let { lock ->
+            IconButton(lock.onToggle) {
+                Icon(
+                    if (lock.held) Icons.Outlined.ScreenLockLandscape else Icons.Outlined.ScreenRotation,
+                    stringResource(
+                        if (lock.held) Res.string.player_landscape_free else Res.string.player_landscape_hold,
+                    ),
+                    tint = if (lock.held) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                )
+            }
         }
         val toggle = calls.onFullscreen
         if (toggle == null) {

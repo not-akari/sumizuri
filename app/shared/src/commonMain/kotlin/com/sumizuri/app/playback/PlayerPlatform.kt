@@ -18,6 +18,12 @@ expect val touchPlayer: Boolean
 // True where the player takes a playlist kept on the device with its key written in. The player of the iPhone asks keys only of the site.
 expect val keyedPlaylists: Boolean
 
+// True where the player offers a button that holds the screen on its side. Android turns the player sideways by itself and a computer has no sides, so only the iPhone has it.
+expect val landscapeLockable: Boolean
+
+// Holds the screen on its side while on, and lets it turn freely again when off.
+expect fun holdLandscape(on: Boolean)
+
 // Makes the window fill the whole screen and puts it back, for a computer. A phone has nothing to give.
 class FullscreenControl(val active: Boolean, val toggle: () -> Unit)
 

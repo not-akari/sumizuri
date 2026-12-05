@@ -2186,6 +2186,8 @@
     <string name="incognito_mode">Incognito mode</string>
     <string name="search_history">Remember searches</string>
     <string name="hide_age_rated">Hide 18+ titles</string>
+    <string name="player_landscape_hold">Keep the screen sideways</string>
+    <string name="player_landscape_free">Let the screen turn</string>
     <string name="hide_age_rated_hint">Titles for adults are left out of the library, Browse, and the lists and searches of sources. A title counts by what its source says or by its genres. Shelves marked 18+ hide with their titles.</string>
     <string name="search_history_hint">Recent searches show under the search field while it is empty. They stay on this device, and none are kept while reading incognito.</string>
     <string name="search_history_clear">Clear</string>
