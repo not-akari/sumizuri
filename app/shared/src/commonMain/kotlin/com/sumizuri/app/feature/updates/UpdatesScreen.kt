@@ -31,13 +31,9 @@ import com.sumizuri.app.feature.updates.row.feedHeading
 import com.sumizuri.app.feature.updates.row.groupByHeading
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.display_updates_title
-import com.sumizuri.app.shared.resources.selection_mark_read
 import com.sumizuri.app.shared.resources.undo
 import com.sumizuri.app.shared.resources.updates_empty
-import com.sumizuri.app.shared.resources.updates_mark_all_message
-import com.sumizuri.app.shared.resources.updates_mark_all_title
 import com.sumizuri.app.shared.resources.updates_marked
-import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.page.ListWithSide
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.PageGrid
@@ -49,7 +45,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 // The windows the page can open over itself.
-private enum class Window { None, Display, Failures, MarkAll, Upcoming }
+private enum class Window { None, Display, Failures, Upcoming }
 
 // The updates page as in the Flutter app. A bar on top, then the note about titles that could not be checked, the kinds and the shelves as tabs, and the new chapters that are not read, under a heading for each day. A list keeps a readable column with what comes next beside it when there is room, and a grid uses the whole width. Pulling the page down checks the library for new chapters, and a sideways swipe changes the shelf unless a swipe is set to mark a row read.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,9 +82,6 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
                     null
                 } else {
                     { window = Window.Upcoming }
-                },
-                onMarkAll = {
-                    window = Window.MarkAll
                 },
                 onUpdate = calls.onUpdate,
                 onCancelUpdate = calls.onCancelUpdate,
@@ -174,16 +167,5 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
             close()
             calls.onOpenTitle(id)
         }, close)
-
-        Window.MarkAll -> ConfirmDialog(
-            stringResource(Res.string.updates_mark_all_title),
-            stringResource(Res.string.updates_mark_all_message),
-            stringResource(Res.string.selection_mark_read),
-            onConfirm = {
-                markRead(state.items)
-                close()
-            },
-            onDismiss = close,
-        )
     }
 }
