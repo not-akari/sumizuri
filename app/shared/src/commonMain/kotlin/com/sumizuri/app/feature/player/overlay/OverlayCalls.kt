@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.player.overlay
 
+import com.sumizuri.app.feature.player.LandscapeLock
 import com.sumizuri.app.feature.player.picker.Picker
 
 // What the controls over the picture can do, given by the screen.
@@ -22,4 +23,6 @@ internal class OverlayCalls(
     val onMini: (() -> Unit)? = null,
     // Sets the sound from 0 to 100, where the player has a pointer instead of touch.
     val onVolume: ((Int) -> Unit)? = null,
+    // Holds the screen on its side, where the phone lets the app turn it.
+    val landscape: LandscapeLock? = null,
 )

@@ -53,6 +53,19 @@ private class NoticeShower :
 
 // What the screen of the iPhone needs from the app: the libraries, which live as long as the process, and the start of the things that run without a screen. The project in iosApp calls these.
 object IosApp {
+    // The sides the screen may take when nothing holds it: every side on an iPad, and all but upside down on an iPhone, as the Info.plist of the app says.
+    val freeSides: ULong
+        get() = if (UIDevice.currentDevice.userInterfaceIdiom ==
+            UIUserInterfaceIdiomPad
+        ) {
+            UIInterfaceOrientationMaskAll
+        } else {
+            UIInterfaceOrientationMaskAllButUpsideDown
+        }
+
+    // The sides the screen may take now, which the delegate of the app answers iOS with. A video that holds the screen on its side narrows them.
+    var screenSides: ULong = freeSides
+
     val profiles: ProfileHost by lazy {
         val folder = appFolder()
         val pages = IosRenderPageFactory()

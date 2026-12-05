@@ -23,14 +23,42 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.UIKitViewController
+import com.sumizuri.app.IosApp
 import com.sumizuri.app.data.model.player.SubtitleBackground
 import platform.AVFoundation.*
 import platform.AVKit.*
+import platform.Foundation.NSNumber
+import platform.Foundation.setValue
 import platform.UIKit.*
 
 actual val touchPlayer: Boolean = true
 
 actual val keyedPlaylists: Boolean = false
+
+actual val landscapeLockable: Boolean = true
+
+// The sides the screen may take are kept by the app, which the delegate of the app answers iOS with, and the window is asked to turn to them. iOS 16 turns it by its own call, and iOS 15 by setting the side of the device.
+actual fun holdLandscape(on: Boolean) {
+    val sides = if (on) UIInterfaceOrientationMaskLandscape else IosApp.freeSides
+    if (IosApp.screenSides == sides) return
+    IosApp.screenSides = sides
+    val scene =
+        UIApplication.sharedApplication.connectedScenes.firstOrNull { it is UIWindowScene } as? UIWindowScene ?: return
+    val major = UIDevice.currentDevice.systemVersion
+        .substringBefore('.')
+        .toIntOrNull() ?: 0
+    if (major >= 16) {
+        (scene.windows.firstOrNull() as? UIWindow)?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scene.requestGeometryUpdateWithPreferences(
+            UIWindowSceneGeometryPreferencesIOS(interfaceOrientations = sides),
+            errorHandler = null,
+        )
+    } else {
+        val side = if (on) UIInterfaceOrientationLandscapeRight else UIInterfaceOrientationPortrait
+        UIDevice.currentDevice.setValue(NSNumber(long = side), forKey = "orientation")
+        UIViewController.attemptRotationToDeviceOrientation()
+    }
+}
 
 // Turning the screen sideways and hiding the bars are done by the view controller of the app, which is not written yet.
 @Composable

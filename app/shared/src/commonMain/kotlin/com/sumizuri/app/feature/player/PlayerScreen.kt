@@ -254,6 +254,7 @@ internal fun PlayerScreen(session: PlayerSession, engine: PlayerEngine, onClose:
         onPreview = engine::thumbnailAt,
         onMini = mini?.let { control -> { control.enter(shape) } },
         onVolume = if (touchPlayer) null else ::volumeTo,
+        landscape = rememberLandscapeLock(),
     )
     val pickerCalls = PickerCalls(
         onClose = { picker = null },

@@ -34,6 +34,7 @@ private val DeviceNames = setOf(
     "library.update.wifiOnly",
     "library.update.notify",
     "library.update.noticeAsked",
+    "player.lockLandscape",
 )
 
 // The parts of the reader that depend on the screen in hand, for the defaults and for each title alike.
