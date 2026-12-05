@@ -6,9 +6,11 @@ import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.text.nowMillis
+import com.sumizuri.app.source.model.AgeLimit
 import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -18,6 +20,11 @@ class SourceRepository(private val db: AppDatabase, private val session: Session
     val installed: Flow<List<InstalledSource>> = db.sources().observeAll().map { rows ->
         rows.map(::toInstalled) +
             LocalSources.all
+    }
+
+    // The sources Browse shows: the installed ones, without those rated for the age from which the person hides titles.
+    val shown: Flow<List<InstalledSource>> = combine(installed, AgeLimit.changes) { all, hideFrom ->
+        if (hideFrom <= 0) all else all.filter { it.youngestAge() < hideFrom }
     }
 
     // Saving a source again, as an update does, keeps whether it is switched on and when it was last used.

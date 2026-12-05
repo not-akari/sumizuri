@@ -49,6 +49,9 @@ data class InstalledSource(
         .mapNotNull { (it["key"] as? JsonPrimitive)?.content }
         .toSet()
 
+    // The youngest age the whole source is for: 18 when its repo rated it adult, and 0 for the rest.
+    fun youngestAge(): Int = if ((json()?.get("contentRating") as? JsonPrimitive)?.content == "adult") 18 else 0
+
     private fun json(): JsonObject? = runCatching { Json.parseToJsonElement(extra) }.getOrNull() as? JsonObject
 
     private fun allImageHeaders(): Map<String, String> = (json()?.get("imageHeaders") as? JsonObject)

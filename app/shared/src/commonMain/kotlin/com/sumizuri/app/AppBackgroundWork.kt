@@ -203,7 +203,7 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
     // Sources leave out the titles rated for the age the person chose.
     LaunchedEffect(
         container,
-    ) { container.settings.number(SettingKey.HideFromAge, 0).collect { AgeLimit.hideFrom = it } }
+    ) { container.settings.number(SettingKey.HideFromAge, 0).collect { AgeLimit.hideFrom = if (it > 0) 18 else 0 } }
     // Sources may show a page to the person only while the app can be seen.
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

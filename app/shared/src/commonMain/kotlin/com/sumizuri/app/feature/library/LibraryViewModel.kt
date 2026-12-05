@@ -6,6 +6,7 @@ import com.sumizuri.app.core.flow.atMostEvery
 import com.sumizuri.app.core.perf.timed
 import com.sumizuri.app.data.library.CategoryRepository
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.youngestAge
 import com.sumizuri.app.data.model.FeedItem
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.SourceState
@@ -30,12 +31,14 @@ import com.sumizuri.app.data.sync.UpdateFailure
 import com.sumizuri.app.data.sync.UpdateProgress
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.library.top.settled
+import com.sumizuri.app.source.model.AgeLimit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -82,6 +85,14 @@ class LibraryViewModel(
 ) : ViewModel() {
     private val look = MutableStateFlow(Look())
 
+    // The age each installed source is rated for, read when the sources change.
+    private val sourceAges = sources.installed
+        .map { list ->
+            list.associate {
+                it.id to it.youngestAge()
+            }
+        }.distinctUntilChanged()
+
     // A number for the random order, new each time the library is opened.
     private val seed = Random.nextLong()
 
@@ -89,10 +100,22 @@ class LibraryViewModel(
     private val shown = combine(
         prefsRepository.prefs,
         shelves.categories,
-        ::Pair,
-    ).flatMapLatest { (saved, categories) ->
+        AgeLimit.changes,
+        ::Triple,
+    ).flatMapLatest { (saved, all, hideFrom) ->
+        // While titles for older readers are hidden, the shelves marked 18+ go with the titles on them, and so does every title rated for that age.
+        val adultShelves = if (hideFrom > 0) all.filter { it.adult }.map { it.id }.toSet() else emptySet()
+        val categories = all.filterNot { it.id in adultShelves }
         val prefs = saved.settled(categories)
-        library.entries(fieldsInUse(prefs, categories)).atMostEvery(ReorderGapMs).map { Shown(prefs, categories, it) }
+        val entries = library.entries(fieldsInUse(prefs, categories)).atMostEvery(ReorderGapMs)
+        if (hideFrom <= 0) return@flatMapLatest entries.map { Shown(prefs, categories, it) }
+        combine(entries, sourceAges) { list, ages ->
+            val kept = list.filter { entry ->
+                entry.categories.none { it in adultShelves } &&
+                    entry.title.youngestAge(ages[entry.title.sourceId] ?: 0) < hideFrom
+            }
+            Shown(prefs, categories, kept)
+        }
     }
 
     private val around =

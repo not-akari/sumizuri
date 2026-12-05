@@ -5,10 +5,10 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-private const val TITLE_ROW = "SELECT id, name, kind, coverUrl, status, summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite FROM title"
+private const val TITLE_ROW = "SELECT id, name, kind, coverUrl, status, summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite, ageRating FROM title"
 
 // The same without the summary, which is the longest text of a title and which no list shows. A library of tens of thousands of titles would otherwise hold it all in memory.
-private const val LIST_ROW = "SELECT id, name, kind, coverUrl, status, '' AS summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite FROM title"
+private const val LIST_ROW = "SELECT id, name, kind, coverUrl, status, '' AS summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite, ageRating FROM title"
 
 @Dao
 interface TitleDao {
@@ -141,6 +141,7 @@ interface TitleDao {
             rating = COALESCE(:rating, rating),
             webUrl = COALESCE(:webUrl, webUrl),
             volumesId = COALESCE(:volumesId, volumesId),
+            ageRating = COALESCE(:ageRating, ageRating),
             updatedAt = :now
         WHERE id = :id AND (
             coverUrl IS NOT COALESCE(:coverUrl, coverUrl)
@@ -151,10 +152,11 @@ interface TitleDao {
             OR rating IS NOT COALESCE(:rating, rating)
             OR webUrl IS NOT COALESCE(:webUrl, webUrl)
             OR volumesId IS NOT COALESCE(:volumesId, volumesId)
+            OR ageRating IS NOT COALESCE(:ageRating, ageRating)
         )
         """,
     )
-    suspend fun updateDetails(id: Long, coverUrl: String?, status: Int, summary: String, author: String, genres: String, rating: Double?, webUrl: String?, volumesId: String?, now: Long)
+    suspend fun updateDetails(id: Long, coverUrl: String?, status: Int, summary: String, author: String, genres: String, rating: Double?, webUrl: String?, volumesId: String?, ageRating: Int?, now: Long)
 
     // True when a title has no cover or no description yet, so the check asks the source for its details even without new chapters.
     @Query("SELECT (coverUrl IS NULL OR coverUrl = '' OR summary IS NULL OR summary = '') FROM title WHERE id = :id")

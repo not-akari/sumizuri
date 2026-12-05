@@ -90,7 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: (Repo) -> Unit) {
     val container = LocalAppContainer.current
-    val installed by remember(container) { container.sources.installed }.collectAsStateWithLifecycle(emptyList())
+    val installed by remember(container) { container.sources.shown }.collectAsStateWithLifecycle(emptyList())
     val repos by remember(container) { container.repos.repos }.collectAsStateWithLifecycle(emptyList())
     val updates by remember(container) { container.updates.state }.collectAsStateWithLifecycle(UpdatesState())
     var adding by rememberSaveable { mutableStateOf(false) }

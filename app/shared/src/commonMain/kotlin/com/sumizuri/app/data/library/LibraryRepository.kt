@@ -262,6 +262,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
                 rating = entry.rating,
                 webUrl = entry.webUrl,
                 volumesId = entry.volumesId,
+                ageRating = entry.ageRating,
             ),
         )
         if (existing != null && inLibrary) db.titles().setInLibrary(id, true, now)
@@ -374,26 +375,6 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
             }
         }
     }
-
-    private fun toTitle(row: TitleRow, count: UnreadCount?, on: Map<String, Boolean>) = Title(
-        id = row.id,
-        name = row.name,
-        kind = Kind.fromCode(row.kind),
-        coverUrl = row.coverUrl,
-        unread = count?.unread ?: 0,
-        chapterCount = count?.total ?: 0,
-        favorite = row.favorite,
-        status = Status.fromCode(row.status),
-        summary = row.summary,
-        author = row.author,
-        genres = row.genres.split("\n").filter { it.isNotBlank() },
-        inLibrary = row.inLibrary,
-        sourceId = row.sourceId,
-        sourceState = sourceStateOf(row.sourceId, on),
-        rating = row.rating,
-        webUrl = row.webUrl,
-        addedAt = row.addedAt,
-    )
 }
 
 // Keeps a list running once for every screen that watches it, and for a few seconds after the last one leaves, so going back and forth between screens does not ask the database again.

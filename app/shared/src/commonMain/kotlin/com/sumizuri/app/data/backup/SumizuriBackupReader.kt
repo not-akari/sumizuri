@@ -176,6 +176,7 @@ private fun ourShelf(shelf: JsonObject): ImportedShelf {
         thenAscending = (shelf["thenAscending"] as? JsonPrimitive)?.booleanOrNull ?: true,
         conditions = shelf.text("conditions"),
         matchAll = (shelf["matchAll"] as? JsonPrimitive)?.booleanOrNull ?: true,
+        adult = shelf.flag("adult"),
     )
     return ImportedShelf(name = name, excludeFromUpdate = stored.excludeFromUpdate, stored = stored)
 }

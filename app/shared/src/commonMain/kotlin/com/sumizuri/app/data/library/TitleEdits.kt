@@ -153,6 +153,7 @@ class TitleEdits(private val db: AppDatabase) {
             rating = entry.rating,
             webUrl = entry.webUrl,
             volumesId = entry.volumesId,
+            ageRating = entry.ageRating,
             now = nowMillis(),
         )
         saveCast(titleId, entry.cast)

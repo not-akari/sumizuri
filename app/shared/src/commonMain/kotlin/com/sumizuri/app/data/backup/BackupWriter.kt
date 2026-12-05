@@ -188,6 +188,7 @@ class BackupWriter(private val db: AppDatabase) {
         put("status", shelf.statusFilter)
         put("conditions", shelf.conditions)
         put("matchAll", shelf.matchAll)
+        put("adult", shelf.adult)
     }
 
     // A title with its chapters, using the field names of the Flutter backups where they mean the same, so either app can read the common part.

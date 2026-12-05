@@ -65,6 +65,7 @@ class ShelvesViewModel(private val shelves: CategoryRepository, library: Library
             if (edit.kind != shelf.kind) shelves.setKind(shelf.id, edit.kind)
             if (edit.name.trim() != shelf.name) shelves.rename(shelf.id, edit.name)
             if (edit.exclude != shelf.excludeFromUpdate) shelves.setExcluded(shelf.id, edit.exclude)
+            if (edit.adult != shelf.adult) shelves.setAdult(shelf.id, edit.adult)
             if (edit.conditions != shelf.conditions ||
                 edit.matchAll != shelf.matchAll
             ) {

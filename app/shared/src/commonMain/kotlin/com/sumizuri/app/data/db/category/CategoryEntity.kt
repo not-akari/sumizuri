@@ -27,6 +27,8 @@ data class CategoryEntity(
     // The conditions that put titles on the shelf by themselves, as text, and whether a title must meet all of them.
     @ColumnInfo(defaultValue = "") val conditions: String = "",
     @ColumnInfo(defaultValue = "1") val matchAll: Boolean = true,
+    // A shelf the person marked as 18+, which is hidden while titles for older readers are hidden.
+    @ColumnInfo(defaultValue = "0") val adult: Boolean = false,
 )
 
 // One title on one shelf. A title leaving the database or a shelf being deleted takes its rows with it.

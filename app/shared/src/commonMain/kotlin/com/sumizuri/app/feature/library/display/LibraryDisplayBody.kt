@@ -18,6 +18,7 @@ import com.sumizuri.app.data.model.library.LibraryPrefs
 import com.sumizuri.app.feature.library.top.LibraryTopEditor
 import com.sumizuri.app.feature.settings.JumpSection
 import com.sumizuri.app.feature.settings.LocalPageJumps
+import com.sumizuri.app.feature.settings.system.AgeLimitChoice
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.display_collapsible_search
 import com.sumizuri.app.shared.resources.display_collapsible_search_hint
@@ -184,6 +185,8 @@ private fun TabsGroup(prefs: LibraryPrefs, onChange: ((LibraryPrefs) -> LibraryP
                 }
             })
         }
+        // The same choice as in Security, here since it hides titles and shelves of the library.
+        padded { AgeLimitChoice() }
     }
     SettingsSection(Res.string.display_group_search) {
         padded {
