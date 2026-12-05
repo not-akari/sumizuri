@@ -62,7 +62,7 @@ Titles in your library are checked for new chapters. **Settings**, **Library upd
 
 ### The Updates tab
 
-**Updates** lists new chapters, newest first. Swipe a row to mark it read, or mark everything at once.
+**Updates** lists new chapters, newest first. Swipe a row to mark it read, or mark a whole day at once from its heading.
 
 **Calendar** shows what is **Upcoming**: the day each title is expected to get its next chapter, guessed from how often it came out before.
 

@@ -1091,8 +1091,6 @@
     <string name="download_err_source">La fuente no está instalada o está desactivada</string>
     <string name="download_err_no_pages">La fuente no dio páginas</string>
     <string name="download_err_page">No se pudo cargar una página: %1$s</string>
-    <string name="updates_mark_all_title">¿Marcar todo como leído?</string>
-    <string name="updates_mark_all_message">Todos los títulos que se ven aquí se marcarán como leídos por completo.</string>
     <string name="updates_swipe_marks_read">Desliza una fila para marcarla como leída</string>
     <string name="updates_swipe_marks_read_hint">Si está desactivado, deslizar a los lados cambia de estante, como en la biblioteca.</string>
     <plurals name="updates_hidden">

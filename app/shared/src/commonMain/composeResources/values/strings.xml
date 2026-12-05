@@ -746,8 +746,6 @@
     </plurals>
     <string name="nav_profile">Profile</string>
     <string name="updates_marked">Marked as read</string>
-    <string name="updates_mark_all_title">Mark all as read?</string>
-    <string name="updates_mark_all_message">Every title shown here will be marked as fully read.</string>
     <string name="undo">Undo</string>
     <string name="feed_mark_day_read">Mark day as read</string>
     <string name="feed_row_cards">Cards</string>
