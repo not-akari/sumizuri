@@ -39,6 +39,10 @@ import com.sumizuri.app.shared.resources.settings_reduce_motion
 import com.sumizuri.app.shared.resources.settings_reduce_motion_hint
 import com.sumizuri.app.shared.resources.settings_reopen_place
 import com.sumizuri.app.shared.resources.settings_reopen_place_hint
+import com.sumizuri.app.shared.resources.settings_title_beside
+import com.sumizuri.app.shared.resources.settings_title_beside_full
+import com.sumizuri.app.shared.resources.settings_title_beside_hint
+import com.sumizuri.app.shared.resources.settings_title_beside_small
 import com.sumizuri.app.shared.resources.settings_title_split
 import com.sumizuri.app.shared.resources.settings_title_split_hint
 import com.sumizuri.app.shared.resources.web_in_app
@@ -77,6 +81,9 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit) {
     val split by remember(container) {
         container.settings.flag(SettingKey.TitleSplit, true)
     }.collectAsStateWithLifecycle(true)
+    val beside by remember(container) {
+        container.settings.flag(SettingKey.TitleCoverBeside, false)
+    }.collectAsStateWithLifecycle(false)
     val scope = rememberCoroutineScope()
     SettingsPageFrame(Res.string.settings_layout, onBack, subtitle = Res.string.settings_layout_hint, onReset = {
         container.settings.resetInterface()
@@ -102,6 +109,16 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit) {
                 SwitchSetting(Res.string.settings_title_split, split, { on ->
                     scope.launch { container.settings.setFlag(SettingKey.TitleSplit, on) }
                 }, Res.string.settings_title_split_hint)
+            }
+            padded {
+                // Two looks for the phone page, since people like one or the other: the cover filling the top, or a small cover beside the name.
+                ChoiceSetting(Res.string.settings_title_beside, listOf(false, true), beside, {
+                    stringResource(
+                        if (it) Res.string.settings_title_beside_small else Res.string.settings_title_beside_full,
+                    )
+                }, hint = Res.string.settings_title_beside_hint) { on ->
+                    scope.launch { container.settings.setFlag(SettingKey.TitleCoverBeside, on) }
+                }
             }
         }
         SettingsSection(Res.string.layout_group_navigation) {

@@ -36,6 +36,9 @@ fun TitleScreen(state: TitleState, asked: TitleCallbacks) {
     // A title that cannot be reached shows its data, and only its chapters saved to the device open. A title whose chapters cannot be saved has no download buttons.
     val container = LocalAppContainer.current
     val split by remember(container) { container.settings.flag(SettingKey.TitleSplit, true) }.collectAsState(true)
+    val beside by remember(container) {
+        container.settings.flag(SettingKey.TitleCoverBeside, false)
+    }.collectAsState(false)
     var dialog by remember { mutableStateOf(TitleDialog.None) }
     val fitting = asked.fitting(state)
     val calls = fitting
@@ -60,7 +63,7 @@ fun TitleScreen(state: TitleState, asked: TitleCallbacks) {
                     } else if (wide) {
                         WideTitle(state, title, calls, onPreview, onBackground)
                     } else {
-                        PhoneTitle(state, title, calls, height, onPreview, onBackground)
+                        PhoneTitle(state, title, calls, height, onPreview, onBackground, beside)
                     }
                 }
                 when (dialog) {

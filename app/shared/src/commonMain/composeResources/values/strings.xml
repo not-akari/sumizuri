@@ -2383,6 +2383,10 @@
     <string name="settings_reopen_place_hint">Opens on the page you were on last time, not on the library</string>
     <string name="settings_title_split">Cover beside the title page</string>
     <string name="settings_title_split_hint">On a wide window, the cover stands at full height on the left and the rest scrolls beside it. Off, the cover is a banner across the top.</string>
+    <string name="settings_title_beside">Phone title page</string>
+    <string name="settings_title_beside_hint">How the top of a title page looks on a phone.</string>
+    <string name="settings_title_beside_full">Cover fills the top</string>
+    <string name="settings_title_beside_small">Small cover beside the name</string>
     <!-- The first steps after installing -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>

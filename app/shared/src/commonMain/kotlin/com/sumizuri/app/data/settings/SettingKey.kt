@@ -31,6 +31,9 @@ object SettingKey {
     // Whether a wide window shows the title page with the cover standing on the left, or with the banner across the top.
     const val TitleSplit = "layout.titleSplit"
 
+    // Whether a phone shows the title page with a small cover beside the name, or with the cover filling the top.
+    const val TitleCoverBeside = "layout.titleCoverBeside"
+
     // Whether the person has gone through, or skipped, the first steps after installing.
     const val OnboardingDone = "onboarding.done"
 

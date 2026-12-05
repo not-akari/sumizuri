@@ -93,6 +93,7 @@ import com.sumizuri.app.shared.resources.reader_panel_zoom
 import com.sumizuri.app.shared.resources.reader_sepia
 import com.sumizuri.app.shared.resources.reader_zoom_start
 import com.sumizuri.app.shared.resources.search_history
+import com.sumizuri.app.shared.resources.settings_title_beside
 import com.sumizuri.app.shared.resources.settings_title_split
 import com.sumizuri.app.shared.resources.shelves_kind
 import com.sumizuri.app.shared.resources.sync_every
@@ -153,6 +154,7 @@ internal fun rowSettingIconOf(title: StringResource): ImageVector? = when (title
     Res.string.reader_page_number -> Icons.Outlined.Tag
     Res.string.search_history -> Icons.Outlined.History
     Res.string.settings_title_split -> Icons.Outlined.VerticalSplit
+    Res.string.settings_title_beside -> Icons.Outlined.VerticalSplit
     Res.string.shelves_kind -> Icons.Outlined.Category
     Res.string.sync_every -> Icons.Outlined.Schedule
     Res.string.sync_password_sign_out_others -> Icons.Outlined.PhonelinkErase
