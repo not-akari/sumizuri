@@ -54,6 +54,10 @@ class PreviewViewModel(
     )
     val state: StateFlow<TitleState> = mutableState
 
+    // The id of the title when it is saved already, in the library or only to read it, so its saved page opens with all it keeps.
+    private val mutableSaved = MutableStateFlow<Long?>(null)
+    val saved: StateFlow<Long?> = mutableSaved
+
     init {
         // The choices of the chapter list are followed as they change, as on the page of a saved title.
         viewModelScope.launch {
@@ -69,7 +73,10 @@ class PreviewViewModel(
                 }
             }
         }
-        viewModelScope.launch { load() }
+        viewModelScope.launch {
+            val id = library.savedId(installed.id, entry)
+            if (id != null) mutableSaved.value = id else load()
+        }
     }
 
     fun onToggleSort() {
