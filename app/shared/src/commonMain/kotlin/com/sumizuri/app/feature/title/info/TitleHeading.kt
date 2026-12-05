@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 // How long the note that the name was copied stays.
 private const val CopiedMs = 1500L
 
-// The name, the author, a line of facts and where it comes from, and on the phone only the name and the facts. On the phone it sits over the faded cover, so the name gets a glow of the page colour to be read on any picture. The wide page also puts the genres here.
+// The name, the author, a line of facts and where it comes from, and on the phone only the name and the facts. On the phone it sits over the faded cover, so the name gets a glow of the page colour to be read on any picture. The wide page also puts the genres here. Beside a small cover on the phone it shows the author and the source too, a size smaller and without the glow, as the soft cover behind it is darkened.
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun TitleHeading(
@@ -58,7 +58,10 @@ internal fun TitleHeading(
     wide: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    beside: Boolean = false,
 ) {
+    // The author and the source show on the wide page and beside a small cover.
+    val full = wide || beside
     val colors = MaterialTheme.colorScheme
     val copy = rememberCopyText()
     val name = title.displayName()
@@ -70,7 +73,7 @@ internal fun TitleHeading(
             copied = false
         }
     }
-    val glow = if (wide) null else Shadow(colors.background, blurRadius = 32f)
+    val glow = if (full) null else Shadow(colors.background, blurRadius = 32f)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // A tap does what the page does with it, and a press and hold copies the name.
         Text(
@@ -86,10 +89,13 @@ internal fun TitleHeading(
                     copied = true
                 },
             ),
-            style = (if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall)
-                .copy(
-                    shadow = glow,
-                ),
+            style = when {
+                wide -> MaterialTheme.typography.headlineMedium
+                beside -> MaterialTheme.typography.titleLarge
+                else -> MaterialTheme.typography.headlineSmall
+            }.copy(
+                shadow = glow,
+            ),
             fontWeight = FontWeight.Bold,
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
@@ -102,9 +108,9 @@ internal fun TitleHeading(
             )
         }
         // Over the cover on the phone the small lines are a step brighter and get the same glow as the name, so a busy picture does not swallow them.
-        val quiet = if (wide) colors.onSurfaceVariant else colors.onSurface.copy(alpha = 0.86f)
+        val quiet = if (full) colors.onSurfaceVariant else colors.onSurface.copy(alpha = 0.86f)
         // The phone keeps the top for the name and the story, so the creators and the source wait in About.
-        if (wide && title.author.isNotBlank()) {
+        if (full && title.author.isNotBlank()) {
             Text(
                 title.author,
                 style = MaterialTheme.typography.bodyMedium.copy(shadow = glow),
@@ -114,7 +120,7 @@ internal fun TitleHeading(
             )
         }
         FactLine(title, state.counted.size, releaseFacts(state, title), quiet, glow)
-        state.sourceName?.takeIf { wide }?.let { name ->
+        state.sourceName?.takeIf { full }?.let { name ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Extension, null, Modifier.size(14.dp), tint = quiet)
                 Text(

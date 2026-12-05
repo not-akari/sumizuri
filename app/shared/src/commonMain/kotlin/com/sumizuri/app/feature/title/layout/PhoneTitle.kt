@@ -56,10 +56,13 @@ import org.jetbrains.compose.resources.stringResource
 private const val Reach = 0.68f
 private const val StartAt = 0.50f
 
+// How far the soft cover reaches below the bar when the cover stands small beside the name.
+private val BesideReach = 300.dp
+
 // A cell of the chapter grid is about this wide.
 private val CellWidth = 150.dp
 
-// The phone page, laid out like the page on a computer. The cover fills the top behind everything, and the name, the facts, the buttons and the chapters scroll up over it.
+// The phone page, laid out like the page on a computer. The cover fills the top behind everything, and the name, the facts, the buttons and the chapters scroll up over it. With beside on, the cover stands small beside the name over a soft darkened copy of it instead.
 @Composable
 internal fun PhoneTitle(
     state: TitleState,
@@ -68,6 +71,7 @@ internal fun PhoneTitle(
     height: Dp,
     onPreview: () -> Unit,
     onBackground: () -> Unit,
+    beside: Boolean = false,
 ) {
     val list = rememberLazyListState()
     val settled = rememberSettled()
@@ -88,36 +92,44 @@ internal fun PhoneTitle(
     }
     // Once the name and the buttons have scrolled away, a small continue button waits at the bottom.
     val past by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
-    val barAt = with(LocalDensity.current) { (reach * 0.6f).toPx() }
+    val barAt = with(LocalDensity.current) { (if (beside) BesideReach * 0.5f else reach * 0.6f).toPx() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = maxOf(2, ((maxWidth - PageGutter * 2) / CellWidth).toInt())
-        TitleCoverBehind(title, reach, state.focus) { scroll }
+        if (beside) {
+            TitleBackdrop(title, bar + BesideReach, state.focus) { scroll }
+        } else {
+            TitleCoverBehind(title, reach, state.focus) { scroll }
+        }
         LazyColumn(
             Modifier.fillMaxSize().mouseDragScroll(list),
             state = list,
             contentPadding = titleListPadding(),
         ) {
-            // The cover is the background of the page, so a tap on the room where it shows opens it in full.
-            item(key = "cover-room") {
-                Spacer(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(
-                            (reach * StartAt - bar).coerceAtLeast(0.dp),
-                        ).clickable(
-                            interactionSource = remember {
-                                MutableInteractionSource()
-                            },
-                            indication = null,
-                            onClick = onPreview,
-                        ),
-                )
+            if (beside) {
+                item(key = "cover-side") { PhoneBesideHeader(state, title, onPreview) }
+            } else {
+                // The cover is the background of the page, so a tap on the room where it shows opens it in full.
+                item(key = "cover-room") {
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(
+                                (reach * StartAt - bar).coerceAtLeast(0.dp),
+                            ).clickable(
+                                interactionSource = remember {
+                                    MutableInteractionSource()
+                                },
+                                indication = null,
+                                onClick = onPreview,
+                            ),
+                    )
+                }
             }
             item(key = "banner") {
                 // The top falls into groups with room between them: the name, the story, then the continue card with the actions close under it.
                 Column(Modifier.padding(bottom = GroupGap), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
                     // The name sits over the cover, so a tap on it opens the cover in full.
-                    TitleHeading(state, title, wide = false, onClick = onPreview)
+                    if (!beside) TitleHeading(state, title, wide = false, onClick = onPreview)
                     // The story, two lines until More shows all of it.
                     if (title.summary.isNotBlank()) TitleSummary(title.summary, lines = 2, overCover = true)
                     if (state.cast.isNotEmpty()) CastRow(state.cast, title.sourceId, calls.onOpenPerson, edge = true)
