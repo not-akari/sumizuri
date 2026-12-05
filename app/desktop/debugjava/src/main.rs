@@ -211,6 +211,11 @@ unsafe fn run_java(bin: &Path, plan: Plan) -> i32 {
         return 1;
     }
     let env = env as *mut JNIEnv;
+    // The start call fills both pointers when it works, and they are checked again before they are read.
+    if vm.is_null() || (*vm).is_null() || env.is_null() || (*env).is_null() {
+        eprintln!("The Java virtual machine gave no way to reach it");
+        return 1;
+    }
     let calls = **env;
     let failed = || (calls.ExceptionCheck.unwrap())(env) != JNI_FALSE;
     let name = CString::new(plan.main.replace('.', "/")).unwrap_or_default();
