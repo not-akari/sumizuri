@@ -1,11 +1,25 @@
 package com.sumizuri.app.ui.kit.cover
 
 import com.sumizuri.app.ui.kit.cover.focus.keepFocus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 // Answers about covers that took work to find, such as where the face is and the main color, kept between runs where the app gives a place for them. Without one they last until the app closes.
 object CoverMemo {
     var read: suspend (String) -> String? = { null }
-    var write: suspend (String, String) -> Unit = { _, _ -> }
+    var write: suspend (Map<String, String>) -> Unit = { }
+
+    // Answers wait here a few seconds and are written together, since each write makes the database read every watched setting again, and a page of new covers gives dozens of answers at once.
+    private val waiting = HashMap<String, String>()
+    private val lock = Mutex()
+    private var flushing: Job? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // What is written for a cover that was looked at and gave no answer, so it is not looked at again.
     const val Nothing = "-"
@@ -21,9 +35,20 @@ object CoverMemo {
         }
     }
 
-    suspend fun get(key: String): String? = runCatching { read(key) }.getOrNull()
+    suspend fun get(key: String): String? = lock.withLock { waiting[key] } ?: runCatching { read(key) }.getOrNull()
 
     suspend fun put(key: String, value: String) {
-        runCatching { write(key, value) }
+        lock.withLock {
+            waiting[key] = value
+            if (flushing?.isActive != true) flushing = scope.launch { flushSoon() }
+        }
     }
+
+    private suspend fun flushSoon() {
+        delay(FlushAfterMs)
+        val batch = lock.withLock { HashMap(waiting).also { waiting.clear() } }
+        if (batch.isNotEmpty()) runCatching { write(batch) }
+    }
+
+    private const val FlushAfterMs = 3_000L
 }

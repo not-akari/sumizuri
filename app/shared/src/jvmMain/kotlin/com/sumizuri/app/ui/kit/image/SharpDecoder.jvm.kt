@@ -9,6 +9,7 @@ import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DecodeResult
 import coil3.decode.Decoder
+import coil3.decode.ImageSource
 import coil3.decode.SkiaImageDecoder
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
@@ -18,13 +19,18 @@ import coil3.toBitmap
 import com.sumizuri.app.source.model.Descramble
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import okio.FileSystem
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.Codec
 import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.EncodedOrigin
 import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.makeFromFileName
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -36,11 +42,12 @@ private val FullDecodes = Semaphore(2)
 private const val Enough = 1.1f
 
 // Reads a picture whole, and then cuts it down to the size it is wanted at with a filter that keeps the edges clean. Coil cuts it down by itself with a cheap filter that leaves jagged edges, which show on the covers of a grid.
-private class SharpDecoder(private val inner: Decoder, private val options: Options) : Decoder {
+private class SharpDecoder(private val inner: Decoder, private val file: ImageSource, private val options: Options) :
+    Decoder {
     override suspend fun decode(): DecodeResult? = FullDecodes.withPermit { decodeAndShrink() }
 
     private suspend fun decodeAndShrink(): DecodeResult? {
-        val decoded = inner.decode() ?: return null
+        val decoded = fromFile() ?: inner.decode() ?: return null
         val wantedWidth = (options.size.width as? Dimension.Pixels)?.px
         val wantedHeight = (options.size.height as? Dimension.Pixels)?.px
         if (wantedWidth == null && wantedHeight == null) return decoded
@@ -81,12 +88,37 @@ private class SharpDecoder(private val inner: Decoder, private val options: Opti
         return DecodeResult(smaller.asImage(), isSampled = true)
     }
 
+    // A picture in a file on the device, as the disk cache keeps every picture it fetched, is read by Skia from the file itself. The library reads the whole file into the Java heap first, which for a long page is a block of megabytes the collector must handle on its own. A picture that moves, or that the file says to turn, is left to the library.
+    private fun fromFile(): DecodeResult? {
+        if (file.fileSystem != FileSystem.SYSTEM) return null
+        val path = file.fileOrNull() ?: return null
+        return runCatching {
+            val data = Data.makeFromFileName(path.toString())
+            try {
+                val codec = Codec.makeFromData(data)
+                try {
+                    if (codec.frameCount > 1 || codec.encodedOrigin != EncodedOrigin.TOP_LEFT) return null
+                    val bitmap = Bitmap()
+                    // The usual pixel format, as the library gives, so a grey or a sixteen bit picture draws like any other.
+                    bitmap.allocPixels(ImageInfo.makeN32(codec.width, codec.height, ColorAlphaType.PREMUL))
+                    codec.readPixels(bitmap)
+                    bitmap.setImmutable()
+                    DecodeResult(bitmap.asImage(), isSampled = false)
+                } finally {
+                    codec.close()
+                }
+            } finally {
+                data.close()
+            }
+        }.getOrNull()
+    }
+
     class Factory : Decoder.Factory {
         private val skia = SkiaImageDecoder.Factory()
 
         override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? =
             skia.create(result, options.copy(size = Size.ORIGINAL), imageLoader).let {
-                SharpDecoder(it, options)
+                SharpDecoder(it, result.source, options)
             }
     }
 }

@@ -27,6 +27,7 @@ dependencies {
 
 apply(from = "signatures.gradle.kts")
 apply(from = "natives.gradle.kts")
+apply(from = "webhelper/helper.gradle.kts")
 
 // Where the files that go with the app are put, by system, as the installers want them.
 val mpvRoot = layout.buildDirectory.dir("app-resources")
@@ -142,8 +143,8 @@ val copySplash = tasks.register<Copy>("copySplash") {
     into(mpvRoot.map { it.dir("common") })
 }
 
-// The installers take the files of the app once libmpv, wireproxy and the picture are there.
-tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(fetchLibmpv, fetchWireproxy, copySplash) }
+// The installers take the files of the app once libmpv, wireproxy, the browser helper and the picture are there.
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(fetchLibmpv, fetchWireproxy, copySplash, "copyWebHelper") }
 
 compose.desktop {
     application {
@@ -158,6 +159,10 @@ compose.desktop {
         jvmArgs("-Xms64m", "-Xmx1g", "-XX:+UseG1GC", "-XX:ParallelGCThreads=2", "-XX:ConcGCThreads=1", "-XX:G1PeriodicGCInterval=60000", "-XX:+UseStringDeduplication")
         // The drawing library asks for a full clean of the memory every 30 seconds while frames are drawn, to free what it holds outside Java, and a full clean stopped the whole app for 50 to 200 ms, which showed as a hitch when scrolling. This runs that clean alongside the app instead.
         jvmArgs("-XX:+ExplicitGCInvokesConcurrent")
+        // The heap is given back to the system once more than a quarter of it is free, and kept at least a tenth larger than what is in use, so a quiet app does not hold on to the room its busy moments needed.
+        jvmArgs("-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=25")
+        // Skia keeps up to 256 MB of pictures ready on the graphics card by default, which on a computer without a card of its own is taken from the memory. A smaller store is plenty for covers and pages.
+        jvmArgs("-Dskiko.gpu.resourceCacheLimit=96m")
 
         // The release drops the code of its libraries that nothing calls, which makes the installer, the first start and the archive of classes smaller. Names are never changed, and the libraries that reach their code by name are kept whole, as the rules list.
         buildTypes.release.proguard {
@@ -367,8 +372,8 @@ tasks.withType<JavaExec>().configureEach {
     if (System.getProperty("os.name").lowercase().contains("mac")) {
         jvmArgs("--add-opens", "java.desktop/sun.lwawt=ALL-UNNAMED", "--add-opens", "java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
     }
-    // A run is not an installed app, so it finds libmpv and wireproxy in the folder the build puts them in.
-    dependsOn(fetchLibmpv, fetchWireproxy)
+    // A run is not an installed app, so it finds libmpv, wireproxy and the browser helper in the folder the build puts them in.
+    dependsOn(fetchLibmpv, fetchWireproxy, "copyWebHelper")
     systemProperty("sumizuri.mpv.dir", mpvRoot.get().dir("windows").asFile.absolutePath)
     // Marks the run as the debug build, so its window shows Debug and a red icon.
     systemProperty("sumizuri.debug", "true")

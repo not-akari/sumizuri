@@ -50,6 +50,7 @@ internal object DesktopPageBuilder {
         AppLog.debug(TAG, "browser client ready after ${started.elapsedNow().inWholeMilliseconds} ms")
         val state = DesktopLoadState()
         client.addLoadHandler(loadHandler(state))
+        val scripts = DesktopScripts(client)
         val created = CompletableDeferred<Unit>()
         client.addLifeSpanHandler(
             object : CefLifeSpanHandlerAdapter() {
@@ -92,7 +93,7 @@ internal object DesktopPageBuilder {
             client.dispose()
             throw BrowserUnavailableException("The embedded browser did not start.")
         }
-        return DesktopRenderPage(client, browser, window, state)
+        return DesktopRenderPage(client, browser, window, state, scripts)
     }
 
     // Some Linux window managers, such as KWin, pull a window parked off screen back into view on top of the app. A popup is left alone by the window manager on X11, a moved window goes straight back, and it is made see through where the system can draw that. Only on Linux, as Chromium may slow down a page it thinks nobody can see, which other systems need for bot checks.

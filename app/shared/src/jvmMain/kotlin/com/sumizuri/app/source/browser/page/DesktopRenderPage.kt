@@ -14,7 +14,9 @@ class DesktopRenderPage internal constructor(
     private val browser: KCEFBrowser,
     private val window: JWindow,
     private val state: DesktopLoadState,
+    private val scripts: DesktopScripts,
 ) : RenderPage {
+    override val waits: Boolean get() = true
 
     override suspend fun load(url: String) {
         val done = CompletableDeferred<Unit>()
@@ -48,11 +50,11 @@ class DesktopRenderPage internal constructor(
         state.early = script
     }
 
-    // The library takes a function body, so the trimmed script is returned from one, since a new line after return ends it.
-    override suspend fun eval(script: String): String = browser.evaluateJavaScript("return ${script.trim()}") ?: "null"
+    override suspend fun eval(script: String): String = scripts.eval(browser, script)
 
     override suspend fun close() {
         withContext(Dispatchers.IO) {
+            scripts.close()
             try {
                 SwingUtilities.invokeAndWait { window.dispose() }
                 browser.dispose()

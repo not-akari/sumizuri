@@ -35,7 +35,7 @@ internal object PageRenderer {
         val waitPattern = request.waitForResource?.let { Regex(it) }
         var timedOut = false
         while (true) {
-            val state = probe(page, request.waitFor)
+            val state = probe(page, request.waitFor, withResources = waitPattern != null)
             val selectorReady = request.waitFor == null || state.hasSelector
             val resourceReady = waitPattern == null || state.resources.any { waitPattern.containsMatchIn(it) }
             if (state.complete && selectorReady && resourceReady) break
@@ -51,7 +51,8 @@ internal object PageRenderer {
 
     private class State(val complete: Boolean, val hasSelector: Boolean, val resources: List<String>)
 
-    private suspend fun probe(page: RenderPage, selector: String?): State {
+    // The page's list of what it loaded can run to hundreds of addresses on a site full of ads, so it is only read when the request waits for one of them.
+    private suspend fun probe(page: RenderPage, selector: String?, withResources: Boolean): State {
         val lookup = if (selector == null) "true" else "!!document.querySelector(${quoteForScript(selector)})"
         val json = decodePageAnswer(
             page.eval(
@@ -62,7 +63,7 @@ internal object PageRenderer {
                   var payload = JSON.stringify({
                     complete: document.readyState === 'complete',
                     hasSelector: found,
-                    resources: performance.getEntriesByType('resource').map(function (e) { return e.name; })
+                    resources: $withResources ? performance.getEntriesByType('resource').map(function (e) { return e.name; }) : []
                   });
                   return btoa(unescape(encodeURIComponent(payload)));
                 })()
@@ -171,8 +172,13 @@ internal object PageRenderer {
         })();
         """.trimIndent()
 
-    // Waits for the script in the page to answer, or for an error.
+    // Waits for the script in the page to answer, or for an error. A page whose eval waits is asked once, and the page itself checks for the answer.
     private suspend fun awaitScript(page: RenderPage, limit: Duration): String? {
+        if (page.waits) {
+            val answer = decodePageAnswer(page.eval(waitingScript(limit)))
+            if (answer.flag("done")) return answer.string("error") ?: answer.string("result")
+            return "ERROR: script timed out"
+        }
         val clock = TimeSource.Monotonic.markNow()
         while (true) {
             val poll = decodePageAnswer(
@@ -194,4 +200,30 @@ internal object PageRenderer {
             delay(100.milliseconds)
         }
     }
+
+    // A promise of the answer of the script, packed as the poll packs it. It settles the moment the script marks itself done, since timers run slow in a page nobody sees, and the timer only ends a wait that ran out of time.
+    private fun waitingScript(limit: Duration): String =
+        """
+        new Promise(function (resolve) {
+          var settled = false;
+          var settle = function () {
+            if (settled) return;
+            settled = true;
+            var payload = JSON.stringify({
+              done: window.__sumizuriDone === true,
+              result: window.__sumizuriResult,
+              error: window.__sumizuriError
+            });
+            resolve(btoa(unescape(encodeURIComponent(payload))));
+          };
+          if (window.__sumizuriDone === true) return settle();
+          var done = false;
+          Object.defineProperty(window, "__sumizuriDone", {
+            configurable: true,
+            get: function () { return done; },
+            set: function (value) { done = value; if (value === true) settle(); }
+          });
+          setTimeout(settle, ${limit.inWholeMilliseconds});
+        })
+        """.trimIndent()
 }

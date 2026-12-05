@@ -45,6 +45,9 @@ import com.sumizuri.app.setup.warmUp
 import com.sumizuri.app.source.browser.page.DesktopBrowserRuntime
 import com.sumizuri.app.source.browser.page.DesktopChallengeSolver
 import com.sumizuri.app.source.browser.page.DesktopRenderPageFactory
+import com.sumizuri.app.source.browser.page.EdgeChallengeSolver
+import com.sumizuri.app.source.browser.page.EdgeRenderPageFactory
+import com.sumizuri.app.source.browser.page.edgeHelperFor
 import com.sumizuri.app.ui.kit.web.DesktopWeb
 import com.sumizuri.app.ui.kit.window.WindowBar
 import com.sumizuri.app.ui.kit.window.appIcon
@@ -152,8 +155,14 @@ fun main(args: Array<String>) {
     // The app does not end the process itself, so the browser can be shut down first, away from the window thread it needs.
     application(exitProcessOnExit = false) {
         val profiles = remember {
-            val pages = DesktopRenderPageFactory(runtime)
-            val solver = DesktopChallengeSolver(runtime)
+            // On Windows the sources use the WebView2 of the system through a helper that ends when idle, and the app's own browser only where that cannot run.
+            val edge = edgeHelperFor(folder)
+            val pages =
+                edge?.let { EdgeRenderPageFactory(it, DesktopRenderPageFactory(runtime)) }
+                    ?: DesktopRenderPageFactory(runtime)
+            val solver =
+                edge?.let { EdgeChallengeSolver(it, DesktopChallengeSolver(runtime)) }
+                    ?: DesktopChallengeSolver(runtime)
             val registry =
                 ProfileRegistry(folder.absolutePath.toPath(), File(folder, "sumizuri.db").absolutePath.toPath())
             ProfileHost(
@@ -180,8 +189,8 @@ fun main(args: Array<String>) {
             LaunchedEffect(forward) { if (forward > 0) toFront(window, state) }
             LaunchedEffect(window) { DesktopFront.bring = { toFront(window, state) } }
             LaunchedEffect(Unit) { StartColor.keep(folder) }
-            // A window put away lets go of the work Skia keeps for drawing, which it makes again when the window comes back.
-            LaunchedEffect(state.isMinimized) { if (state.isMinimized) Graphics.purgeAllCaches() }
+            // A window put away, or left in the back for a while, gives back the memory it can.
+            TrimWhenAway(window, state)
             val maximized = state.placement == WindowPlacement.Maximized
             val platformDensity = LocalDensity.current
             val displayDensity = remember(window) { mutableStateOf(linuxDisplayDensity(window)) }
