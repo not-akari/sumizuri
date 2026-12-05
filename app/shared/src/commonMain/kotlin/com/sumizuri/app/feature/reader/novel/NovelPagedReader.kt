@@ -125,7 +125,7 @@ private fun NovelScreens(
     }
 
     Box(
-        Modifier.fillMaxSize().readerInput(TapLayout.Paged) { action, tap ->
+        Modifier.fillMaxSize().readerInput(TapLayout.Paged) { action, tap, value ->
             // A tap can be turned around in the options, and a key cannot.
             val leftIsNext = tap && settings.invertTaps
             when (action) {
@@ -133,7 +133,7 @@ private fun NovelScreens(
                 ReaderAction.PreviousPage, ReaderAction.ScrollUp -> turn(next = false)
                 ReaderAction.PageLeft -> turn(next = leftIsNext)
                 ReaderAction.PageRight -> turn(next = !leftIsNext)
-                else -> return@readerInput view.onCommon(action)
+                else -> return@readerInput view.onCommon(action, value)
             }
             true
         },

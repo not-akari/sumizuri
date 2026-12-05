@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.input.key.Key
 import com.sumizuri.app.data.model.controls.AppGestures
+import com.sumizuri.app.data.model.controls.KeyBinds
 import com.sumizuri.app.data.model.controls.ReaderControls
 import org.jetbrains.compose.resources.stringResource
 
@@ -62,3 +63,6 @@ val LocalReaderControls = compositionLocalOf { ReaderControls() }
 
 // The gestures and the shortcut keys that work across the app.
 val LocalAppGestures = compositionLocalOf { AppGestures() }
+
+// The bindings of keys and buttons of the reader, the player and the whole app.
+val LocalKeyBinds = compositionLocalOf { KeyBinds.Defaults }

@@ -87,7 +87,7 @@ private fun Cell(action: ReaderAction?, modifier: Modifier, onPick: (ReaderActio
                 open = false
                 onPick(null)
             })
-            for (choice in ReaderAction.entries) {
+            for (choice in ReaderAction.entries.filter { it.tap }) {
                 AppMenuItem({ Text(stringResource(choice.label)) }, {
                     open = false
                     onPick(choice)

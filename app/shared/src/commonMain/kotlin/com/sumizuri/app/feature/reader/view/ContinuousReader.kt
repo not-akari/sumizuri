@@ -206,14 +206,19 @@ fun ContinuousReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long)
             .fillMaxSize()
             .onSizeChanged {
                 height = it.height
-            }.readerInput(TapLayout.Continuous) { action, tap ->
+            }.readerInput(TapLayout.Continuous) { action, tap, share ->
                 val steps = controls.scroll
                 when (action) {
                     ReaderAction.NextPage -> scrollBy(height * if (tap) steps.tapFraction else steps.pageFraction)
+
                     ReaderAction.PreviousPage -> scrollBy(-height * if (tap) steps.tapFraction else steps.pageFraction)
-                    ReaderAction.ScrollDown -> scrollBy(steps.arrowDp * density)
-                    ReaderAction.ScrollUp -> scrollBy(-steps.arrowDp * density)
-                    else -> return@readerInput view.onCommon(action)
+
+                    // A key can set its own share of the screen to scroll by.
+                    ReaderAction.ScrollDown -> scrollBy(share?.let { height * it / 100f } ?: (steps.arrowDp * density))
+
+                    ReaderAction.ScrollUp -> scrollBy(-(share?.let { height * it / 100f } ?: (steps.arrowDp * density)))
+
+                    else -> return@readerInput view.onCommon(action, share)
                 }
                 true
             },

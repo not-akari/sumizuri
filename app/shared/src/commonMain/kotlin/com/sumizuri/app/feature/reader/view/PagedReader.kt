@@ -125,7 +125,7 @@ fun PagedReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long) -> U
     }
 
     Box(
-        Modifier.fillMaxSize().readerInput(TapLayout.Paged) { action, tap ->
+        Modifier.fillMaxSize().readerInput(TapLayout.Paged) { action, tap, value ->
             // The page on the left is the next one in a book that reads right to left. A tap can also be turned around in the options.
             val leftIsNext = if (tap) rtl != settings.invertTaps else rtl
             when (action) {
@@ -135,7 +135,7 @@ fun PagedReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long) -> U
                 ReaderAction.PageRight -> turn(next = !leftIsNext)
                 ReaderAction.ScrollDown -> if (vertical) turn(next = true) else return@readerInput false
                 ReaderAction.ScrollUp -> if (vertical) turn(next = false) else return@readerInput false
-                else -> return@readerInput view.onCommon(action)
+                else -> return@readerInput view.onCommon(action, value)
             }
             true
         },

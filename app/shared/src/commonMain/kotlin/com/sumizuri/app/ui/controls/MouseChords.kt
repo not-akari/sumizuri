@@ -20,17 +20,23 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.mouse_back
 import com.sumizuri.app.shared.resources.mouse_forward
 import com.sumizuri.app.shared.resources.mouse_middle
+import com.sumizuri.app.shared.resources.mouse_wheel_down
+import com.sumizuri.app.shared.resources.mouse_wheel_up
 import org.jetbrains.compose.resources.StringResource
 
-// The side buttons and the wheel button of a mouse are bound like keys, by names of their own, so they are saved, listed and checked for clashes the same way.
+// The side buttons, the wheel button and the turns of the wheel of a mouse are bound like keys, by names of their own, so they are saved, listed and checked for clashes the same way.
 private const val Back = "Mouse4"
 private const val Forward = "Mouse5"
 private const val Middle = "MouseMiddle"
+private const val WheelUp = "WheelUp"
+private const val WheelDown = "WheelDown"
 
 private val MouseLabels = mapOf(
     Back to Res.string.mouse_back,
     Forward to Res.string.mouse_forward,
     Middle to Res.string.mouse_middle,
+    WheelUp to Res.string.mouse_wheel_up,
+    WheelDown to Res.string.mouse_wheel_down,
 )
 
 // The words for a mouse button name, or null when the name is not one.
@@ -38,15 +44,21 @@ internal fun labelOfMouse(name: String): StringResource? = MouseLabels[name]
 
 internal fun isMouseKey(name: String): Boolean = name in MouseLabels
 
+// A turn of the wheel, which scrolls the pages when nothing is bound to it.
+internal fun isWheelKey(name: String): Boolean = name == WheelUp || name == WheelDown
+
 // Which of the bindable buttons were down.
 private class Held(val back: Boolean, val forward: Boolean, val middle: Boolean)
 
 private fun PointerEvent.held() = Held(buttons.isBackPressed, buttons.isForwardPressed, buttons.isTertiaryPressed)
 
-// The chord of a bindable button that this event pressed, or null for any other event and for the buttons that click and open menus.
+// The chord of a bindable button that this event pressed or of a turn of the wheel, or null for any other event and for the buttons that click and open menus.
 private fun PointerEvent.pressed(before: Held): KeyChord? {
-    if (type != PointerEventType.Press) return null
+    val turn = if (type == PointerEventType.Scroll) changes.firstOrNull()?.scrollDelta?.y ?: 0f else 0f
+    if (type != PointerEventType.Press && turn == 0f) return null
     val name = when {
+        turn < 0f -> WheelUp
+        turn > 0f -> WheelDown
         buttons.isBackPressed && !before.back -> Back
         buttons.isForwardPressed && !before.forward -> Forward
         buttons.isTertiaryPressed && !before.middle -> Middle

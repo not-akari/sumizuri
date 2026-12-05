@@ -14,42 +14,6 @@ data class AppGestures(
     val navDoubleTap: NavDoubleTapAction = NavDoubleTapAction.GlobalSearch,
     val shortcuts: Map<AppShortcut, List<KeyChord>> = DefaultShortcuts,
 ) {
-    fun shortcutFor(pressed: KeyChord): AppShortcut? = shortcuts.entries.firstOrNull { pressed in it.value }?.key
-
-    // The chord goes to the shortcut, and is taken from any other shortcut that had it.
-    fun withShortcut(shortcut: AppShortcut, chord: KeyChord): AppGestures = copy(
-        shortcuts = shortcuts.mapValues { (own, chords) ->
-            if (own ==
-                shortcut
-            ) {
-                chords.filter { it != chord } + chord
-            } else {
-                chords.filter { it != chord }
-            }
-        },
-    )
-
-    fun withoutShortcut(shortcut: AppShortcut, chord: KeyChord): AppGestures = copy(
-        shortcuts = shortcuts.mapValues { (own, chords) ->
-            if (own ==
-                shortcut
-            ) {
-                chords.filter { it != chord }
-            } else {
-                chords
-            }
-        },
-    )
-
-    fun withShortcutReset(shortcut: AppShortcut): AppGestures {
-        val taken = shortcuts
-            .filterKeys { it != shortcut }
-            .values
-            .flatten()
-            .toSet()
-        return copy(shortcuts = shortcuts + (shortcut to DefaultShortcuts.getValue(shortcut).filter { it !in taken }))
-    }
-
     val isDefault: Boolean get() = this == AppGestures()
 
     companion object {

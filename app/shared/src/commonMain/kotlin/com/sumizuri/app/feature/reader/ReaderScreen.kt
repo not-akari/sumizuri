@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -26,7 +27,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.model.ChapterPlace
-import com.sumizuri.app.data.model.controls.ReaderAction
 import com.sumizuri.app.data.model.reader.ReaderLookup
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.feature.reader.controls.ChaptersPanel
@@ -51,6 +51,7 @@ import com.sumizuri.app.feature.reader.view.PagedReader
 import com.sumizuri.app.feature.reader.view.ProbeAspect
 import com.sumizuri.app.feature.reader.view.ReaderView
 import com.sumizuri.app.feature.reader.view.sampleUrls
+import com.sumizuri.app.playback.LocalFullscreen
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.image.LocalPageFilter
 import com.sumizuri.app.ui.kit.image.PageSnapshots
@@ -104,11 +105,6 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
 // The longest the opening card waits for the first page before the reader shows anyway.
 private const val FirstPageWaitMs = 4000L
 
-// How much a key changes the speed of the auto scroll, and the slowest and the fastest it goes.
-private const val AutoStep = 20
-private const val AutoMin = 20
-private const val AutoMax = 600
-
 @Composable
 private fun Reader(state: ReaderState, actions: ReaderActions, translator: NovelTranslator?) {
     val settings = state.settings
@@ -156,6 +152,33 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
     } else {
         null
     }
+    // The bars count the pages of the chapter in view. In a scroll over several chapters that is the stretch the page is in, and the jumps go to a place in that stretch.
+    val segment = if (state.mode == ReaderMode.Continuous) state.segments.at(page) else null
+    val shownPage = if (segment == null) page else page - segment.start
+    val total = segment?.count ?: counted
+    val jumpTo: (Int) -> Unit = { target ->
+        val at = (segment?.start ?: 0) + target
+        page = at
+        jump = at
+    }
+    // What keys and taps do beyond turning pages, always with the page and the settings of now.
+    val fullscreen = LocalFullscreen.current
+    val commands by rememberUpdatedState(
+        ReaderCommands(
+            state, actions, openSite, ::show,
+            setControls = { controls = it ?: !controls },
+            toggleAuto = {
+                auto = !auto
+                if (auto) controls = false
+            },
+            page = page,
+            shownPage = shownPage,
+            total = total,
+            jumpTo = jumpTo,
+            fullscreen = fullscreen?.toggle,
+            translator = translator,
+        ),
+    )
     // The viewer is told the same things for as long as they stay the same, so a page change while scrolling redraws the bars and not every page on the screen. The page it starts at is only read when it is made.
     val view = remember(state, actions, jump, auto, openSite) {
         ReaderView(
@@ -168,64 +191,12 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
             startFraction = state.startFraction,
             onCount = { counted = it },
             onToggleControls = { controls = !controls },
-            onCommon = { action ->
-                when (action) {
-                    ReaderAction.ToggleControls -> controls = !controls
-
-                    ReaderAction.NextChapter -> state.nextId?.let(actions.onOpenChapter) ?: return@ReaderView false
-
-                    ReaderAction.PreviousChapter -> state.previousId?.let(actions.onOpenChapter)
-                        ?: return@ReaderView false
-
-                    ReaderAction.OpenSettings -> show(DockPanel.Settings)
-
-                    ReaderAction.OpenChapters -> show(DockPanel.Chapters)
-
-                    ReaderAction.OpenInBrowser -> openSite(state.webUrl ?: return@ReaderView false)
-
-                    ReaderAction.ToggleBookmark -> actions.onBookmark()
-
-                    // Words have no picture to save, and a long press on them is for looking a word up.
-                    ReaderAction.PageMenu -> if (state.isText) return@ReaderView false else show(DockPanel.Page)
-
-                    ReaderAction.ToggleAutoScroll -> {
-                        auto = !auto
-                        if (auto) controls = false
-                    }
-
-                    ReaderAction.AutoScrollFaster -> actions.onSettings(
-                        settings.copy(
-                            autoSpeed = (
-                                settings.autoSpeed +
-                                    AutoStep
-                                ).coerceAtMost(AutoMax),
-                        ),
-                    )
-
-                    ReaderAction.AutoScrollSlower -> actions.onSettings(
-                        settings.copy(
-                            autoSpeed = (
-                                settings.autoSpeed -
-                                    AutoStep
-                                ).coerceAtLeast(AutoMin),
-                        ),
-                    )
-
-                    ReaderAction.Close -> actions.onBack()
-
-                    else -> return@ReaderView false
-                }
-                true
-            },
+            onCommon = { action, value -> commands.run(action, value) },
             auto = auto && state.mode == ReaderMode.Continuous,
             autoSpeed = settings.autoSpeed,
             onAutoStopped = { auto = false },
         )
     }
-    // The bars count the pages of the chapter in view. In a scroll over several chapters that is the stretch the page is in, and the jumps go to a place in that stretch.
-    val segment = if (state.mode == ReaderMode.Continuous) state.segments.at(page) else null
-    val shownPage = if (segment == null) page else page - segment.start
-    val total = segment?.count ?: counted
     val minutesLeft = rememberMinutesLeft(state, shownPage, total)
     // A small picture of the page the person rests on is kept for the cards that ask them to go on, unless they read without leaving a trace.
     val imageContext = LocalPlatformContext.current
@@ -235,11 +206,6 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
         if (state.titleId == 0L || settings.incognito) return@LaunchedEffect
         delay(SnapshotAfterMs)
         PageSnapshots.save(imageContext, state.titleId, url, state.imageHeaders)
-    }
-    val jumpTo: (Int) -> Unit = { target ->
-        val at = (segment?.start ?: 0) + target
-        page = at
-        jump = at
     }
     LaunchedEffect(page) { actions.onActive(page) }
 
