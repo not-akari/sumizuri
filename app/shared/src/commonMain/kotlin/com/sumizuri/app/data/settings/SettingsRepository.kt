@@ -107,4 +107,8 @@ class SettingsRepository(private val db: AppDatabase, scope: CoroutineScope? = n
     suspend fun textNow(key: String): String? = db.settings().get(key)
 
     suspend fun setText(key: String, value: String) = db.settings().put(SettingEntity(key, value))
+
+    // Several settings in one write, so the watchers of the settings read them again once.
+    suspend fun setTexts(values: Map<String, String>) =
+        db.settings().putAll(values.map { SettingEntity(it.key, it.value) })
 }

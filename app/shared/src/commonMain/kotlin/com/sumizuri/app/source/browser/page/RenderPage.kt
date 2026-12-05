@@ -11,6 +11,9 @@ interface RenderPage {
     // Runs a script in the page and returns what it gave back, as text.
     suspend fun eval(script: String): String
 
+    // True when eval waits for a promise the script gives and answers with what it settles to, so work in the page is waited for with one call instead of asking again and again.
+    val waits: Boolean get() = false
+
     // Sets a script that runs in every new document of the page before the page's own scripts. A platform that cannot do that early runs it as soon as it can.
     suspend fun runFirst(script: String) {}
 

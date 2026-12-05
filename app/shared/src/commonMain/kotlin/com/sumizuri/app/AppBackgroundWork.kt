@@ -183,7 +183,7 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
     // The watch over freezes, the processor and the memory runs as long as the app does, and says what the app was doing when it warns. What was learned about covers is kept in the settings of the profile, so a cover is only looked at once.
     LaunchedEffect(container) {
         CoverMemo.read = { key -> container.settings.textNow("memo.$key") }
-        CoverMemo.write = { key, value -> container.settings.setText("memo.$key", value) }
+        CoverMemo.write = { batch -> container.settings.setTexts(batch.mapKeys { "memo.${it.key}" }) }
         CoverMemo.preload(container.settings.withPrefix("memo.").mapKeys { it.key.removePrefix("memo.") })
     }
     LaunchedEffect(container, loader) {
