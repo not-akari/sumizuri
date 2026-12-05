@@ -33,7 +33,8 @@ class DesktopBrowserRuntime(
         requireNoBuiltInBrowser()
         val start = lock.withLock { starting ?: starter.async { start() }.also { starting = it } }
         start.await()?.let { throw BrowserUnavailableException(it) }
-        return KCEF.newClientOrNull() ?: throw BrowserUnavailableException("Could not start the embedded browser.")
+        return KCEF.newClientOrNull()?.guard()
+            ?: throw BrowserUnavailableException("Could not start the embedded browser.")
     }
 
     // Starts the browser once, downloading and unpacking it first when it is missing. Gives why it could not start, or null.

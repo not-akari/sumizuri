@@ -6,7 +6,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import org.cef.browser.CefBrowser
+import org.cef.browser.CefFrame
 import org.cef.browser.CefRendering
+import org.cef.handler.CefLoadHandlerAdapter
+import org.cef.network.CefRequest
 import java.awt.BorderLayout
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
@@ -17,6 +21,13 @@ import javax.swing.SwingUtilities
 class DesktopChallengeSolver(private val runtime: DesktopBrowserRuntime) : ChallengeSolver {
     override suspend fun solve(url: String) {
         val client = runtime.client()
+        client.addLoadHandler(
+            object : CefLoadHandlerAdapter() {
+                override fun onLoadStart(browser: CefBrowser, frame: CefFrame, type: CefRequest.TransitionType?) {
+                    frame.guardClipboard()
+                }
+            },
+        )
         val closed = CompletableDeferred<Unit>()
         val browser = client.createBrowser(url, CefRendering.DEFAULT)
         var frame: JFrame? = null
