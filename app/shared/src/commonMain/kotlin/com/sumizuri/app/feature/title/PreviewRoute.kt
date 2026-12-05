@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.title
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +36,9 @@ fun PreviewRoute(
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // A title that is saved already opens as its saved page in place of the preview, from any way it was reached.
+    val saved by viewModel.saved.collectAsStateWithLifecycle()
+    LaunchedEffect(saved) { saved?.let(onSaved) }
     // A title of the same name in the library can be opened in place of the preview, as a saved one opens.
     val guard = rememberDuplicateGuard(onOpen = onSaved)
     val calls = remember(viewModel, onBack, onSaved, onRead, onOpenComments, onOpenFeed, guard) {
