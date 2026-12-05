@@ -73,6 +73,7 @@ impl Page {
         let loading = self.loading.clone();
         let mut token = 0;
         unsafe {
+            guard(&core)?;
             core.add_NavigationCompleted(
                 &NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
                     let Some(args) = args else { return Ok(()) };
@@ -192,4 +193,59 @@ fn same_address(a: &str, b: &str) -> bool {
         s.split('#').next().unwrap_or(s).trim_end_matches('/')
     }
     plain(a) == plain(b)
+}
+
+// The script that keeps pages from writing to the clipboard by themselves.
+const CLIPBOARD_GUARD: &str = include_str!("guard.js");
+
+// Keeps a page inside its window: no popup windows, no downloads, no permissions, no other apps opened by a link, no alert windows, and no clipboard writes by the page. An ad on a source page opened a window with a fake bot check before.
+unsafe fn guard(core: &ICoreWebView2) -> windows::core::Result<()> {
+    let mut token = 0;
+    core.add_NewWindowRequested(
+        &NewWindowRequestedEventHandler::create(Box::new(|_, args| {
+            if let Some(args) = args {
+                args.SetHandled(true)?;
+            }
+            Ok(())
+        })),
+        &mut token,
+    )?;
+    core.add_PermissionRequested(
+        &PermissionRequestedEventHandler::create(Box::new(|_, args| {
+            if let Some(args) = args {
+                args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
+            }
+            Ok(())
+        })),
+        &mut token,
+    )?;
+    if let Ok(fourth) = core.cast::<ICoreWebView2_4>() {
+        fourth.add_DownloadStarting(
+            &DownloadStartingEventHandler::create(Box::new(|_, args| {
+                if let Some(args) = args {
+                    args.SetCancel(true)?;
+                    args.SetHandled(true)?;
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+    if let Ok(eighteenth) = core.cast::<ICoreWebView2_18>() {
+        eighteenth.add_LaunchingExternalUriScheme(
+            &LaunchingExternalUriSchemeEventHandler::create(Box::new(|_, args| {
+                if let Some(args) = args {
+                    args.SetCancel(true)?;
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+    core.Settings()?.SetAreDefaultScriptDialogsEnabled(false)?;
+    core.AddScriptToExecuteOnDocumentCreated(
+        &HSTRING::from(CLIPBOARD_GUARD),
+        &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(()))),
+    )?;
+    Ok(())
 }

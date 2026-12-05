@@ -46,7 +46,7 @@ internal object DesktopPageBuilder {
             )
         }
         val started = TimeSource.Monotonic.markNow()
-        val client = runtime.client()
+        val client = runtime.client().quietDialogs()
         AppLog.debug(TAG, "browser client ready after ${started.elapsedNow().inWholeMilliseconds} ms")
         val state = DesktopLoadState()
         client.addLoadHandler(loadHandler(state))
@@ -123,6 +123,7 @@ internal object DesktopPageBuilder {
 
     private fun loadHandler(state: DesktopLoadState) = object : CefLoadHandlerAdapter() {
         override fun onLoadStart(browser: CefBrowser, frame: CefFrame, transitionType: CefRequest.TransitionType?) {
+            frame.guardClipboard()
             // The blank page the browser starts on is not the page asked for, and a script sent to it is lost when the real page comes.
             if (!frame.isMain || frame.url.startsWith("about:")) return
             if (frame.url.contains("__cf_chl_")) state.sawChallenge = true

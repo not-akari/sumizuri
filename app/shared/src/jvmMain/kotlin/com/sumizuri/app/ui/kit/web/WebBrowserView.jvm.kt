@@ -18,6 +18,7 @@ import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.source.browser.page.DesktopBrowserRuntime
+import com.sumizuri.app.source.browser.page.guardClipboard
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.motion.LocalPageLeaving
 import com.sumizuri.app.ui.motion.LocalPageSettled
@@ -29,6 +30,7 @@ import org.cef.browser.CefFrame
 import org.cef.browser.CefRendering
 import org.cef.handler.CefDisplayHandlerAdapter
 import org.cef.handler.CefLoadHandlerAdapter
+import org.cef.network.CefRequest
 import javax.swing.SwingUtilities
 
 // The browser the desktop app runs, set when the app starts, so a page can show a site in the same Chromium the sources use and with the same cookies.
@@ -110,6 +112,10 @@ private fun open(client: KCEFClient, state: WebBrowserState): OpenSite {
     )
     client.addLoadHandler(
         object : CefLoadHandlerAdapter() {
+            override fun onLoadStart(browser: CefBrowser, frame: CefFrame, transitionType: CefRequest.TransitionType?) {
+                frame.guardClipboard()
+            }
+
             override fun onLoadingStateChange(
                 browser: CefBrowser,
                 isLoading: Boolean,
