@@ -68,7 +68,8 @@ class LibrarySyncer(
     // The account of the app, given once the profile is open, since one account serves every profile.
     var accounts: SyncAccountStore? = null
 
-    private val lock = Mutex()
+    // Held while the library is synced, also by the sync with nearby devices, so two syncs never write it at once.
+    internal val lock = Mutex()
     private val mutable = MutableStateFlow<SyncRun>(SyncRun.Idle)
     val run: StateFlow<SyncRun> = mutable
     private val mutableProgress = MutableStateFlow<SyncProgress?>(null)

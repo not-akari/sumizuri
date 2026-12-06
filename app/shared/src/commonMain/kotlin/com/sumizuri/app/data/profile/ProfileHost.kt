@@ -3,6 +3,8 @@ package com.sumizuri.app.data.profile
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.account.SyncAccountStore
+import com.sumizuri.app.data.nearby.NearbyHub
+import com.sumizuri.app.data.nearby.NearbyStore
 import com.sumizuri.app.data.net.Network
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,11 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
     private val mutable = MutableStateFlow(opened(registry.fileOf(registry.state.value.active)))
     val container: StateFlow<AppContainer> = mutable
     val state: StateFlow<RegistryState> = registry.state
+
+    // Sync with devices nearby, one for the whole app, which syncs whichever profile is open.
+    val nearby: NearbyHub by lazy {
+        NearbyHub(NearbyStore(registry.nearbyFile), container) { registry.state.value.active.name }
+    }
 
     // A container gets the sync account of the app, since one account serves every profile.
     private fun opened(file: Path): AppContainer = open(file).also { it.librarySync.accounts = syncAccounts }

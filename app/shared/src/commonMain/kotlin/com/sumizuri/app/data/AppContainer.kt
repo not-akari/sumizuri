@@ -176,13 +176,16 @@ class AppContainer(
     // The backups the app makes by itself, in a folder beside the library.
     val autoBackups = AutoBackups(backupWriter, settings, backupFolder(databasePath))
 
+    // Writes what a sync settled into this profile, for the sync with a server and with nearby devices.
+    val syncApply = SyncApply(database, categories, carry, restorer)
+
     // Keeps this profile the same as its copy on the sync server, once the profile host gives it the account.
     val librarySync =
         LibrarySyncer(
             settings,
             backupWriter,
             restorer,
-            SyncApply(database, categories, carry, restorer),
+            syncApply,
             databasePath,
             work,
             backups = autoBackups,

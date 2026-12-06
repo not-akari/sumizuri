@@ -75,11 +75,11 @@ private fun line(input: InputStream): String? {
 }
 
 // The names of the network adapters of virtual machines and containers, which a phone cannot reach.
-private val VirtualNames =
+internal val VirtualNames =
     listOf("vethernet", "docker", "virbr", "br-", "veth", "vmnet", "vbox", "hyper-v", "wsl", "tun", "tap", "utun")
 
 // The address of this device on the home network: a private IPv4 address of a real interface that is up, the kinds homes use most first, 192.168, then 10, then 172.16 to 172.31.
-private fun homeAddress(): String? = NetworkInterface
+internal fun homeAddress(): String? = NetworkInterface
     .getNetworkInterfaces()
     .toList()
     .filter { face ->

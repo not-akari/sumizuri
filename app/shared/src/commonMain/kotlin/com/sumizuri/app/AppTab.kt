@@ -96,6 +96,7 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                 onOpenSync = { navigation.push(Page.SettingsPage(SettingsTarget.Sync)) },
                 onOpenTrackers = { navigation.push(Page.SettingsPage(SettingsTarget.Trackers)) },
                 onOpenLists = { navigation.push(Page.Lists) },
+                onOpenNearby = { navigation.push(Page.SettingsPage(SettingsTarget.Nearby)) },
                 onArrange = { navigation.push(Page.ArrangeBlocks) },
                 onLayouts = { navigation.push(Page.ProfileLayouts) },
                 onOpenMissing = { navigation.push(Page.SettingsPage(SettingsTarget.MissingSources)) },
