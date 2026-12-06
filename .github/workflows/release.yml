@@ -1,6 +1,6 @@
 name: Release
 
-# Builds every app for a release, and on a version tag such as 0.2.0 or v0.2.0 puts them on a new release with that version, or when run by hand keeps them as files of the run for a day. Android and Windows build on the Windows runner of the developer, Linux on their Linux runner in WSL, and the Mac and the iPhone builds and the small jobs on the machines of GitHub.
+# Builds every app for a release, and on a version tag such as 0.2.0 or v0.2.0 puts them on a new release with that version, or when run by hand keeps them as files of the run for a day. Every job runs on the machines of GitHub.
 on:
   workflow_dispatch:
     inputs:
@@ -54,8 +54,9 @@ jobs:
     needs: start
     # A run by hand has no start job, so the builds still run when it is skipped.
     if: ${{ !failure() && !cancelled() }}
-    runs-on: [self-hosted, Windows, X64]
-    timeout-minutes: 90
+    runs-on: windows-latest
+    # A machine of GitHub has fewer cores than the PC of the developer, and libmpv takes long when it is built from scratch.
+    timeout-minutes: 150
     permissions:
       contents: write
     steps:
@@ -67,38 +68,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # The runner keeps its Gradle files between runs, so they are not sent to the cache of GitHub as well.
+      # A machine of GitHub starts empty, so the Gradle files come from the cache of GitHub.
       - uses: gradle/actions/setup-gradle@v5
-        with:
-          cache-disabled: true
-      # The two apps build side by side, which needs more memory than a build of one app. Only this copy of the repo is changed, so builds on the computer of the developer stay as they are.
+      # The two apps build side by side, which needs more memory than a build of one app. The machine has 16 GB, so Gradle and the Kotlin daemon share it. Only this copy of the repo is changed.
       - name: Let Gradle build in parallel
         run: |
-          printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx8g -Dfile.encoding=UTF-8\n' >> gradle.properties
-      # The Android SDK the user of the runner set, or the one Android Studio puts in their folder.
-      - name: Find the Android SDK
-        run: |
-          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$LOCALAPPDATA\\Android\\Sdk}}"
-          if [ ! -d "$(cygpath -u "$sdk")/platforms" ]; then
-            echo "::error::There is no Android SDK at $sdk. Install Android Studio for the user of the runner, or set ANDROID_HOME."
-            exit 1
-          fi
-          echo "Android SDK: $sdk"
-          echo "ANDROID_HOME=$(cygpath -w "$sdk")" >> "$GITHUB_ENV"
-      # The installer ships a small libmpv built from source by our own script, kept in the tool folder of the runner and built again only when the script changes.
+          printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx3g\n' >> gradle.properties
+      # The installer ships a small libmpv built from source by our own script, kept in the cache of GitHub and built again only when the script changes or the cache was not used for a week.
       - name: Find the built libmpv
         id: libmpv
-        run: |
-          store="$(cygpath -u "$RUNNER_TOOL_CACHE")/libmpv/$(sha256sum scripts/libmpv/build.sh | cut -c1-16)"
-          echo "store=$store" >> "$GITHUB_OUTPUT"
-          if [ -f "$store/libmpv-2.dll" ]; then
-            mkdir -p build/libmpv/out
-            cp "$store/libmpv-2.dll" build/libmpv/out/
-            echo "found=true" >> "$GITHUB_OUTPUT"
-            echo "Using the libmpv in $store"
-          fi
+        uses: actions/cache@v6
+        with:
+          path: build/libmpv/out/libmpv-2.dll
+          key: libmpv-windows-${{ hashFiles('scripts/libmpv/build.sh') }}
       - name: Set up MSYS2 to build libmpv
-        if: steps.libmpv.outputs.found != 'true'
+        if: steps.libmpv.outputs.cache-hit != 'true'
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -108,21 +92,12 @@ jobs:
             mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-jinja
             mingw-w64-ucrt-x86_64-dav1d mingw-w64-ucrt-x86_64-zlib make git diffutils tar xz
       - name: Build libmpv
-        if: steps.libmpv.outputs.found != 'true'
+        if: steps.libmpv.outputs.cache-hit != 'true'
         shell: msys2 {0}
         run: bash scripts/libmpv/build.sh build/libmpv
-      - name: Keep the built libmpv
-        if: steps.libmpv.outputs.found != 'true'
-        env:
-          STORE: ${{ steps.libmpv.outputs.store }}
-        run: |
-          mkdir -p "$STORE"
-          cp build/libmpv/out/libmpv-2.dll "$STORE/"
-      # The setup file starts with a small launcher of our own written in Rust. Rust sits in the home folder of the person the runner runs as, which is not on the path of the runner. The build uses the default toolchain, and a setup file gets its icon and version only where Visual Studio gives the MSVC tools.
+      # The setup file starts with a small launcher of our own written in Rust. The machine of GitHub brings Rust and the MSVC tools of Visual Studio, which give the setup file its icon and version.
       - name: Set up Rust
-        run: |
-          echo "$USERPROFILE\.cargo\bin" >> "$GITHUB_PATH"
-          "$(cygpath -u "$USERPROFILE")/.cargo/bin/rustup" toolchain install stable --profile minimal
+        run: rustup toolchain install stable --profile minimal
       # Signed with the key kept in the GitHub secrets, the same key as on the computer of the developer, so every build installs over the one before it.
       - name: Put the key in a file
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sumizuri-release.jks"
@@ -172,13 +147,13 @@ jobs:
           path: Sumizuri-*
           retention-days: 1
 
-  # Runs on the Linux runner of the developer in WSL, since a Linux package can only be made on Linux.
+  # Runs on a Linux machine of GitHub, since a Linux package can only be made on Linux.
   linux:
     name: Linux
     needs: start
     # A run by hand has no start job, so the builds still run when it is skipped.
     if: ${{ !failure() && !cancelled() }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
@@ -191,17 +166,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # The runner keeps its Gradle files between runs, so they are not sent to the cache of GitHub as well.
+      # A machine of GitHub starts empty, so the Gradle files come from the cache of GitHub.
       - uses: gradle/actions/setup-gradle@v5
-        with:
-          cache-disabled: true
-      # WSL has no IPv6 internet, so Java is kept on IPv4 and slow downloads are tried more times, in this copy of the repo only.
-      - name: Keep Gradle on IPv4 and retry downloads
-        run: |
-          printf '\nsystemProp.java.net.preferIPv4Stack=true\nsystemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=2000\n' >> gradle.properties
-      # The Debian package is made with fakeroot, so the files in it belong to root, and it was set up once by hand since sudo asks for a password there.
+      # The Debian package is made with fakeroot, so the files in it belong to root.
       - name: Set up fakeroot
-        run: command -v fakeroot || sudo apt-get install -y fakeroot
+        run: command -v fakeroot || { sudo apt-get update && sudo apt-get install -y fakeroot; }
       # The player uses the libmpv of the system, from a package such as libmpv2, so nothing of mpv goes in.
       # The package is packed at the strongest level of its packer, which takes a little longer once and makes every download smaller.
       - name: Build the Linux package and app folder
