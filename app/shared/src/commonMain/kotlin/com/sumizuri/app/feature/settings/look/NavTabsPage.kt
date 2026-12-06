@@ -53,6 +53,8 @@ import com.sumizuri.app.shared.resources.nav_tabs_in_bar
 import com.sumizuri.app.shared.resources.nav_tabs_in_library
 import com.sumizuri.app.shared.resources.nav_tabs_many
 import com.sumizuri.app.shared.resources.nav_tabs_opens_first
+import com.sumizuri.app.shared.resources.nav_tabs_split
+import com.sumizuri.app.shared.resources.nav_tabs_split_hint
 import com.sumizuri.app.shared.resources.nav_tabs_start
 import com.sumizuri.app.shared.resources.nav_tabs_subtitle
 import com.sumizuri.app.shared.resources.nav_tabs_title
@@ -62,6 +64,7 @@ import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsHeading
 import com.sumizuri.app.ui.kit.setting.SettingsSection
+import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import com.sumizuri.app.ui.kit.text.NoteText
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -84,6 +87,7 @@ internal fun NavTabsRoute(onBack: () -> Unit) {
             SettingKey.NavStart,
             SettingKey.NavNames,
             SettingKey.NavIcons,
+            SettingKey.NavSplitLibrary,
         )
     }) {
         val tabs = saved ?: return@SettingsPageFrame
@@ -94,19 +98,29 @@ internal fun NavTabsRoute(onBack: () -> Unit) {
             if (!prefs.showHistoryTab) add(Destination.History)
         }
         val inBar = tabs.shown.filter { it !in folded }
-        val left = tabs.order.filter { it !in inBar }
-        BarPreview(tabs, inBar)
+        // The tabs that can come in, with the folded ones, which are listed but come in from the library page.
+        val left = tabs.order.filter { it !in inBar && (it in folded || it in tabs.offered) }
+        val home = tabs.homeIn(inBar)
+        BarPreview(tabs, inBar, home)
+        SettingsSection(null as String?) {
+            padded {
+                SwitchSetting(Res.string.nav_tabs_split, tabs.splitLibrary, {
+                    change(tabs.withSplit(it))
+                }, Res.string.nav_tabs_split_hint)
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsHeading(stringResource(Res.string.nav_tabs_in_bar))
             NoteText(stringResource(Res.string.nav_tabs_bar_hint))
             DragReorderColumn(
                 inBar,
                 { it },
-                { moved -> change(tabs.moved(moved + left)) },
+                { moved -> change(tabs.moved(moved + tabs.order.filter { it !in moved })) },
             ) { tab, lifted, handle, rowModifier ->
                 BarCard(
                     tab,
                     tabs,
+                    tab == home,
                     lifted,
                     handle,
                     rowModifier,
@@ -123,7 +137,11 @@ internal fun NavTabsRoute(onBack: () -> Unit) {
                 row {
                     val isFolded = tab in folded
                     // An added tab goes at the end of the bar.
-                    val add = { change(tabs.withHidden(tab, false).moved(inBar + tab + (left - tab))) }
+                    val add = {
+                        change(
+                            tabs.withHidden(tab, false).moved(inBar + tab + (tabs.order - inBar.toSet() - tab)),
+                        )
+                    }
                     SettingRow(
                         tabs.names[tab] ?: stringResource(tab.label),
                         subtitle = if (isFolded) stringResource(Res.string.nav_tabs_in_library) else null,
@@ -146,7 +164,7 @@ internal fun NavTabsRoute(onBack: () -> Unit) {
         }
         SettingsSection(null as String?) {
             padded {
-                ChoiceSetting(Res.string.nav_tabs_start, inBar, tabs.start.takeIf { it in inBar } ?: inBar.first(), {
+                ChoiceSetting(Res.string.nav_tabs_start, inBar, home, {
                     tabs.names[it] ?: stringResource(it.label)
                 }) { change(tabs.copy(start = it)) }
             }
@@ -163,7 +181,7 @@ internal fun NavTabsRoute(onBack: () -> Unit) {
 
 // The bar as it shows now, with the tab the app opens on lit, so a change is seen at once.
 @Composable
-private fun BarPreview(tabs: NavTabs, inBar: List<Destination>) {
+private fun BarPreview(tabs: NavTabs, inBar: List<Destination>, home: Destination) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
         Row(
@@ -175,7 +193,7 @@ private fun BarPreview(tabs: NavTabs, inBar: List<Destination>) {
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             for (tab in inBar) {
-                val lit = tab == tabs.start
+                val lit = tab == home
                 Column(
                     Modifier
                         .widthIn(min = 56.dp)
@@ -210,6 +228,7 @@ private fun BarPreview(tabs: NavTabs, inBar: List<Destination>) {
 private fun BarCard(
     tab: Destination,
     tabs: NavTabs,
+    opensFirst: Boolean,
     lifted: Boolean,
     handle: Modifier,
     modifier: Modifier,
@@ -230,7 +249,7 @@ private fun BarCard(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
-                if (tab == tabs.start) {
+                if (opensFirst) {
                     Text(
                         stringResource(Res.string.nav_tabs_opens_first),
                         style = MaterialTheme.typography.bodySmall,

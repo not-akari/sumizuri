@@ -12,16 +12,38 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import org.jetbrains.compose.resources.stringResource
 
-// The tabs the person keeps, in the order they chose, the one the app opens on and Back leads to, and the names and icons they gave tabs.
+// The tabs the person keeps, in the order they chose, the one the app opens on and Back leads to, the names and icons they gave tabs, and whether the library is one tab or one tab for each kind.
 data class NavTabs(
     val order: List<Destination> = Destination.entries,
     val hidden: Set<Destination> = Extras,
     val start: Destination = Destination.Library,
     val names: Map<Destination, String> = emptyMap(),
     val icons: Map<Destination, NavGlyph> = emptyMap(),
+    val splitLibrary: Boolean = false,
 ) {
-    // The tabs that show, in order. The library, Browse and the profile always show, as some pages are only reached from them.
-    val shown: List<Destination> get() = order.filter { it !in hidden || it !in Hideable }
+    // The tabs that show, in order. Browse and the profile always show, as some pages are only reached from them, and so does the library, as one tab or as the tabs of its kinds. With every kind taken out the one tab comes back.
+    val shown: List<Destination> get() {
+        val split = splitLibrary && order.any { it in KindTabs && it !in hidden }
+        return order.filter { tab ->
+            when {
+                tab == Destination.Library -> !split
+                tab in KindTabs -> split && tab !in hidden
+                else -> tab !in hidden || tab !in Hideable
+            }
+        }
+    }
+
+    // The tabs that can be added to the bar: the ones not in it, without the library tabs of the other way of showing the library.
+    val offered: List<Destination> get() {
+        val now = shown
+        return order.filter { it !in now && if (splitLibrary) it != Destination.Library else it !in KindTabs }
+    }
+
+    // The tab the app opens on and Back leads to, among the tabs that show. A start on the library goes to the first tab of the library when it is split, and back to the one tab when it is not.
+    fun homeIn(tabs: List<Destination>): Destination =
+        start.takeIf { it in tabs } ?: tabs.firstOrNull { start.isLibrary && it.isLibrary } ?: tabs.first()
+
+    fun withSplit(on: Boolean) = copy(splitLibrary = on)
 
     fun moved(order: List<Destination>) = copy(order = order)
 
@@ -46,13 +68,22 @@ data class NavTabs(
             Destination.Settings,
         )
 
-        // The tabs that may be hidden. A hidden one still opens as a page from its key or from its part of the library.
-        val Hideable = setOf(Destination.Updates, Destination.History) + Extras
+        // The tabs of a split library, one for each kind.
+        val KindTabs = setOf(Destination.Manga, Destination.Novels, Destination.Video)
 
-        // Reads a kept choice. A tab missing from the saved order, such as one added later, goes at the end, and an added page starts hidden.
-        fun of(order: String?, hidden: String?, start: String?, names: String?, icons: String?): NavTabs {
+        // The tabs that may be hidden. A hidden one still opens as a page from its key or from its part of the library.
+        val Hideable = setOf(Destination.Updates, Destination.History) + Extras + KindTabs
+
+        // Reads a kept choice. A tab missing from the saved order, such as one added later, goes at the end, and an added page starts hidden. The tabs of the kinds go right after the library, where they take its place.
+        fun of(order: String?, hidden: String?, start: String?, names: String?, icons: String?, split: String?): NavTabs {
             val saved = list(order)
-            val all = saved + Destination.entries.filter { it !in saved }
+            val missing = Destination.entries.filter { it !in saved }
+            val at = saved.indexOf(Destination.Library) + 1
+            val all = if (at == 0) {
+                saved + missing
+            } else {
+                saved.take(at) + missing.filter { it in KindTabs } + saved.drop(at) + missing.filterNot { it in KindTabs }
+            }
             val off = if (hidden == null) Extras else list(hidden).toSet() + Extras.filter { it !in saved }
             return NavTabs(
                 all,
@@ -64,6 +95,7 @@ data class NavTabs(
                         val glyph = enumNamed<NavGlyph>(icon) ?: return@mapNotNull null
                         enumNamed<Destination>(tab)?.let { it to glyph }
                     }.toMap(),
+                split == "true",
             )
         }
 
@@ -95,8 +127,11 @@ fun Destination.page(): Page? = when (this) {
     Destination.Settings -> Page.Settings
     Destination.Updates -> Page.Updates
     Destination.History -> Page.History
-    Destination.Library, Destination.Browse, Destination.Profile -> null
+    Destination.Library, Destination.Manga, Destination.Novels, Destination.Video, Destination.Browse, Destination.Profile -> null
 }
+
+// The library tab, or one of the tabs of its kinds.
+val Destination.isLibrary: Boolean get() = this == Destination.Library || this in NavTabs.KindTabs
 
 // The tab that shows this page, when the page is one a tab can show.
 fun tabOf(page: Page): Destination? = Destination.entries.firstOrNull { it.page() == page }
@@ -119,8 +154,8 @@ fun SettingsRepository.navTabs(): Flow<NavTabs> = combine(
     text(SettingKey.NavStart),
     text(SettingKey.NavNames),
     text(SettingKey.NavIcons),
-    NavTabs::of,
-)
+    text(SettingKey.NavSplitLibrary),
+) { kept -> NavTabs.of(kept[0], kept[1], kept[2], kept[3], kept[4], kept[5]) }
 
 suspend fun SettingsRepository.setNavTabs(tabs: NavTabs) = setTexts(
     mapOf(
@@ -129,5 +164,6 @@ suspend fun SettingsRepository.setNavTabs(tabs: NavTabs) = setTexts(
         SettingKey.NavStart to tabs.start.name,
         SettingKey.NavNames to NavTabs.lines(tabs.names),
         SettingKey.NavIcons to NavTabs.lines(tabs.icons.mapValues { it.value.name }),
+        SettingKey.NavSplitLibrary to tabs.splitLibrary.toString(),
     ),
 )

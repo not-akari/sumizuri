@@ -242,11 +242,11 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
             val libraryPrefs by container.libraryPrefs.prefs.collectAsStateWithLifecycle(LibraryPrefs())
             val navTabs by remember(container) { container.settings.navTabs() }.collectAsStateWithLifecycle(NavTabs())
             // The tabs in the order the person chose, without the ones they hid. The updates and the history are also left out while the person folded them into the library.
-            // A TV keeps its own tabs, as the added pages are made for a touch screen or a mouse.
+            // A TV keeps its own tabs and its one library of videos, as the added pages are made for a touch screen or a mouse.
             val tv = remember { isTvDevice() }
-            val tabs = navTabs.shown.filter { (!tv || it !in NavTabs.Extras) && (it != Destination.Updates || libraryPrefs.showUpdatesTab) && (it != Destination.History || libraryPrefs.showHistoryTab) }
+            val tabs = (if (tv) navTabs.withSplit(false) else navTabs).shown.filter { (!tv || it !in NavTabs.Extras) && (it != Destination.Updates || libraryPrefs.showUpdatesTab) && (it != Destination.History || libraryPrefs.showHistoryTab) }
             // The tab the app opens on and Back leads to.
-            val home = navTabs.start.takeIf { it in tabs } ?: tabs.first()
+            val home = navTabs.homeIn(tabs)
             LaunchedEffect(tabs, place.tab, place.restored) {
                 if (place.restored && place.tab !in tabs) navigation.select(home)
             }

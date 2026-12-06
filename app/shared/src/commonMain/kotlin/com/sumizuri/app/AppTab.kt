@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.library.LibrarySection
 import com.sumizuri.app.feature.browse.discover.DiscoverRoute
 import com.sumizuri.app.feature.history.HistoryRoute
@@ -20,6 +21,7 @@ import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.navigation.NavigationViewModel
 import com.sumizuri.app.navigation.Page
 import com.sumizuri.app.navigation.PageHost
+import com.sumizuri.app.navigation.libraryKind
 import com.sumizuri.app.navigation.page
 import com.sumizuri.app.ui.kit.page.LocalHideBack
 import com.sumizuri.app.ui.tv.LocalTv
@@ -38,35 +40,11 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                 onOpenFound = { navigation.push(Page.Preview(it.source, it.entry)) },
             )
         } else {
-            LibraryRoute(
-                onOpenTitle = { navigation.push(Page.Saved(it)) },
-                onOpenChapter = { navigation.push(Page.Reader(it)) },
-                onOpenShelves = { navigation.push(Page.Shelves) },
-                onMove = { navigation.push(Page.Migrate(it)) },
-                onMigrate = { navigation.push(Page.Migration(it)) },
-                onSeeAll = { section ->
-                    val target = if (section == LibrarySection.Updates) Destination.Updates else Destination.History
-                    if (target in
-                        tabs
-                    ) {
-                        navigation.select(target)
-                    } else {
-                        navigation.push(
-                            if (target ==
-                                Destination.Updates
-                            ) {
-                                Page.Updates
-                            } else {
-                                Page.History
-                            },
-                        )
-                    }
-                },
-                onOpenMissing = { navigation.push(Page.SettingsPage(SettingsTarget.MissingSources)) },
-                onOpenDownloads = { navigation.push(Page.SettingsPage(SettingsTarget.Downloads)) },
-                onSearchSources = { navigation.push(Page.GlobalSearch(it)) },
-            )
+            LibraryTab(null, tabs, navigation)
         }
+
+        // A tab of a split library is the library of one kind.
+        Destination.Manga, Destination.Novels, Destination.Video -> LibraryTab(tab.libraryKind, tabs, navigation)
 
         // A TV has the new and the watched episodes as rows of cards, played with OK.
         Destination.Updates -> if (tv) {
@@ -132,4 +110,38 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
             ) { PageHost(page, navigation) }
         }
     }
+}
+
+// The library page, of every kind or of one kind, with where each of its links leads.
+@Composable
+private fun LibraryTab(kind: Kind?, tabs: List<Destination>, navigation: NavigationViewModel) {
+    LibraryRoute(
+        kind,
+        onOpenTitle = { navigation.push(Page.Saved(it)) },
+        onOpenChapter = { navigation.push(Page.Reader(it)) },
+        onOpenShelves = { navigation.push(Page.Shelves) },
+        onMove = { navigation.push(Page.Migrate(it)) },
+        onMigrate = { navigation.push(Page.Migration(it)) },
+        onSeeAll = { section ->
+            val target = if (section == LibrarySection.Updates) Destination.Updates else Destination.History
+            if (target in
+                tabs
+            ) {
+                navigation.select(target)
+            } else {
+                navigation.push(
+                    if (target ==
+                        Destination.Updates
+                    ) {
+                        Page.Updates
+                    } else {
+                        Page.History
+                    },
+                )
+            }
+        },
+        onOpenMissing = { navigation.push(Page.SettingsPage(SettingsTarget.MissingSources)) },
+        onOpenDownloads = { navigation.push(Page.SettingsPage(SettingsTarget.Downloads)) },
+        onSearchSources = { navigation.push(Page.GlobalSearch(it)) },
+    )
 }
