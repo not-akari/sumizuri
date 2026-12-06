@@ -14,6 +14,7 @@ enum class SettingsTarget {
     Appearance,
     AppIcon,
     Layout,
+    Tabs,
     LibraryDisplay,
     Shelves,
     LibraryUpdates,

@@ -32,11 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.navigation.DrawerWidth
+import com.sumizuri.app.navigation.title
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.motion.motionMs
-import org.jetbrains.compose.resources.stringResource
 
 // The wide panel down the side, with the name of every tab beside its icon, and the pill of ink of the chosen tab sliding between the rows.
 @Composable
@@ -61,7 +61,7 @@ internal fun SideNavDrawer(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             tabs.forEachIndexed { at, tab ->
-                if (tab == Destination.Profile) Spacer(Modifier.weight(1f))
+                if (tab == Destination.Profile && at == tabs.lastIndex) Spacer(Modifier.weight(1f))
                 DrawerRow(
                     tab,
                     tab == selected,
@@ -118,7 +118,7 @@ private fun DrawerRow(
     ) {
         NavIcon(destination, selected, avatar, tint)
         Text(
-            stringResource(destination.label),
+            destination.title(),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = tint,

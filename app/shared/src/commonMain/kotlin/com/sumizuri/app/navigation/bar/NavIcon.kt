@@ -13,7 +13,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.feature.profile.ProfileAvatar
 import com.sumizuri.app.navigation.Destination
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.navigation.glyph
+import com.sumizuri.app.navigation.title
 
 // The icon of a tab, filled when it is the chosen one, with the count of what is new on its upper corner, starting halfway across it and growing to the right. The tab of the profile shows the picture of the open profile.
 @Composable
@@ -32,8 +33,8 @@ internal fun NavIcon(
             ProfileAvatar(avatar.name, avatar.avatar, size)
         } else {
             Icon(
-                if (selected) destination.selectedIcon else destination.icon,
-                stringResource(destination.label),
+                destination.glyph(selected),
+                destination.title(),
                 Modifier.size(size),
                 tint = tint,
             )

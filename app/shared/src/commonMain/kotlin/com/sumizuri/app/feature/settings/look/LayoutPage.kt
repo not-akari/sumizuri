@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.settings.look
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DashboardCustomize
+import androidx.compose.material.icons.outlined.Tab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,12 +14,15 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsViewModel
+import com.sumizuri.app.navigation.NavTabs
 import com.sumizuri.app.navigation.bar.NavLabels
 import com.sumizuri.app.navigation.bar.NavStyle
+import com.sumizuri.app.navigation.navTabs
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.layout_group_lists
 import com.sumizuri.app.shared.resources.layout_group_motion
 import com.sumizuri.app.shared.resources.layout_group_navigation
+import com.sumizuri.app.shared.resources.nav_tabs_title
 import com.sumizuri.app.shared.resources.opening_style
 import com.sumizuri.app.shared.resources.page_motion
 import com.sumizuri.app.shared.resources.page_stagger
@@ -60,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // The page for how the app looks and moves, in four groups: the language, how dense lists are, where the tabs are and a way to the sections at the top of the library, and whether the app animates.
 @Composable
-fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit) {
+fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs: () -> Unit) {
     val container = LocalAppContainer.current
     val settings = viewModel { SettingsViewModel(container.settings) }
     val compact by settings.compactLists.collectAsStateWithLifecycle()
@@ -84,6 +88,7 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit) {
     val beside by remember(container) {
         container.settings.flag(SettingKey.TitleCoverBeside, false)
     }.collectAsStateWithLifecycle(false)
+    val navTabs by remember(container) { container.settings.navTabs() }.collectAsStateWithLifecycle(NavTabs())
     val scope = rememberCoroutineScope()
     SettingsPageFrame(Res.string.settings_layout, onBack, subtitle = Res.string.settings_layout_hint, onReset = {
         container.settings.resetInterface()
@@ -131,6 +136,17 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit) {
                 ChoiceSetting(Res.string.settings_nav_labels, NavLabels.entries, labels, {
                     stringResource(it.label)
                 }) { settings.onNavLabels(it) }
+            }
+            row {
+                // The tabs have a page of their own, named here by the tabs in the bar.
+                val names = navTabs.shown.map { navTabs.names[it] ?: stringResource(it.label) }
+                SettingRow(
+                    stringResource(Res.string.nav_tabs_title),
+                    leading = { SettingIcon(Icons.Outlined.Tab) },
+                    subtitle = names.joinToString(" · "),
+                    trailing = { ListChevron() },
+                    onClick = onOpenTabs,
+                )
             }
             padded {
                 SwitchSetting(

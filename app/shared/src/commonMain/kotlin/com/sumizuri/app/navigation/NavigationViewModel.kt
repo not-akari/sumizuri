@@ -30,11 +30,11 @@ class NavigationViewModel(
         }
     }
 
-    // Starts the app on the library, or, when the person asked for it, on the saved place, read once. Without one, or when it cannot be read, the app starts on the library too.
-    suspend fun restore(reopen: Boolean) {
+    // Starts the app on the tab the person chose, or, when they asked for it, on the saved place, read once. Without one, or when it cannot be read, the app starts on that tab too.
+    suspend fun restore(reopen: Boolean, start: Destination = Destination.Library) {
         if (mutableState.value.restored) return
         if (!reopen) {
-            mutableState.update { NavigationState(restored = true) }
+            mutableState.update { NavigationState(start, restored = true) }
             return
         }
         val saved = session.place()?.let { PlaceJson.decode(it, sources.installed.first()) }
@@ -47,7 +47,7 @@ class NavigationViewModel(
                 },
             )
         }
-        mutableState.update { opened ?: NavigationState(restored = true) }
+        mutableState.update { opened ?: NavigationState(start, restored = true) }
     }
 
     // The pages back closed, the newest last, which forward opens again. Going anywhere new forgets them, as a browser does.

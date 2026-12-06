@@ -77,6 +77,10 @@ import com.sumizuri.app.feature.theme.ThemeViewModel
 import com.sumizuri.app.navigation.AppLinkEffects
 import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.navigation.KeptTabs
+import com.sumizuri.app.navigation.LocalNavTabs
+import com.sumizuri.app.navigation.NavTabs
+import com.sumizuri.app.navigation.goTo
+import com.sumizuri.app.navigation.navTabs
 import com.sumizuri.app.navigation.LocalSideNavWidth
 import com.sumizuri.app.navigation.MainScaffold
 import com.sumizuri.app.navigation.NavigationViewModel
@@ -233,29 +237,33 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
             val place by navigation.state.collectAsStateWithLifecycle()
             // The screen a performance warning names.
             LaunchedEffect(place.top, place.tab) { PerfWatch.screen = place.top?.let { it::class.simpleName } ?: place.tab.name }
-            LaunchedEffect(navigation) { navigation.restore(container.settings.flag(SettingKey.ReopenPlace, false).first()) }
+            LaunchedEffect(navigation) { navigation.restore(container.settings.flag(SettingKey.ReopenPlace, false).first(), container.settings.navTabs().first().start) }
+            val scope = rememberCoroutineScope()
+            val libraryPrefs by container.libraryPrefs.prefs.collectAsStateWithLifecycle(LibraryPrefs())
+            val navTabs by remember(container) { container.settings.navTabs() }.collectAsStateWithLifecycle(NavTabs())
+            // The tabs in the order the person chose, without the ones they hid. The updates and the history are also left out while the person folded them into the library.
+            // A TV keeps its own tabs, as the added pages are made for a touch screen or a mouse.
+            val tv = remember { isTvDevice() }
+            val tabs = navTabs.shown.filter { (!tv || it !in NavTabs.Extras) && (it != Destination.Updates || libraryPrefs.showUpdatesTab) && (it != Destination.History || libraryPrefs.showHistoryTab) }
+            // The tab the app opens on and Back leads to.
+            val home = navTabs.start.takeIf { it in tabs } ?: tabs.first()
+            LaunchedEffect(tabs, place.tab, place.restored) {
+                if (place.restored && place.tab !in tabs) navigation.select(home)
+            }
             // A shortcut of the launcher opens its tab once the saved place has been read, so the saved place does not take it back.
             LaunchedEffect(requestedTab, place.restored) {
                 if (requestedTab != null && place.restored) {
-                    navigation.select(requestedTab)
+                    goTo(requestedTab, tabs, navigation)
                     onTabOpened()
                 }
             }
-            AppLinkEffects(place, navigation, container)
+            AppLinkEffects(place, navigation, container, tabs)
 
-            // Back closes the top page, and on a tab other than the library it goes to the library first. A back gesture of the system moves the top page with the finger, and one given up lets the page slide back.
+            // Back closes the top page, and on a tab other than the first one it goes to that tab first. A back gesture of the system moves the top page with the finger, and one given up lets the page slide back.
             val backState = rememberNavigationEventState(NavigationEventInfo.None)
             val pageBack = remember { PageBack() }
-            NavigationBackHandler(backState, isBackEnabled = place.top != null || place.tab != Destination.Library, onBackCancelled = pageBack::cancel) {
-                if (place.top != null) navigation.pop() else navigation.select(Destination.Library)
-            }
-
-            val scope = rememberCoroutineScope()
-            val libraryPrefs by container.libraryPrefs.prefs.collectAsStateWithLifecycle(LibraryPrefs())
-            // The updates and the history are tabs unless the person folded them into the library.
-            val tabs = Destination.entries.filter { (it != Destination.Updates || libraryPrefs.showUpdatesTab) && (it != Destination.History || libraryPrefs.showHistoryTab) }
-            LaunchedEffect(tabs, place.tab, place.restored) {
-                if (place.restored && place.tab !in tabs) navigation.select(Destination.Library)
+            NavigationBackHandler(backState, isBackEnabled = place.top != null || place.tab != home, onBackCancelled = pageBack::cancel) {
+                if (place.top != null) navigation.pop() else navigation.select(home)
             }
             var shortcutsOpen by remember { mutableStateOf(false) }
             val backInput = rememberBackInput()
@@ -289,7 +297,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
             val openSite: (String) -> Unit = { address -> if (webInApp) navigation.push(Page.Web(address)) else runCatching { uriHandler.openUri(address) } }
             // A cover tapped in the library flies to its place on the page of the title.
             val flight = remember { CoverFlight() }
-            CompositionLocalProvider(LocalOpenSite provides openSite, LocalSearchSources provides { words: String, kind: Kind? -> navigation.push(Page.GlobalSearch(words, kind?.code)) }, LocalPageMotion provides pageMotion, LocalStagger provides stagger, LocalCoverFlight provides flight) {
+            CompositionLocalProvider(LocalOpenSite provides openSite, LocalSearchSources provides { words: String, kind: Kind? -> navigation.push(Page.GlobalSearch(words, kind?.code)) }, LocalPageMotion provides pageMotion, LocalStagger provides stagger, LocalCoverFlight provides flight, LocalNavTabs provides navTabs) {
                 if (!lookRead || !themeRead) StartBackdrop()
                 if (lookRead && themeRead) {
                     // A new language rebuilds the screens once, so the words already shown are read again in it at once.
