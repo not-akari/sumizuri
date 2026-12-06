@@ -27,6 +27,7 @@ import com.sumizuri.app.feature.settings.system.DiagnosticsRoute
 import com.sumizuri.app.feature.settings.system.PerformanceRoute
 import com.sumizuri.app.feature.settings.system.NetworkRoute
 import com.sumizuri.app.feature.settings.system.SecurityRoute
+import com.sumizuri.app.feature.nearby.NearbyRoute
 import com.sumizuri.app.feature.sync.SyncRoute
 import com.sumizuri.app.feature.sync.account.SyncDeleteRoute
 import com.sumizuri.app.feature.sync.account.SyncDetailsRoute
@@ -80,6 +81,7 @@ fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (Set
         SettingsTarget.SyncServer -> SyncServerRoute(onBack)
         SettingsTarget.SyncAccount -> SyncAccountRoute(onBack, onOpen)
         SettingsTarget.SyncAdmin -> SyncAdminRoute(onBack, onOpen)
+        SettingsTarget.Nearby -> NearbyRoute(onBack, onOpen)
         SettingsTarget.SyncWhat -> SyncWhatRoute(onBack)
         SettingsTarget.SyncWhen -> SyncWhenRoute(onBack)
         SettingsTarget.SyncDevices -> SyncDevicesRoute(onBack)

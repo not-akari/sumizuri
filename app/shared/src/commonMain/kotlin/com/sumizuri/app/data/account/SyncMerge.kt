@@ -1,6 +1,9 @@
 package com.sumizuri.app.data.account
 
+import kotlinx.serialization.Serializable
+
 // What sync takes part in, from the switches of What syncs. The library itself always does.
+@Serializable
 data class SyncParts(
     val progress: Boolean,
     val shelves: Boolean,

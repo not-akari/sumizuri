@@ -1,5 +1,7 @@
 package com.sumizuri.app.feature.sync
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -7,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.nearby.nearbySupported
 import com.sumizuri.app.data.profile.LocalProfiles
+import com.sumizuri.app.feature.settings.PageRow
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.sync.home.SyncHomeView
@@ -29,9 +33,13 @@ import com.sumizuri.app.feature.sync.signin.SyncViewModel
 import com.sumizuri.app.feature.sync.signin.WelcomeCard
 import com.sumizuri.app.feature.sync.signin.setupStep
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.nearby_from_sync
+import com.sumizuri.app.shared.resources.nearby_from_sync_hint
 import com.sumizuri.app.shared.resources.sync_hint
 import com.sumizuri.app.shared.resources.sync_title
 import com.sumizuri.app.ui.kit.page.ReadableWidth
+import com.sumizuri.app.ui.kit.setting.SettingsSection
+import org.jetbrains.compose.resources.stringResource
 
 // The sync page: the address of a server, then setting it up or signing in, the recovery key once, and the account.
 @Composable
@@ -82,5 +90,18 @@ fun SyncRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
         }
         if (ui.busy) Working()
         ui.problem?.let { Problem(it) }
+        // Devices on the same network can sync with no server, which is worth a word to someone who has none yet.
+        if (nearbySupported && (ui.step == SyncStep.Address || connected != null)) {
+            SettingsSection {
+                row {
+                    PageRow(
+                        Icons.Outlined.Devices,
+                        stringResource(Res.string.nearby_from_sync),
+                        stringResource(Res.string.nearby_from_sync_hint),
+                        { onOpen(SettingsTarget.Nearby) },
+                    )
+                }
+            }
+        }
     }
 }

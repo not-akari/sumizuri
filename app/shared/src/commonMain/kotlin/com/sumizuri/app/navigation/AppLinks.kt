@@ -1,5 +1,6 @@
 package com.sumizuri.app.navigation
 
+import com.sumizuri.app.data.nearby.NearbyCode
 import com.sumizuri.app.data.pair.PairLink
 import io.ktor.http.Url
 import io.ktor.http.parseQueryString
@@ -49,6 +50,13 @@ object AppLinks {
             // A TV showed its code, and the phone sends it what it chooses.
             "pair" -> {
                 pair.value = PairLink.read(url) ?: return false
+                true
+            }
+
+            // Another device showed its code for nearby sync, and this one pairs with it.
+            "nearby" -> {
+                val code = url.parameters["c"]?.takeIf { NearbyCode.read(it) != null } ?: return false
+                nearby.value = code
                 true
             }
 
@@ -106,6 +114,15 @@ object AppLinks {
 
     fun pairTaken() {
         pair.value = null
+    }
+
+    private val nearby = MutableStateFlow<String?>(null)
+
+    // The code of a device to pair with for nearby sync, until the app has taken it.
+    val nearbyCode: StateFlow<String?> = nearby
+
+    fun nearbyTaken() {
+        nearby.value = null
     }
 
     // The link that opens a title, or reads on in it.

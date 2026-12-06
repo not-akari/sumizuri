@@ -31,6 +31,7 @@ class ProfileCalls(
     val onOpenSync: () -> Unit,
     val onOpenTrackers: () -> Unit,
     val onOpenLists: () -> Unit,
+    val onOpenNearby: () -> Unit,
     val onOpenMissing: () -> Unit,
     val onOpenTitle: (Long) -> Unit,
     val onSwitch: (Long) -> Unit,

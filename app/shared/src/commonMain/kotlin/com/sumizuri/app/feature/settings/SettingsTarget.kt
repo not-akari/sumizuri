@@ -51,6 +51,7 @@ enum class SettingsTarget {
     SyncServer,
     SyncAccount,
     SyncAdmin,
+    Nearby,
     Security,
     Network,
     Advanced,

@@ -44,6 +44,9 @@ class ProfileRegistry(
     // The proxy the whole app goes through, which belongs to this device like the sync account.
     val networkFile: Path = folder / "network.json"
 
+    // The devices this one paired with for nearby sync, which belong to the device and not to one profile.
+    val nearbyFile: Path = folder / "nearby.json"
+
     private val mutable = MutableStateFlow(load())
     val state: StateFlow<RegistryState> = mutable
 

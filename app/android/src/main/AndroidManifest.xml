@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- The updater installs a new version it downloaded from the releases of the app. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Nearby sync finds other devices on the same Wi-Fi by their broadcasts, which a phone drops unless this lock is held. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- A TV has an app of its own in app/tv, so this one is not in the launcher of a TV. It still runs where there is no touch screen, such as a tablet with a keyboard. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
@@ -40,6 +42,8 @@
                 <data android:scheme="sumizuri" android:host="track" />
                 <!-- The code a TV shows, which the camera of the phone opens here to send the TV repos, sources, trackers and a sign in to sync. -->
                 <data android:scheme="sumizuri" android:host="pair" />
+                <!-- The code another device shows for nearby sync, which the camera opens here to pair with it. -->
+                <data android:scheme="sumizuri" android:host="nearby" />
             </intent-filter>
             <!-- A .sumizuri file, such as a shared backup or theme, opened or shared from a file manager or a chat. Android knows no type for the ending, so other apps hand it over as any data. -->
             <intent-filter>
