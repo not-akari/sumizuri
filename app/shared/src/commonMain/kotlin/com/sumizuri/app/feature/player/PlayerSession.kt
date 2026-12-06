@@ -38,7 +38,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 // The episode list, the videos and the one that plays, behind the screen of the player. It opens episodes in place, picks the video the person likes, plays it from where it was left, keeps the place, starts again quietly when the connection drops, and goes on to the next episode when one ends.
@@ -224,15 +223,10 @@ internal class PlayerSession(
         log.add("Opening ${choice.quality ?: "video"}${startAt?.let { " at ${formatTime(it)}" } ?: ""}")
         val opened = nowMillis()
         engine.open(mediaOf(choice, extraSubtitles, mutable.value.playingName), 0, play = false)
-        val ready = withTimeoutOrNull(StartTimeoutMs.milliseconds) {
-            engine.state.first {
-                it.durationMs > 0 ||
-                    it.problem != null
-            }
-        }
+        val ready = withTimeoutOrNull(StartTimeout) { engine.state.first { it.durationMs > 0 || it.problem != null } }
         if (mine != generation) return
         if (ready == null) {
-            log.add("The video gave no length within ${StartTimeoutMs / 1000} s, so it did not start", problem = true)
+            log.add("The video gave no length within $StartTimeout, so it did not start", problem = true)
             return failOrNextServer(choice, mine, startAt, PlayerFailure(FailureKind.DidNotStart))
         }
         if (ready.problem != null) {
