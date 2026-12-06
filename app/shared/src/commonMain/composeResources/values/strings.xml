@@ -1292,6 +1292,8 @@
     <string name="storage_image_memory_limit">Memory cache limit</string>
     <string name="storage_anilist_season_covers">Season posters</string>
     <string name="storage_anilist_season_covers_hint">Video seasons show their poster from AniList, or from TVmaze for shows AniList does not have, such as live action. Only the names of the show and its seasons are sent. Posters of titles in your library are kept until you clear the image cache.</string>
+    <string name="storage_episode_pictures">Episode pictures</string>
+    <string name="storage_episode_pictures_hint">Video episodes show a picture from AniList, or from TVmaze, when one is found. Only the names of the show and its seasons are sent.</string>
     <string name="storage_page_memory_limit">Memory limit</string>
     <string name="storage_page_keep">Keep pages for</string>
     <string name="storage_books_kept">Fetched books kept</string>

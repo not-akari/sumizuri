@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.title.chapter
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.sumizuri.app.data.library.EpisodeStill
 import com.sumizuri.app.data.migration.numberKey
 import com.sumizuri.app.data.model.TriFilter
 import com.sumizuri.app.feature.title.ChapterItem
@@ -15,6 +16,8 @@ internal class ChapterListModel(
     val missing: List<Int>,
     val seasons: List<SeasonGroup> = emptyList(),
     val openSeason: SeasonGroup? = null,
+    // The picture and the name of each episode of a video by the key of the episode, when pictures were found.
+    val art: Map<String, EpisodeStill> = emptyMap(),
 ) {
     // The seasons are picked from before any chapter shows.
     val pickingSeason: Boolean get() = seasons.isNotEmpty() && openSeason == null
@@ -57,8 +60,9 @@ internal fun rememberChapterListModel(state: TitleState, open: String? = null): 
             if (state.grid || openSeason?.merged == true) ChapterGaps(emptyList(), emptyList()) else chapterGaps(shown)
         }
     val missing = remember(chapters) { missingNumbers(chapters) }
-    return remember(shown, duplicates, gaps, missing, seasons, openSeason) {
-        ChapterListModel(shown, duplicates, gaps, missing, seasons, openSeason)
+    val art = rememberEpisodeArt(state)
+    return remember(shown, duplicates, gaps, missing, seasons, openSeason, art) {
+        ChapterListModel(shown, duplicates, gaps, missing, seasons, openSeason, art)
     }
 }
 

@@ -12,10 +12,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.ChapterFilter
+import com.sumizuri.app.feature.title.ChapterItem
 import com.sumizuri.app.feature.title.TitleCallbacks
 import com.sumizuri.app.feature.title.TitleState
 import com.sumizuri.app.shared.resources.Res
@@ -96,6 +98,13 @@ internal fun LazyListScope.chapterSection(
         }
         return
     }
+    // With pictures found for some episodes, every row and card has one, so they line up. An episode without its own takes the picture of its season or of the title.
+    val standInOf: (ChapterItem) -> String? = { chapter ->
+        chapter.seasonCoverUrl ?: chapter.season?.let(state.seasonCovers::get) ?: title.coverUrl
+    }
+    val artOf: (ChapterItem) -> String? = { chapter ->
+        if (model.art.isEmpty()) null else model.art[chapter.key]?.url ?: standInOf(chapter)
+    }
     if (state.grid) {
         val rows = model.shown.chunked(columns)
         itemsIndexed(rows, key = { _, row -> row.first().key }) { _, row ->
@@ -104,6 +113,23 @@ internal fun LazyListScope.chapterSection(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 for (chapter in row) {
+                    val art = artOf(chapter)?.let { url -> remember(title, url) { title.copy(coverUrl = url) } }
+                    if (art != null) {
+                        EpisodeGridCell(
+                            chapter,
+                            art,
+                            state.preview,
+                            chapter.id == state.target?.id,
+                            state.selecting,
+                            chapter.id in state.selected,
+                            calls.chapters,
+                            Modifier.weight(1f),
+                            calls.downloads?.let { RowDownload(state.downloads[chapter.id], it) },
+                            model.art[chapter.key],
+                            standInOf(chapter),
+                        )
+                        continue
+                    }
                     ChapterGridCell(
                         chapter,
                         title.kind,
@@ -129,6 +155,7 @@ internal fun LazyListScope.chapterSection(
                     PartLabel(chapter.seasonName ?: chapter.season.orEmpty(), first = index == 0)
                 }
                 val picked = chapter.id in state.selected
+                val art = artOf(chapter)?.let { url -> remember(title, url) { title.copy(coverUrl = url) } }
                 // Picking has its own rows with pick boxes. Every other list uses one kind of row, so a phone and a computer look alike, and a phone can swipe a saved chapter.
                 if (state.selecting) {
                     ChapterListRow(chapter, title.kind, state.preview, state.selecting, picked, calls.chapters)
@@ -140,6 +167,9 @@ internal fun LazyListScope.chapterSection(
                         chapter.id == state.target?.id,
                         calls.chapters,
                         calls.downloads?.let { RowDownload(state.downloads[chapter.id], it) },
+                        art,
+                        model.art[chapter.key],
+                        standInOf(chapter),
                     )
                 } else {
                     SwipeableChapterRow(
@@ -150,6 +180,9 @@ internal fun LazyListScope.chapterSection(
                         calls.downloads?.let {
                             RowDownload(state.downloads[chapter.id], it)
                         },
+                        art,
+                        model.art[chapter.key],
+                        standInOf(chapter),
                     )
                 }
                 model.gaps.after

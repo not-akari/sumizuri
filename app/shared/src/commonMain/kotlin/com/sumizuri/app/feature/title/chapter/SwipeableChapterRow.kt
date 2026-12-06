@@ -14,7 +14,9 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.sumizuri.app.data.library.EpisodeStill
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.controls.ChapterRowAction
 import com.sumizuri.app.feature.title.ChapterCallbacks
 import com.sumizuri.app.feature.title.ChapterItem
@@ -30,7 +32,16 @@ import org.jetbrains.compose.resources.stringResource
 
 // A chapter row that can be swiped. What a swipe to the right and a swipe to the left do is the person's choice, and a side set to nothing cannot be swiped. The row springs back after the action.
 @Composable
-internal fun SwipeableChapterRow(chapter: ChapterItem, kind: Kind, next: Boolean, calls: ChapterCallbacks, download: RowDownload? = null) {
+internal fun SwipeableChapterRow(
+    chapter: ChapterItem,
+    kind: Kind,
+    next: Boolean,
+    calls: ChapterCallbacks,
+    download: RowDownload? = null,
+    art: Title? = null,
+    found: EpisodeStill? = null,
+    standIn: String? = null,
+) {
     val gestures = LocalAppGestures.current
     val right = gestures.chapterSwipeRight
     val left = gestures.chapterSwipeLeft
@@ -50,7 +61,7 @@ internal fun SwipeableChapterRow(chapter: ChapterItem, kind: Kind, next: Boolean
         enableDismissFromStartToEnd = right != ChapterRowAction.None,
         enableDismissFromEndToStart = left != ChapterRowAction.None,
     ) {
-        ChapterWideRow(chapter, kind, preview = false, next = next, calls = calls, download = download)
+        ChapterWideRow(chapter, kind, preview = false, next = next, calls = calls, download = download, art = art, found = found, standIn = standIn)
     }
 }
 

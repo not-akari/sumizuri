@@ -37,7 +37,7 @@ import com.sumizuri.app.data.library.EpisodeStill
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.title.ChapterItem
-import com.sumizuri.app.feature.tv.player.restOfName
+import com.sumizuri.app.feature.title.chapter.episodeTitleOf
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.focus.focusAlignment
 import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
@@ -54,16 +54,14 @@ internal fun TvEpisodeRow(
     episodes: List<ChapterItem>,
     title: Title,
     covers: Map<String, String>,
-    // The picture of each episode by the key of its season and its number, when one was found.
-    stills: Map<String, List<EpisodeStill>>,
+    // The picture and the name of each episode by its key, when one was found.
+    art: Map<String, EpisodeStill>,
     next: ChapterItem?,
     calls: TvTitleCalls,
     // Whether the episode to go on with, or else the first, takes the focus as the row shows, such as on opening a season.
     takeFocus: Boolean = false,
 ) {
     val list = rememberLazyListState()
-    val key = episodes.firstOrNull()?.season.orEmpty()
-    val shown = remember(episodes, stills) { stillsOf(episodes, stills[key], single = key.isEmpty()) }
     val focus = remember { FocusRequester() }
     val start = episodes.indexOfFirst { it.id == next?.id }.coerceAtLeast(0)
     LaunchedEffect(episodes.firstOrNull()?.key) {
@@ -81,14 +79,14 @@ internal fun TvEpisodeRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         itemsIndexed(episodes, key = { _, episode -> episode.key }) { at, episode ->
-            val art = shown[episode.number] ?: episode.seasonCoverUrl ?: episode.season?.let(covers::get)
+            val picture = art[episode.key]?.url ?: episode.seasonCoverUrl ?: episode.season?.let(covers::get)
             EpisodeCard(
                 episode,
-                remember(title, art) {
-                    if (art !=
+                remember(title, picture) {
+                    if (picture !=
                         null
                     ) {
-                        title.copy(coverUrl = art)
+                        title.copy(coverUrl = picture)
                     } else {
                         title
                     }
@@ -101,6 +99,7 @@ internal fun TvEpisodeRow(
                 } else {
                     Modifier
                 },
+                art[episode.key],
             )
         }
     }
@@ -108,7 +107,13 @@ internal fun TvEpisodeRow(
 
 // One episode: the art of its season or the title with its number on it and a bar of how far it was watched, and its name under it.
 @Composable
-private fun EpisodeCard(episode: ChapterItem, art: Title, calls: TvTitleCalls, modifier: Modifier) {
+private fun EpisodeCard(
+    episode: ChapterItem,
+    art: Title,
+    calls: TvTitleCalls,
+    modifier: Modifier,
+    found: EpisodeStill?,
+) {
     val colors = MaterialTheme.colorScheme
     val watched = if (episode.read) 1f else episode.progress ?: 0f
     Column(Modifier.width(CardWidth), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -168,7 +173,7 @@ private fun EpisodeCard(episode: ChapterItem, art: Title, calls: TvTitleCalls, m
         }
         // The name shows only when it says more than the number on the card.
         val number = numberedUnit(Kind.Anime, episode.number)
-        val named = restOfName(episode.name, number)
+        val named = episodeTitleOf(episode, number, found)
         if (named != null) {
             Text(
                 named,
@@ -180,33 +185,3 @@ private fun EpisodeCard(episode: ChapterItem, art: Title, calls: TvTitleCalls, m
         }
     }
 }
-
-// The pictures of the episodes of one season by number. An episode is matched by its name first, since a site may number every season on from the last, then by its number where the number counts inside the season, or for a show of one season. An episode nothing fits keeps the picture of its season, as a wrong picture is worse than none.
-private fun stillsOf(episodes: List<ChapterItem>, found: List<EpisodeStill>?, single: Boolean): Map<Double, String> {
-    if (found.isNullOrEmpty()) return emptyMap()
-    val byName = found
-        .mapNotNull { still ->
-            still.name?.let(::plainName)?.takeIf { it.isNotEmpty() }?.let {
-                it to
-                    still.url
-            }
-        }.toMap()
-    val byNumber = found
-        .filter {
-            it.ownSeason || single
-        }.mapNotNull { still -> still.number?.let { it to still.url } }
-        .toMap()
-    return episodes
-        .mapNotNull { episode ->
-            val name = restOfName(episode.name, numberedName(episode.number))
-            val url = name?.let { byName[plainName(it)] } ?: byNumber[episode.number]
-            url?.let { episode.number to it }
-        }.toMap()
-}
-
-// A name with only its letters and digits, in small letters, so the same name written two ways matches.
-private fun plainName(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }
-
-// How the number of an episode reads at the start of its name, for taking it off.
-private fun numberedName(number: Double): String =
-    "Episode " + (if (number % 1.0 == 0.0) number.toLong().toString() else number.toString())

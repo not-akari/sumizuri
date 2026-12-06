@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,17 +30,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.sumizuri.app.data.LocalAppContainer
-import com.sumizuri.app.data.library.EpisodeStill
 import com.sumizuri.app.data.library.showNameOf
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
-import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.title.ChapterItem
 import com.sumizuri.app.feature.title.TitleState
+import com.sumizuri.app.feature.title.chapter.rememberEpisodeArt
 import com.sumizuri.app.feature.title.chapter.seasonGroups
-import com.sumizuri.app.feature.title.chapter.seasonLookupNames
-import com.sumizuri.app.feature.title.chapter.seasonNumbers
 import com.sumizuri.app.feature.title.chapter.seasonTitle
 import com.sumizuri.app.feature.tv.library.meltLeftAndDown
 import com.sumizuri.app.feature.tv.library.rememberWideArt
@@ -63,7 +58,6 @@ import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
 import com.sumizuri.app.ui.text.numberedUnit
 import com.sumizuri.app.ui.theme.CoverTheme
 import com.sumizuri.app.ui.tv.TvButton
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,21 +82,8 @@ internal fun TvTitleScreen(state: TitleState, calls: TvTitleCalls) {
 private fun TitleBody(state: TitleState, title: Title, calls: TvTitleCalls) {
     val first = firstFocus()
     val seasons = remember(state.reading) { seasonGroups(state.reading) }
-    // The pictures of the episodes are looked up by the names of the seasons, when season covers may be looked up.
-    val container = LocalAppContainer.current
-    val stills by produceState(emptyMap<String, List<EpisodeStill>>(), title.name, seasons.size) {
-        if (!container.settings.flag(SettingKey.AniListSeasonCovers, true).first()) return@produceState
-        val pairs = state.reading.map { it.season to it.seasonName }
-        // With seasons, the show is named without a season of its own at the end, so each season is looked up by its own name.
-        val show = if (pairs.map { it.first }.distinct().size >
-            1
-        ) {
-            showNameOf(title.name)
-        } else {
-            title.name
-        }
-        value = container.episodeStills.stills(show, seasonLookupNames(show, pairs), seasonNumbers(pairs))
-    }
+    // The pictures of the episodes, looked up by the names of the show and its seasons.
+    val art = rememberEpisodeArt(state)
     // A title with seasons shows them first, as on a phone, and OK on one opens its episodes in the same place. Back goes from the episodes to the seasons again, with the season just left in focus.
     val targetSeason = seasons.firstOrNull { group -> group.chapters.any { it.id == state.target?.id } }?.id
     val withSeasons = seasons.size > 1
@@ -225,7 +206,7 @@ private fun TitleBody(state: TitleState, title: Title, calls: TvTitleCalls) {
                                 episodes,
                                 title,
                                 state.seasonCovers,
-                                stills,
+                                art,
                                 next,
                                 calls,
                                 takeFocus =
