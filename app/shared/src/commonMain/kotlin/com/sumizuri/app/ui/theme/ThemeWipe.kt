@@ -18,6 +18,7 @@ import com.sumizuri.app.ui.motion.motionMs
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the new look is given to be drawn under the ink before the ink fades.
 private const val SettleMs = 120L
@@ -46,7 +47,7 @@ fun ThemeWipeLayer() {
     LaunchedEffect(run) {
         if (spreadMs > 0) run.spread.animateTo(1f, tween(spreadMs, easing = FastOutSlowInEasing))
         run.apply()
-        delay(SettleMs)
+        delay(SettleMs.milliseconds)
         if (fadeMs > 0) run.shown.animateTo(0f, tween(fadeMs))
         if (ThemeWipe.run === run) ThemeWipe.run = null
     }

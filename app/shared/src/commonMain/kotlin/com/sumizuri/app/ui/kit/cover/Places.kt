@@ -76,7 +76,7 @@ fun CoverBlock(modifier: Modifier = Modifier) {
     val aspect = LocalThemeSpec.current.options.covers.aspect.ratio
     // The small corners of a cover, so a narrow one does not turn into a pill.
     PlaceBlock(
-        modifier.fillMaxWidth().then(if (aspect != null) Modifier.aspectRatio(aspect) else Modifier),
+        modifier.fillMaxWidth().aspectRatio(aspect),
         MaterialTheme.shapes.small,
     )
 }

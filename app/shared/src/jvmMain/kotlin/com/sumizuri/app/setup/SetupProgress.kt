@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 // The install going on: its title, the part running now, a wide bar of the whole work with its share and how much is copied, the parts as chips, and the tips and the log under them.
 @Composable
@@ -136,7 +137,7 @@ private fun Tips(modifier: Modifier = Modifier) {
     var index by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(4_500)
+            delay(4_500.milliseconds)
             index = (index + 1) % tips.size
         }
     }

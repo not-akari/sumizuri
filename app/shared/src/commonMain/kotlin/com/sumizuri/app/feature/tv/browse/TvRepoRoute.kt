@@ -55,6 +55,7 @@ import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvRow
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // The sources of one repo on a TV, videos only. The languages are a list down the left with how many sources each has, and the switch for sources for adults under them, so a filter is a move up or down. The sources fill the right, and OK installs one, updates one that has a newer version, or asks before removing an installed one.
 @Composable
@@ -77,7 +78,7 @@ internal fun TvRepoRoute(repo: Repo) {
     LaunchedEffect(state.loading) {
         if (state.loading) return@LaunchedEffect
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

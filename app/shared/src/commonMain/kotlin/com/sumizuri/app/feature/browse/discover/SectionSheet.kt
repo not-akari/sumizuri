@@ -69,6 +69,7 @@ import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the typing of a search word must rest before it is kept.
 private const val WordRestMs = 700L
@@ -127,7 +128,7 @@ internal fun SectionSheet(
             // The word is kept once the typing rests, so the sources are not asked again for each key.
             LaunchedEffect(word) {
                 if (word == now.query) return@LaunchedEffect
-                delay(WordRestMs)
+                delay(WordRestMs.milliseconds)
                 onChange(now.copy(query = word))
             }
             AppTextField(

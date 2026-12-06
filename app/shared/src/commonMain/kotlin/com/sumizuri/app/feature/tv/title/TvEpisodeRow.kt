@@ -44,6 +44,7 @@ import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
 import com.sumizuri.app.ui.text.numberedUnit
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // How wide an episode card is.
 private val CardWidth = 216.dp
@@ -68,7 +69,7 @@ internal fun TvEpisodeRow(
         if (start > 0) list.scrollToItem(start)
         if (takeFocus) {
             repeat(10) {
-                delay(80)
+                delay(80.milliseconds)
                 if (runCatching { focus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             }
         }

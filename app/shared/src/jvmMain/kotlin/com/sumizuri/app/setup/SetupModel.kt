@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 // Whether the setup puts Sumizuri in or takes it away.
 enum class SetupMode { Install, Uninstall }
@@ -195,7 +196,7 @@ internal class SetupModel(val mode: SetupMode, private val scope: CoroutineScope
                     val started = System.nanoTime()
                     withContext(Dispatchers.IO) { run(phase, from) }
                     val passed = (System.nanoTime() - started) / 1_000_000
-                    if (passed < MinPhaseMs) delay(MinPhaseMs - passed)
+                    if (passed < MinPhaseMs) delay((MinPhaseMs - passed).milliseconds)
                     phases[phase] = PhaseState.Done
                 }
             }
@@ -322,7 +323,7 @@ internal class SetupModel(val mode: SetupMode, private val scope: CoroutineScope
             note(NoteKind.Closing, open.size.toString())
             withContext(Dispatchers.IO) { WindowsSetup.close(open) }
             note(NoteKind.Scheduled, folder.path)
-            delay(1_200)
+            delay(1_200.milliseconds)
             val library = if (removeData) dataFolder else null
             afterClose = { SetupRemoval.schedule(folder, library) }
             step = SetupStep.Removed

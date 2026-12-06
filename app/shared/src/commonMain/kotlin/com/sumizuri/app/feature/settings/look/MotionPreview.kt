@@ -30,6 +30,7 @@ import com.sumizuri.app.ui.motion.PageMotion
 import com.sumizuri.app.ui.motion.pageTransform
 import com.sumizuri.app.ui.motion.rememberMotionShift
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the preview rests on each page before it moves again.
 private const val RestMs = 1_100L
@@ -42,7 +43,7 @@ internal fun MotionPreview(style: PageMotion) {
     var depth by remember { mutableIntStateOf(0) }
     LaunchedEffect(style) {
         while (true) {
-            delay(RestMs + ms)
+            delay((RestMs + ms).milliseconds)
             depth = if (depth == 0) 1 else 0
         }
     }

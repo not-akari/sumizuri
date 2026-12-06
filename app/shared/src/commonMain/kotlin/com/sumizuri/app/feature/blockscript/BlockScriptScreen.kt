@@ -73,6 +73,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // Wide enough for the preview and the guide to sit beside the script.
 private val WideBreakpoint = 840.dp
@@ -106,7 +107,7 @@ internal fun BlockScriptScreen(
     var phoneTab by rememberSaveable { mutableStateOf(PhoneTab.Edit) }
     val result by produceState<ScriptResult?>(null, text.text, reading) {
         val context = reading ?: return@produceState
-        delay(PreviewAfterMs)
+        delay(PreviewAfterMs.milliseconds)
         value = withContext(Dispatchers.Default) { runScript(text.text, context) }
     }
     // No page color of its own, so the ink of the theme behind every page shows here too.

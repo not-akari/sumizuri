@@ -36,6 +36,7 @@ import com.sumizuri.app.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the cover takes to fly to its place on the page of the title, and back to its tile.
 private const val OutMs = 420
@@ -160,7 +161,7 @@ fun CoverFlightLayer(flight: CoverFlight, modifier: Modifier = Modifier) {
     var room by remember { mutableStateOf(Size.Zero) }
     LaunchedEffect(trip) {
         // A page that never shows its cover lets the flight go.
-        delay(WaitMs)
+        delay(WaitMs.milliseconds)
         if (flight.to == null) flight.done()
     }
     val to = flight.to

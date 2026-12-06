@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val WorkName = "library-sync"
 
@@ -73,11 +74,11 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : CoroutineW
             .container.value.librarySync
         coroutineScope {
             val shown = launch {
-                delay(NoticeAfterMs)
+                delay(NoticeAfterMs.milliseconds)
                 makeChannels(applicationContext)
                 while (true) {
                     showSyncing(syncer.progress.value)
-                    delay(ProgressEveryMs)
+                    delay(ProgressEveryMs.milliseconds)
                 }
             }
             try {

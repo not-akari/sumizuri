@@ -18,8 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -40,7 +41,6 @@ private val PanelWidth = 560.dp
 private const val PanelHeightShare = 0.86f
 
 // A sheet of choices in the way of the panels of the reader, with its title and a cross on top and a column that scrolls when it is long. On a wide window it is a rounded panel in the middle, and on a phone it slides up from the bottom with the same corners and colors. It opens all the way at once, so nothing waits behind a drag up.
-@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppSheet(
@@ -90,7 +90,7 @@ fun AppSheet(
     ModalBottomSheet(
         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top)),
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = colors.surfaceContainerHigh,
     ) { body() }

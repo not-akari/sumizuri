@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.lerp
 import com.sumizuri.app.data.text.localOffsetMillis
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // The accent at hours of the day, from the pink of dawn through the gold of morning, the blue of midday, the amber of the afternoon and the violet of dusk to the indigo of night. Between two hours the accent is a mix of both.
 private val HoursAndColors = listOf(
@@ -26,7 +27,7 @@ private const val LookEveryMs = 5 * 60 * 1000L
 @Composable
 internal fun rememberClockAccent(): Color = produceState(accentAt(hourNow())) {
     while (true) {
-        delay(LookEveryMs)
+        delay(LookEveryMs.milliseconds)
         value = accentAt(hourNow())
     }
 }.value

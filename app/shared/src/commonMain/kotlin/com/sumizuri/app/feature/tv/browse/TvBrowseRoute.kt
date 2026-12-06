@@ -85,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // Browse on a TV: the video sources as big tiles at the top, OK opening one, and under them the repos as wide cards, OK opening the sources a repo offers, with a card at the end to add a repo on a page made for typing with a remote.
 @Composable
@@ -112,7 +113,7 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
     LaunchedEffect(adding, pairing) {
         if (adding || pairing) return@LaunchedEffect
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { first.requestFocus() }
         }
     }
@@ -313,7 +314,7 @@ private fun RepoPanel(
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         repeat(4) {
-            delay(120)
+            delay(120.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

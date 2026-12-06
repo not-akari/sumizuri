@@ -32,6 +32,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -59,7 +60,7 @@ internal class TrackerHttp(private val name: String, private val gapMs: Long) {
                 if (answer.status == HttpStatusCode.TooManyRequests) {
                     val wait = answer.headers["Retry-After"]?.toLongOrNull()?.times(1000) ?: 30_000L
                     AppLog.info("tracker", "$name asked to wait ${wait / 1000} seconds")
-                    delay(wait.coerceIn(1_000, 120_000))
+                    delay(wait.coerceIn(1_000, 120_000).milliseconds)
                     answer = once(method, url, setup)
                 }
                 val text = answer.bodyAsText()
@@ -74,7 +75,7 @@ internal class TrackerHttp(private val name: String, private val gapMs: Long) {
     private suspend fun once(method: HttpMethod, url: String, setup: HttpRequestBuilder.() -> Unit): HttpResponse {
         last?.let { mark ->
             val wait = gapMs - mark.elapsedNow().inWholeMilliseconds
-            if (wait > 0) delay(wait)
+            if (wait > 0) delay(wait.milliseconds)
         }
         return try {
             http.request(url) {

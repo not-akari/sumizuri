@@ -7,10 +7,12 @@ import com.sumizuri.app.ui.theme.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlin.time.Duration.Companion.seconds
 
 private const val ThemeKey = "themeMode"
 private const val UpdateCheckKey = "lastUpdateCheck"
@@ -25,7 +27,7 @@ class SettingsRepository(private val db: AppDatabase, scope: CoroutineScope? = n
         .settings()
         .observeAll()
         .map { rows -> rows.associate { it.name to it.value } }
-        .let { if (scope == null) it else it.shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1) }
+        .let { if (scope == null) it else it.shareIn(scope, SharingStarted.WhileSubscribed(5.seconds), replay = 1) }
 
     private fun value(key: String): Flow<String?> = if (key.startsWith("memo.")) {
         db.settings().observe(key)

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val FileName = "start-color.txt"
 
@@ -27,7 +28,7 @@ internal object StartColor {
     suspend fun keep(folder: File) {
         var written = AppStart.remembered
         AppStart.background.filterNotNull().collectLatest { argb ->
-            delay(KeepAfterMs)
+            delay(KeepAfterMs.milliseconds)
             if (argb == written) return@collectLatest
             withContext(Dispatchers.IO) { runCatching { File(folder, FileName).writeText(Integer.toHexString(argb)) } }
             written = argb

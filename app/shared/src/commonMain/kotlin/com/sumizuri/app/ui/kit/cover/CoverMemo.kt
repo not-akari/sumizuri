@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.milliseconds
 
 // Answers about covers that took work to find, such as where the face is and the main color, kept between runs where the app gives a place for them. Without one they last until the app closes.
 object CoverMemo {
@@ -45,7 +46,7 @@ object CoverMemo {
     }
 
     private suspend fun flushSoon() {
-        delay(FlushAfterMs)
+        delay(FlushAfterMs.milliseconds)
         val batch = lock.withLock { HashMap(waiting).also { waiting.clear() } }
         if (batch.isNotEmpty()) runCatching { write(batch) }
     }

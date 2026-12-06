@@ -49,6 +49,7 @@ import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // On a TV the keyboard of the system lies over the app instead of pushing it up, as a TV has no room for both.
 @Composable
@@ -65,7 +66,7 @@ fun TvTextEntry(title: String, hint: String?, value: String, secret: Boolean, on
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
         repeat(10) {
-            delay(80)
+            delay(80.milliseconds)
             if (runCatching { field.requestFocus() }.getOrDefault(false)) {
                 keyboard?.show()
                 return@LaunchedEffect

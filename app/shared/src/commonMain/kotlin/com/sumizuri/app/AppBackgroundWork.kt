@@ -35,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlin.time.Duration.Companion.milliseconds
 
 // How often the app looks whether the library is due for a check for new chapters while it stays open.
 private const val DueLookEveryMs = 10 * 60 * 1000L
@@ -56,7 +57,7 @@ private const val StaggerMs = 5_000L
 // Waits until the app has been left alone for a moment, so a check that uses the network and the processor never starts while the person scrolls or opens pages. It waits a minute at most, so a busy person still gets the checks.
 private suspend fun awaitQuiet() {
     val until = nowMillis() + QuietMostMs
-    while (nowMillis() < until && nowMillis() - FrameActivity.last.value < QuietForMs) delay(QuietLookMs)
+    while (nowMillis() < until && nowMillis() - FrameActivity.last.value < QuietForMs) delay(QuietLookMs.milliseconds)
 }
 
 // What the app does on its own while it is open: the checks for new chapters and new versions of sources, the plan of the check while it is closed, the question about notices, and the watch over its speed.
@@ -64,7 +65,7 @@ private suspend fun awaitQuiet() {
 internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
     // Looks for new chapters of the titles in the library when the app opens. Where nothing else tells about them, the app shows the notice itself.
     LaunchedEffect(container) {
-        delay(StartQuietMs)
+        delay(StartQuietMs.milliseconds)
         while (true) {
             awaitQuiet()
             val ran = container.sync.refreshLibraryIfDue()
@@ -73,42 +74,42 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
             ) {
                 UpdatePlatform.showNews(container.sync.lastNews())
             }
-            delay(DueLookEveryMs)
+            delay(DueLookEveryMs.milliseconds)
         }
     }
     // Makes the backup the app makes by itself when it is due, a little after the library check so the two do not start together.
     LaunchedEffect(container) {
-        delay(StartQuietMs * 3)
+        delay((StartQuietMs * 3).milliseconds)
         container.autoBackups.refresh()
         while (true) {
             container.autoBackups.runIfDue()
-            delay(DueLookEveryMs)
+            delay(DueLookEveryMs.milliseconds)
         }
     }
     // Keeps this profile in step with its sync server: once after the app opens when asked, then as often as chosen while the app stays open.
     LaunchedEffect(container) {
         val settings = container.settings
         // A little after the library check, so the two do not start together.
-        delay(StartQuietMs + StaggerMs)
+        delay((StartQuietMs + StaggerMs).milliseconds)
         awaitQuiet()
         if (settings.flag(SettingKey.SyncOnOpen, true).first()) container.librarySync.syncAuto(SyncWhy.Opened)
         while (true) {
             val minutes = settings.number(SettingKey.SyncEveryMinutes, DefaultSyncMinutes).first()
-            delay(if (minutes > 0) minutes * 60_000L else DueLookEveryMs)
+            delay((if (minutes > 0) minutes * 60_000L else DueLookEveryMs).milliseconds)
             if (minutes > 0) container.librarySync.syncAuto(SyncWhy.Timer)
         }
     }
     // Keeps the linked titles in step with the trackers as often as chosen while the app stays open.
     LaunchedEffect(container) {
         val settings = container.settings
-        delay(StartQuietMs + StaggerMs * 2)
+        delay((StartQuietMs + StaggerMs * 2).milliseconds)
         while (true) {
             val minutes = settings.number(SettingKey.TrackerEveryMinutes, SettingKey.DefaultTrackerMinutes).first()
             if (minutes > 0) {
                 awaitQuiet()
                 container.trackerSync.syncAll(auto = true)
             }
-            delay(if (minutes > 0) minutes * 60_000L else DueLookEveryMs)
+            delay((if (minutes > 0) minutes * 60_000L else DueLookEveryMs).milliseconds)
         }
     }
     // And the sync of the trackers while the app is closed is planned again whenever one of its rules changes.
@@ -124,9 +125,9 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
     }
     // While the app is open it looks every minute whether another device synced, and if so syncs, so changes arrive quickly without a whole sync each time.
     LaunchedEffect(container) {
-        delay(StartQuietMs)
+        delay(StartQuietMs.milliseconds)
         while (true) {
-            delay(ChangeLookEveryMs)
+            delay(ChangeLookEveryMs.milliseconds)
             if (container.settings.number(SettingKey.SyncEveryMinutes, DefaultSyncMinutes).first() >
                 0
             ) {
@@ -172,11 +173,11 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
     }
     // And for newer versions of the sources that are installed, which the repos they came from may have. It is looked at as often as the check of the library, so a check that could not reach a repo is tried again.
     LaunchedEffect(container) {
-        delay(StartQuietMs + StaggerMs * 2)
+        delay((StartQuietMs + StaggerMs * 2).milliseconds)
         while (true) {
             awaitQuiet()
             container.updates.checkIfDue()
-            delay(DueLookEveryMs)
+            delay(DueLookEveryMs.milliseconds)
         }
     }
 

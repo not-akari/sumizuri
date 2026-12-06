@@ -26,6 +26,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.WhileSubscribed
 
 private const val Tag = "tracker"
 
@@ -62,7 +64,7 @@ class TrackerSync(
 
     // The links of each tracker are read once and shared by its card, its page and its sheets, while one of them watches.
     private val linkFlows = TrackerId.entries.associateWith { tracker ->
-        db.trackerLinks().observeAll(tracker.id).shareIn(scope, SharingStarted.WhileSubscribed(KeepMs), replay = 1)
+        db.trackerLinks().observeAll(tracker.id).shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
     }
 
     fun links(tracker: TrackerId): Flow<List<TrackerLinkEntity>> = linkFlows.getValue(tracker)
@@ -75,7 +77,7 @@ class TrackerSync(
     fun log(tracker: TrackerId): Flow<List<TrackerLogEntry>> = logs[tracker] ?: settings
         .text(LogPrefix + tracker.id)
         .map { text -> text?.let { runCatching { json.decodeFromString(logSerializer, it) }.getOrNull() }.orEmpty() }
-        .shareIn(scope, SharingStarted.WhileSubscribed(KeepMs), replay = 1)
+        .shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
         .also { logs = logs + (tracker to it) }
 
     suspend fun search(tracker: TrackerId, name: String, kind: Kind): List<TrackerMedia> {
@@ -223,7 +225,7 @@ class TrackerSync(
     private fun syncSoon(afterMs: Long, auto: Boolean = false) {
         soon?.cancel()
         soon = scope.launch {
-            delay(afterMs)
+            delay(afterMs.milliseconds)
             syncAll(auto)
         }
     }

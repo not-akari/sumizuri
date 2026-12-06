@@ -37,6 +37,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.milliseconds
 
 // The size of the card the setup draws and the room round it for its shadow.
 private val CardSize = DpSize(720.dp, 600.dp)
@@ -123,7 +124,7 @@ private fun FrameWindowScope.SetupFrame(model: SetupModel, log: File, onMinimize
     LaunchedEffect(Unit) {
         while (true) {
             model.runningCount = withContext(Dispatchers.IO) { model.countRunning() }
-            delay(1_500)
+            delay(1_500.milliseconds)
         }
     }
     SetupCard(

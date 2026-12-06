@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // The parts of the settings of a TV, in the order the list on the left has them.
 internal enum class TvSection(val label: StringResource, val icon: ImageVector) {
@@ -90,7 +91,7 @@ internal fun TvSettingsRoute(onOpen: (SettingsTarget) -> Unit) {
         // The focus is asked for once the back key has let go of it.
         scope.launch {
             repeat(3) {
-                delay(60)
+                delay(60.milliseconds)
                 runCatching { chosen.requestFocus() }
             }
         }

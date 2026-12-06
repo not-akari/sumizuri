@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 // A position this close to the end counts as finished, so opening the chapter again starts from the top.
 private const val FinishedAt = 0.99
@@ -198,7 +199,7 @@ class ReaderViewModel(
         pending = PendingSave(titleId, segment.chapterId, position)
         if (saveJob?.isActive != true) {
             saveJob = viewModelScope.launch {
-                delay(SaveEveryMs)
+                delay(SaveEveryMs.milliseconds)
                 saveJob = null
                 flushProgress()
             }

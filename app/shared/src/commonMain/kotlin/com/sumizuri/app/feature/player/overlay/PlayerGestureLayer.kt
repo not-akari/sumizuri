@@ -40,6 +40,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 private class Hud(val icon: ImageVector, val text: String)
 
@@ -64,7 +65,7 @@ internal fun PlayerGestureLayer(
         hud = next
         if (!keep) {
             hudJob = scope.launch {
-                delay(650)
+                delay(650.milliseconds)
                 hud = null
             }
         }
@@ -72,7 +73,7 @@ internal fun PlayerGestureLayer(
     fun hideSoon() {
         hudJob?.cancel()
         hudJob = scope.launch {
-            delay(450)
+            delay(450.milliseconds)
             hud = null
         }
     }
@@ -87,7 +88,7 @@ internal fun PlayerGestureLayer(
                             var held = false
                             var before = 1f
                             val job = scope.launch {
-                                delay(viewConfiguration.longPressTimeoutMillis)
+                                delay(viewConfiguration.longPressTimeoutMillis.milliseconds)
                                 held = true
                                 before = engine.state.value.speed
                                 engine.setSpeed(holdSpeed)

@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val CheckingNotice = 2
 
@@ -45,7 +46,7 @@ class LibraryUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         val ran = coroutineScope {
             val shown = launch {
                 while (true) {
-                    delay(ProgressEveryMs)
+                    delay(ProgressEveryMs.milliseconds)
                     sync.progress.value?.let { showChecking(it.done, it.total) }
                 }
             }

@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the words must stay as they are before they count as a search, so the letters typed on the way are not kept.
 private const val SettleMs = 2000L
@@ -52,7 +53,7 @@ internal fun rememberSearchHistory(place: String, text: String): SearchHistoryOf
     val recent by remember(store, place) { store.recent(place) }.collectAsState(emptyList())
     LaunchedEffect(text) {
         if (text.isBlank()) return@LaunchedEffect
-        delay(SettleMs)
+        delay(SettleMs.milliseconds)
         store.add(place, text)
     }
     return SearchHistoryOf(recent, place, scope, store)

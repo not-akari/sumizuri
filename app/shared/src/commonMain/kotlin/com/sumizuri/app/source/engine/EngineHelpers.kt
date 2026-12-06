@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.milliseconds
 
 // A call that took longer than it may.
 internal class CallTimedOut : Exception("The call took too long")
@@ -26,7 +27,7 @@ internal suspend fun <T : Any> withCallLimit(limitMs: Long, paused: () -> Boolea
                 throw CallTimedOut()
             }
             val step = minOf(left, 500L)
-            result = withTimeoutOrNull(step) { work.await() }
+            result = withTimeoutOrNull(step.milliseconds) { work.await() }
             if (!paused()) left -= step
         }
         result

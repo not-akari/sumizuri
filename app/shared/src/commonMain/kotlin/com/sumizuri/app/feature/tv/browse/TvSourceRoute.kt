@@ -59,6 +59,7 @@ import com.sumizuri.app.ui.tv.hiddenUnder
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How near the end of the grid the focus comes before the next page is asked for.
 private const val MoreAt = 8
@@ -88,7 +89,7 @@ internal fun TvSourceRoute(source: InstalledSource, onOpenPreview: (InstalledSou
     }
     LaunchedEffect(Unit) {
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

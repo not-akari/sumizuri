@@ -52,6 +52,7 @@ import com.sumizuri.app.ui.text.byteSizeText
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.seconds
 
 // How many of the latest performance warnings the page lists.
 private const val WarningsShown = 8
@@ -81,7 +82,7 @@ fun PerformanceRoute(onBack: () -> Unit) {
                         context,
                     ).memoryCache
                     ?.let { "${byteSizeText(it.size)} / ${byteSizeText(it.maxSize)}" }
-            delay(1_000)
+            delay(1.seconds)
         }
     }
     val unknown = stringResource(Res.string.perf_unknown)

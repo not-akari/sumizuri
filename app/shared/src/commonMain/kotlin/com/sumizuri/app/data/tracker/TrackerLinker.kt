@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.shareIn
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.floor
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val Tag = "tracker"
 
@@ -73,14 +75,18 @@ class TrackerLinker(
 
     // The library titles with no link to each tracker, read once and shared by the lists below while one of them is watched.
     private val noLink = TrackerId.entries.associateWith { tracker ->
-        db.trackerLinks().observeUnlinked(tracker.id).shareIn(scope, SharingStarted.WhileSubscribed(KeepMs), replay = 1)
+        db
+            .trackerLinks()
+            .observeUnlinked(
+                tracker.id,
+            ).shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
     }
 
     // The titles with no link to the tracker, of the kinds it is used for and not left out. The card and the page of the tracker share it.
     private val unlinkedFlows = TrackerId.entries.associateWith { tracker ->
         combine(noLink.getValue(tracker), use.kinds(tracker), use.leftOut(tracker)) { titles, kinds, out ->
             titles.filter { Kind.fromCode(it.kind) in kinds && it.id !in out }
-        }.shareIn(scope, SharingStarted.WhileSubscribed(KeepMs), replay = 1)
+        }.shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
     }
 
     fun unlinked(tracker: TrackerId): Flow<List<LibraryTitle>> = unlinkedFlows.getValue(tracker)
@@ -178,7 +184,7 @@ class TrackerLinker(
             } catch (limited: TrackerProblem) {
                 if (limited != TrackerProblem.Limited) throw limited
                 AppLog.info(Tag, "${tracker.id} asked to slow down while linking, waiting a minute")
-                delay(SlowDownMs)
+                delay(SlowDownMs.milliseconds)
                 try {
                     searchExact(tracker, part)
                 } catch (again: TrackerProblem) {

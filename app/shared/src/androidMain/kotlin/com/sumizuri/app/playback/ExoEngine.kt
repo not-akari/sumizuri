@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import kotlin.time.Duration.Companion.milliseconds
 
 // How often the position is read while a video plays, in milliseconds.
 private const val TickMs = 250L
@@ -83,7 +84,7 @@ class ExoEngine(context: Context) : PlayerEngine {
         )
         ticking = scope.launch {
             while (true) {
-                delay(TickMs)
+                delay(TickMs.milliseconds)
                 push()
             }
         }

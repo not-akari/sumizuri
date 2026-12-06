@@ -39,13 +39,14 @@ import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 
 // Lets a piece of a page rise a little and fade in when the page opens, after the pieces before it.
 @Composable
 internal fun Modifier.rise(order: Int): Modifier {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(60L * order)
+        delay((60L * order).milliseconds)
         progress.animateTo(1f, tween(460, easing = FastOutSlowInEasing))
     }
     return graphicsLayer {
@@ -156,7 +157,7 @@ internal fun DrawnCheck(modifier: Modifier = Modifier, color: Color = MaterialTh
     val tick = remember { Animatable(0f) }
     val burst = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(150)
+        delay(150.milliseconds)
         circle.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
         tick.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
         burst.animateTo(1f, tween(700, easing = FastOutSlowInEasing))

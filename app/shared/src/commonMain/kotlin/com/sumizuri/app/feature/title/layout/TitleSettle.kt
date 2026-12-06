@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.motion.LocalPageMotion
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // A little longer than the glide, so the chapters start after it has come to rest, and the room kept for them until then.
 private const val SettleExtraMs = 60L
@@ -26,7 +27,7 @@ internal fun rememberSettled(): Boolean {
     val glideMs = LocalPageMotion.current.pageMs()
     LaunchedEffect(Unit) {
         if (!settled) {
-            delay(glideMs + SettleExtraMs)
+            delay((glideMs + SettleExtraMs).milliseconds)
             settled = true
         }
     }

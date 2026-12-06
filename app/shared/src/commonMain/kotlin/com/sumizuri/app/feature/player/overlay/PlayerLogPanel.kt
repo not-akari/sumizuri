@@ -47,6 +47,7 @@ import com.sumizuri.app.shared.resources.player_log_empty
 import com.sumizuri.app.ui.kit.input.rememberCopyText
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.seconds
 
 // The strip over the top of the video that says what the player is doing. It shows the last line, opens to every line on a tap, and copies the whole log, for finding out why something does not play.
 @Composable
@@ -62,7 +63,7 @@ internal fun PlayerLogPanel(log: PlaybackLog, heading: String, modifier: Modifie
     LaunchedEffect(entries.size, open) { if (open && entries.isNotEmpty()) list.scrollToItem(entries.lastIndex) }
     LaunchedEffect(copied) {
         if (copied) {
-            delay(2000)
+            delay(2.seconds)
             copied = false
         }
     }

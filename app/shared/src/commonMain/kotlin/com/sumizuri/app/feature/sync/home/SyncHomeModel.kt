@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 // The signed in sync page: the account and its devices, the library this profile links to, and the people and invites for the owner and admins. A server that does not answer is asked again after this long, then twice as long each time up to the most.
 private const val RetryFirstMs = 10_000L
@@ -114,7 +115,7 @@ class SyncHomeModel(
             if (status is ServerStatus.Offline) {
                 retryWait = (retryWait * 2).coerceAtMost(RetryMostMs)
                 retry = viewModelScope.launch {
-                    delay(retryWait)
+                    delay(retryWait.milliseconds)
                     checkServer()
                 }
             } else {

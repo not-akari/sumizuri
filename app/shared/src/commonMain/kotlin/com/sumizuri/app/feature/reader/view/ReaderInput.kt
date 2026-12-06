@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 // Turns the keys and the taps into the actions the person bound to them. A key runs every step of its binding in turn. A tap is looked up in the grid of the layout by how far across and down it landed. The callback says whether it did the action, and is told whether it came from a tap, since a tap and a key may move by different steps, and the value a key set for the action, such as the share of the screen for a scroll.
 @Composable
@@ -69,7 +70,7 @@ fun Modifier.readerInput(
                         val action = controls.actionForTap(layout, at.x / size.width, at.y / size.height)
                         if (action == ReaderAction.ToggleControls) {
                             pending = launch {
-                                delay(viewConfiguration.doubleTapTimeoutMillis)
+                                delay(viewConfiguration.doubleTapTimeoutMillis.milliseconds)
                                 act(action, true, null)
                             }
                         } else if (action != null) {

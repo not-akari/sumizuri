@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // From what window width the reader and the player lay their island out for a wide window.
 private val WideFrom = 840.dp
@@ -152,7 +153,7 @@ fun Modifier.cascade(index: Int, reduce: Boolean, fromBelow: Boolean): Modifier 
     val rise = remember { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (reduce) return@LaunchedEffect
-        delay(70L + index * 55L)
+        delay((70L + index * 55L).milliseconds)
         rise.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 300f))
     }
     return graphicsLayer {

@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.WhileSubscribed
 
 // The choices made on the page itself, which are not kept between runs.
 private data class Look(val kind: Kind? = null, val shelf: Long? = null)
@@ -69,7 +71,7 @@ class UpdatesViewModel(
 
     val state: StateFlow<UpdatesState> = combine(content, settings, around) { now, set, besides -> timed("Updates list") { build(now, set, besides) } }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UpdatesState())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), UpdatesState())
 
     // The list of the last build with what it came from. A step of the check for new chapters changes only the progress, so the list is kept and not folded and filtered again.
     private class Listed(val now: Content, val set: Settings, val look: Look, val state: UpdatesState)

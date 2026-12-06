@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long one source may take for one page before it is left out, and how many genres feed the list for the person.
 private const val AskMs = 20_000L
@@ -183,7 +184,7 @@ internal class Feed(
             // A source that runs out or fails is replaced at once by the next one waiting, which is asked for its first page in this same round, so the list never waits for the next scroll to go on.
             fun ask(installed: InstalledSource, page: Int) {
                 launch {
-                    val answer = withTimeoutOrNull(ListAskMs) { fetch(installed, page) }
+                    val answer = withTimeoutOrNull(ListAskMs.milliseconds) { fetch(installed, page) }
                     val got = answer.orEmpty().map { Pick(installed, it) }
                     val next = lock.withLock {
                         // A page that failed or took too long is asked again next time, and only a source that failed twice in a row is let go. One that answered with nothing new has no more.
@@ -236,7 +237,7 @@ internal class Feed(
         for (pick in picks) {
             if (!detailAsked.add(pick.key)) continue
             scope.launch(Dispatchers.Default) {
-                val full = withTimeoutOrNull(AskMs) {
+                val full = withTimeoutOrNull(AskMs.milliseconds) {
                     manager
                         .open(pick.source)
                         .valueOrNull()

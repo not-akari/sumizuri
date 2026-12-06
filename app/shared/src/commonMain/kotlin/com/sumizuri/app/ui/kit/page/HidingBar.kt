@@ -46,6 +46,7 @@ import com.sumizuri.app.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the page must rest before a half hidden bar settles, and how far the soft fade behind the bar reaches below it.
 private const val RestMs = 140L
@@ -136,7 +137,7 @@ private fun Settle(bar: HidingBarState) {
         snapshotFlow { Triple(bar.active?.isScrollInProgress == true, bar.moves, bar.hold) }
             .collectLatest { (moving, _, hold) ->
                 if (moving && !hold) return@collectLatest
-                if (!hold) delay(RestMs)
+                if (!hold) delay(RestMs.milliseconds)
                 val height = bar.height.toFloat()
                 val target = when {
                     hold || bar.fromTop < height -> 0f
