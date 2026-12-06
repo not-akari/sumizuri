@@ -26,6 +26,7 @@ import com.sumizuri.app.playback.LocalMiniPlayer
 import com.sumizuri.app.playback.MiniPlayerControl
 import com.sumizuri.app.playback.PlayingNow
 import com.sumizuri.app.ui.requestMaxRefreshRate
+import com.sumizuri.app.widget.Widgets
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -89,6 +90,9 @@ class MainActivity : ComponentActivity() {
             (application as SumizuriApplication)
                 .profiles.container.value.lock
                 .onAway()
+            // The widgets show what was read and the look in use once the person is back on the home screen.
+            Widgets.keepLook(this, AppStart.colors)
+            Widgets.refresh(this)
         }
     }
 

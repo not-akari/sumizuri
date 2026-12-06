@@ -13,6 +13,7 @@ import com.sumizuri.app.data.db.legacyDatabaseFile
 import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.source.browser.page.AndroidRenderPageFactory
+import com.sumizuri.app.widget.Widgets
 import okio.Path.Companion.toPath
 
 // The database lives as long as the process, so a rotation does not open it a second time.
@@ -36,6 +37,7 @@ class SumizuriApplication : Application() {
         // The check while the app is closed reaches the profiles through this.
         AndroidApp.context = this
         AndroidApp.profiles = { profiles }
+        AndroidApp.libraryChanged = { Widgets.refresh(this) }
         AppLog.info("app", "android start")
     }
 }

@@ -5,4 +5,10 @@
     <string name="shortcut_history">History</string>
     <string name="shortcut_browse">Browse</string>
     <string name="shortcut_profile">Profile</string>
+    <string name="widget_continue">Continue reading</string>
+    <string name="widget_continue_hint">The titles you read last. Tap one to read on.</string>
+    <string name="widget_news">New chapters</string>
+    <string name="widget_news_hint">Titles in your library with new chapters.</string>
+    <string name="widget_news_list">New chapters list</string>
+    <string name="widget_news_list_hint">Titles with new chapters as a short list of names, with no covers.</string>
 </resources>

@@ -9,6 +9,10 @@ object AndroidApp {
     lateinit var context: Context
     lateinit var profiles: () -> ProfileHost
 
+    // Called after work done with no screen changed the library, such as a check while the app is closed, so the widgets on the home screen show it.
+    @Volatile
+    var libraryChanged: () -> Unit = {}
+
     // Whether this is the TV app, which says so in its manifest. It always shows the screens of a TV and takes only the TV files of a new version.
     val tvApp: Boolean by lazy {
         runCatching {

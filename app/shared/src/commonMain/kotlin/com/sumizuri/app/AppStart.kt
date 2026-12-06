@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.concurrent.Volatile
 
 // The start of the app as the splash screen of the phone sees it: whether the first screen has drawn in the look of the person, and the background of that look.
 object AppStart {
@@ -37,13 +38,44 @@ object AppStart {
     internal fun reportBackground(argb: Int) {
         backgroundNow.value = argb
     }
+
+    // The colors of the look in use, for what the phone draws outside the app such as the widgets on the home screen.
+    @Volatile
+    var colors: LookColors? = null
+        private set
+
+    internal fun reportColors(look: LookColors) {
+        colors = look
+    }
 }
+
+// The main colors of a look as ARGB numbers: the page, a card on it, the text, quieter text, and the accent with the text on it.
+data class LookColors(
+    val background: Int,
+    val card: Int,
+    val text: Int,
+    val muted: Int,
+    val accent: Int,
+    val onAccent: Int,
+)
 
 // Tells the start once the first screen is ready and a frame of it has drawn, and keeps the background of the look up to date.
 @Composable
 internal fun StartShown(ready: Boolean) {
-    val background = MaterialTheme.colorScheme.background
-    SideEffect { AppStart.reportBackground(background.toArgb()) }
+    val scheme = MaterialTheme.colorScheme
+    val background = scheme.background
+    val look = LookColors(
+        background.toArgb(),
+        scheme.surfaceContainerHigh.toArgb(),
+        scheme.onBackground.toArgb(),
+        scheme.onSurfaceVariant.toArgb(),
+        scheme.primary.toArgb(),
+        scheme.onPrimary.toArgb(),
+    )
+    SideEffect {
+        AppStart.reportBackground(background.toArgb())
+        AppStart.reportColors(look)
+    }
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
         withFrameNanos { }
