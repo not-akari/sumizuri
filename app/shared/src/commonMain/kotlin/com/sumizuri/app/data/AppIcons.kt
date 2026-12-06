@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 // The color behind the book. Keep these in step with scripts/app-icons.js, which makes the Android launcher icons.
 enum class IconBack(val color: Long) {
@@ -111,7 +112,7 @@ object AppIconShown {
     init {
         scope.launch {
             wanted.filterNotNull().collectLatest { chosen ->
-                delay(SettleMs)
+                delay(SettleMs.milliseconds)
                 runCatching {
                     AppIcons.saveDesign(chosen.encode())
                     AppIcons.choose(chosen.closest())

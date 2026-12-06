@@ -32,6 +32,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val Api = "https://graphql.anilist.co"
 
@@ -267,13 +268,13 @@ class AniListClient {
     private suspend fun paced(request: suspend () -> HttpResponse): HttpResponse = gate.withLock {
         if (left <= Spare) {
             AppLog.info("tracker", "AniList has few requests left this minute, waiting for the next one")
-            delay(MinuteMs)
+            delay(MinuteMs.milliseconds)
         }
         var answer = request()
         if (answer.status == HttpStatusCode.TooManyRequests) {
             val wait = answer.headers["Retry-After"]?.toLongOrNull()?.times(1000) ?: MinuteMs
             AppLog.info("tracker", "AniList asked to wait ${wait / 1000} seconds")
-            delay(wait.coerceIn(1_000, 2 * MinuteMs))
+            delay(wait.coerceIn(1_000, 2 * MinuteMs).milliseconds)
             answer = request()
         }
         left = answer.headers["X-RateLimit-Remaining"]?.toIntOrNull() ?: Int.MAX_VALUE

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 private const val MaxLines = 2000
@@ -140,7 +141,7 @@ object AppLog {
         if (publishing) return
         publishing = true
         publisher.launch {
-            delay(PublishEveryMs)
+            delay(PublishEveryMs.milliseconds)
             publishing = false
             if (dirty) {
                 dirty = false

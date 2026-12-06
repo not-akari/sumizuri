@@ -23,6 +23,7 @@ import com.sumizuri.app.ui.kit.setting.SliderSetting
 import com.sumizuri.app.ui.text.percentText
 import com.sumizuri.app.ui.theme.FixedColors
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 // Two sliders, how bright the screen is and how warm, each with its icon and its number. The page changes as they move and the choice is kept when they are let go.
 @Composable
@@ -80,6 +81,6 @@ fun rememberBedtime(on: Boolean, from: Int, to: Int): State<Boolean> = produceSt
         val now = nowMillis()
         val hour = (((now + localOffsetMillis(now)) / 3_600_000L) % 24).toInt()
         value = if (from < to) hour in from until to else hour >= from || hour < to
-        delay(60_000L)
+        delay(60.seconds)
     }
 }

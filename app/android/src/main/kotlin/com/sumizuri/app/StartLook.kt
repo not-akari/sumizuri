@@ -9,6 +9,7 @@ import android.os.Build
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val Prefs = "start"
 private const val Key = "background"
@@ -27,7 +28,7 @@ internal object StartLook {
     suspend fun keep(activity: Activity) {
         var kept = AppStart.remembered
         AppStart.background.filterNotNull().collectLatest { argb ->
-            delay(KeepAfterMs)
+            delay(KeepAfterMs.milliseconds)
             if (argb == kept) return@collectLatest
             activity.window.setBackgroundDrawable(ColorDrawable(argb))
             prefs(activity).edit().putInt(Key, argb).apply()

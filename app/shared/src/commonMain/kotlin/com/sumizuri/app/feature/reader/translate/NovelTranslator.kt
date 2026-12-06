@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.time.Duration.Companion.milliseconds
 
 // The free service of Google Translate that the translate pages of browsers use. It finds the language of the text by itself, and the language to translate to goes at the end.
 private const val TranslateAddress = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&tl="
@@ -145,7 +146,7 @@ class NovelTranslator : AutoCloseable {
     // Asks the first address, then the spare one, and both once more after a short wait.
     private suspend fun ask(text: String, language: String): String {
         repeat(2) { round ->
-            if (round > 0) delay(RetryAfterMs)
+            if (round > 0) delay(RetryAfterMs.milliseconds)
             for ((address, read) in Addresses) {
                 runCatching {
                     return askAt(

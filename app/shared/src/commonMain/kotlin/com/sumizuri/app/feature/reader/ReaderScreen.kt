@@ -59,6 +59,7 @@ import com.sumizuri.app.ui.kit.image.pageFilterOf
 import com.sumizuri.app.ui.kit.input.pinchZoom
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // A chapter in the mode that was chosen. A tap in the middle shows the bars, the page slider, the chapter list and the options.
 @Composable
@@ -78,7 +79,7 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
     LaunchedEffect(ready, opened) {
         if (!ready) return@LaunchedEffect
         if (state.isText) drawn = true
-        delay(FirstPageWaitMs)
+        delay(FirstPageWaitMs.milliseconds)
         drawn = true
     }
     // A chapter opened from the reader comes in as before the opening card: a small spinner while it loads, and the card only to say why it failed.
@@ -204,7 +205,7 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
     LaunchedEffect(restingOn, state.titleId) {
         val url = restingOn ?: return@LaunchedEffect
         if (state.titleId == 0L || settings.incognito) return@LaunchedEffect
-        delay(SnapshotAfterMs)
+        delay(SnapshotAfterMs.milliseconds)
         PageSnapshots.save(imageContext, state.titleId, url, state.imageHeaders)
     }
     LaunchedEffect(page) { actions.onActive(page) }

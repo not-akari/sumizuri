@@ -9,6 +9,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
 // How often the picture is looked at for its colors.
 private const val EveryMs = 450L
@@ -23,7 +24,7 @@ internal suspend fun readAmbient(view: PlayerView, exo: ExoEngine) {
     val main = Handler(Looper.getMainLooper())
     try {
         while (true) {
-            delay(EveryMs)
+            delay(EveryMs.milliseconds)
             if (!exo.glowOn) continue
             val surface = view.videoSurfaceView as? SurfaceView ?: continue
             if (!surface.holder.surface.isValid || surface.width == 0) continue

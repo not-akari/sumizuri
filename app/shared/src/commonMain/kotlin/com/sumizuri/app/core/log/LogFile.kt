@@ -11,6 +11,7 @@ import okio.BufferedSink
 import okio.FileSystem
 import okio.Path
 import okio.buffer
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 // The file of this run, the one of the run before, and the first part of this run once it grew too big.
@@ -52,7 +53,7 @@ class LogFile(folder: Path, private val inner: LogSink) : LogSink {
         var size = 0L
         while (true) {
             val batch = mutableListOf(queue.receive())
-            delay(BatchWaitMs)
+            delay(BatchWaitMs.milliseconds)
             while (true) batch += queue.tryReceive().getOrNull() ?: break
             runCatching {
                 if (size > MaxBytes) {

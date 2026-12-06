@@ -29,6 +29,7 @@ import com.sumizuri.app.ui.motion.tabMotion
 import com.sumizuri.app.ui.tv.LocalTv
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlin.time.Duration.Companion.milliseconds
 
 // Whether the tab this is in is the one showing, so a kept tab that is out of sight leaves the search shortcut, the bottom bar and Back to the one in sight.
 val LocalTabShown = compositionLocalOf { true }
@@ -64,18 +65,18 @@ internal fun KeptTabs(
     val warmed = remember { mutableSetOf(tab) }
     LaunchedEffect(tabs) {
         AppStart.drawn.first { it }
-        delay(PrepareAfterMs)
+        delay(PrepareAfterMs.milliseconds)
         for (next in tabs) {
             if (next in made) continue
             // A move of the mouse does not hold it back, only a press or a scroll.
-            while (nowMillis() - FrameActivity.lastAction.value < QuietMs) delay(QuietMs)
+            while (nowMillis() - FrameActivity.lastAction.value < QuietMs) delay(QuietMs.milliseconds)
             if (next in made) continue
             // Each tab gets a frame of its own to be made, then a few more to be laid out and drawn where no one sees or touches it.
             made += next
-            delay(GapMs)
+            delay(GapMs.milliseconds)
             if (next != shown) warming = next
             try {
-                delay(WarmMs)
+                delay(WarmMs.milliseconds)
                 warmed += next
             } finally {
                 warming = null

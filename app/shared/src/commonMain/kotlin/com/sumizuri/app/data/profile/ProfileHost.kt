@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.Path
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the screens of the profile that was left get to let go of its database before it is closed.
 private const val LetGoMs = 600L
@@ -49,7 +50,7 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
                 registry.setActive(id)
                 mutable.value = opened(registry.fileOf(target))
                 AppLog.info("profile", "switched to ${target.name}")
-                delay(LetGoMs)
+                delay(LetGoMs.milliseconds)
                 old.close()
             }
         }

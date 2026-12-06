@@ -56,6 +56,7 @@ import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How tall the area for the title in focus is, how wide a poster is, and how long the focus rests before that area follows it.
 private val HeroHeight = 230.dp
@@ -80,7 +81,7 @@ internal fun TvLibraryRoute(
         val start = remember { FocusRequester() }
         LaunchedEffect(Unit) {
             repeat(4) {
-                delay(150)
+                delay(150.milliseconds)
                 runCatching { start.requestFocus() }
             }
         }
@@ -117,13 +118,13 @@ private fun TvLibraryScreen(
     var resting by remember { mutableStateOf<HeroItem>(HeroItem.Owned(rows.first().entries.first())) }
     var hero by remember { mutableStateOf(resting) }
     LaunchedEffect(resting) {
-        delay(RestMs)
+        delay(RestMs.milliseconds)
         hero = resting
     }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

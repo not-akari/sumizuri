@@ -69,6 +69,7 @@ import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // What the controls of the TV player can ask for.
 internal class TvControlCalls(
@@ -100,7 +101,7 @@ internal fun TvPlayerControls(
     LaunchedEffect(controls, strip) {
         if (controls == TvControls.Hidden || controls == TvControls.Bar) return@LaunchedEffect
         repeat(4) {
-            delay(80)
+            delay(80.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

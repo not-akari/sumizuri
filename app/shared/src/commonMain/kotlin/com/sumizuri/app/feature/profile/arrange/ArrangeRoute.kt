@@ -25,11 +25,13 @@ import com.sumizuri.app.feature.profile.showBlocks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
+import kotlin.time.Duration.Companion.seconds
 
 // What the page of the blocks shows: the blocks with what they show, and what a preview of the page needs.
 class ArrangeState(
@@ -64,7 +66,7 @@ class ArrangeViewModel(
             loaded = true,
             context = reading,
         )
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArrangeState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ArrangeState())
 
     private fun change(edit: (BlockLayout) -> BlockLayout) = viewModelScope.launch { blocks.update(edit) }
 

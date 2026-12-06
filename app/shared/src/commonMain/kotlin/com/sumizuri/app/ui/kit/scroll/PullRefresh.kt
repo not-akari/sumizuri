@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.page.LocalHidingBar
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long a pull waits for the work it asked for to start before it gives up, for work that has nothing to do.
 private const val StartWaitMs = 800L
@@ -55,7 +56,7 @@ fun PullRefresh(
     }
     LaunchedEffect(pulled.value) {
         if (!pulled.value) return@LaunchedEffect
-        delay(StartWaitMs)
+        delay(StartWaitMs.milliseconds)
         if (!started.value) pulled.value = false
     }
     val latestRunning = rememberUpdatedState(running)

@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 // The host an extension runs against: its own HTTP client, its stored state and settings, and the hidden browser. App is made from these calls.
@@ -57,7 +58,7 @@ class StandardHost(
             "log" to { scriptLog(it) },
             "sleep" to {
                 // Bounded, so a source cannot park a call for ever.
-                delay((it.int("ms") ?: 0).coerceIn(0, 10_000).toLong())
+                delay((it.int("ms") ?: 0).coerceIn(0, 10_000).milliseconds)
                 ok()
             },
         ),

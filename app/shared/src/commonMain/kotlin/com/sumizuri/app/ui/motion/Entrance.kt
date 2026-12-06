@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long a piece takes to rise in, as the steps of the first run of the app rise.
 private const val RiseMs = 460
@@ -60,7 +61,7 @@ fun Modifier.entrance(): Modifier {
     if (wait < 0) return this
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(wait.toLong())
+        delay(wait.toLong().milliseconds)
         progress.animateTo(1f, tween(ms, easing = AppMotion.Entrance))
     }
     val rise = with(LocalDensity.current) { 16.dp.toPx() }

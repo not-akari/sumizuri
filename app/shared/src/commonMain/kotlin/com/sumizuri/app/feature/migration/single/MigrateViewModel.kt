@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.jetbrains.compose.resources.getString
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val SearchDelayMs = 500L
 private const val AtOnce = 3
@@ -155,7 +156,7 @@ class MigrateViewModel(
     private fun restart(delayMs: Long) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            delay(delayMs)
+            delay(delayMs.milliseconds)
             val now = mutableState.value
             val query = now.query.trim()
             val wanted = now.candidates.filter { it.id in now.chosen }

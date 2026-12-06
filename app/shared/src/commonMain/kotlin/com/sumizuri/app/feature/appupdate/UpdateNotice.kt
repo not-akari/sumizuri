@@ -60,6 +60,7 @@ import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.text.MarkdownText
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the app waits after it opens before it looks for a new version, so the first screen loads first.
 private const val QuietMs = 4_000L
@@ -76,7 +77,7 @@ fun AppUpdateNotices(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     var news by remember { mutableStateOf<AppRelease?>(null) }
     LaunchedEffect(updater) {
         news = updater.whatsNew()
-        delay(QuietMs)
+        delay(QuietMs.milliseconds)
         updater.checkIfDue()?.let {
             notice = it
             visible = true

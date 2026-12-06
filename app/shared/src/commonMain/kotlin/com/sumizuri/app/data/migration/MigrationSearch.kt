@@ -8,6 +8,7 @@ import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // Results of one source whose chapters are read to be compared, and the most results looked at by name before that.
 private const val MostResults = 8
@@ -125,7 +126,7 @@ class MigrationSearch(
     }
 
     private suspend fun pause() {
-        if (rules.delayMs > 0) delay(rules.delayMs.toLong())
+        if (rules.delayMs > 0) delay(rules.delayMs.toLong().milliseconds)
     }
 
     // The whole name, then what stands before a colon or a dash, then the first words.

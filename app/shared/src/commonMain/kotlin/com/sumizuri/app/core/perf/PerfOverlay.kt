@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 // The memory, the processor and the threads, read again this often.
 private const val SystemEveryMs = 1_000L
@@ -68,7 +69,7 @@ fun PerfOverlay(
             memory = now.memory
             cpu = now.cpu
             threads = now.threads
-            delay(SystemEveryMs)
+            delay(SystemEveryMs.milliseconds)
         }
     }
     LaunchedEffect(details, folded) {
@@ -78,7 +79,7 @@ fun PerfOverlay(
         }
         while (true) {
             lines = runCatching { details() }.getOrElse { listOf("details failed, ${it.message}") }
-            delay(DetailsEveryMs)
+            delay(DetailsEveryMs.milliseconds)
         }
     }
     BoxWithConstraints(modifier.fillMaxSize()) {

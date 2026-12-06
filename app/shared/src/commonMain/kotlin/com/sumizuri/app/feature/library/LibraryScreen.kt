@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // The windows the page can open over itself.
 // The widest a row of the list styles may be before a second column of them starts, and the space between rows.
@@ -108,7 +109,7 @@ internal fun LibraryScreen(state: LibraryState, calls: LibraryCalls) {
     val showSearch = !prefs.collapsibleSearch || searchOpen || state.query.isNotEmpty()
     LaunchedEffect(searchOpen) {
         if (searchOpen) {
-            delay(80)
+            delay(80.milliseconds)
             SearchFocus.request()
         }
     }

@@ -55,6 +55,7 @@ import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How wide an episode card is.
 private val CardWidth = 216.dp
@@ -77,7 +78,7 @@ internal fun TvFeedPage(
     val first = remember { FocusRequester() }
     LaunchedEffect(days.isEmpty()) {
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

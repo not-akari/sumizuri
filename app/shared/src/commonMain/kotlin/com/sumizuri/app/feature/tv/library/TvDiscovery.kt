@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long one source may take for one list before it is left out, and how many titles a row of it holds.
 private const val AskMs = 20_000L
@@ -75,17 +76,22 @@ internal fun discoverRows(
 
     for (installed in sources.filter { it.enabled && it.kind == Kind.Anime }) {
         launch {
-            val source = withTimeoutOrNull(AskMs) { manager.open(installed).valueOrNull() } ?: return@launch
-            val top = fresh(installed, withTimeoutOrNull(AskMs) { source.popular(1).valueOrNull() }).take(FoundMax)
+            val source =
+                withTimeoutOrNull(AskMs.milliseconds) { manager.open(installed).valueOrNull() } ?: return@launch
+            val top = fresh(
+                installed,
+                withTimeoutOrNull(AskMs.milliseconds) { source.popular(1).valueOrNull() },
+            ).take(FoundMax)
             if (top.isNotEmpty()) {
                 lock.withLock { popular += FoundRow(FoundKind.Popular(installed.name), top) }
                 publish()
             }
             if (genres.isEmpty()) return@launch
-            val catalogs = withTimeoutOrNull(AskMs) { source.catalogs().valueOrNull() }.orEmpty()
+            val catalogs = withTimeoutOrNull(AskMs.milliseconds) { source.catalogs().valueOrNull() }.orEmpty()
             for (genre in genres) {
                 val list = catalogs.firstOrNull { it.name.trim().equals(genre, ignoreCase = true) } ?: continue
-                val got = fresh(installed, withTimeoutOrNull(AskMs) { source.catalog(list.id, 1).valueOrNull() })
+                val got =
+                    fresh(installed, withTimeoutOrNull(AskMs.milliseconds) { source.catalog(list.id, 1).valueOrNull() })
                 if (got.isEmpty()) continue
                 lock.withLock { byGenre.getValue(genre) += got }
                 publish()

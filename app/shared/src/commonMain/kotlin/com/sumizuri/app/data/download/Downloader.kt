@@ -119,7 +119,7 @@ class Downloader(
     // Starts the queue once the first screen of the app has loaded, putting back chapters that were being saved when the app closed and clearing folders the library no longer has.
     fun start() {
         scope.launch(Dispatchers.IO) {
-            delay(StartQuietMs)
+            delay(StartQuietMs.milliseconds)
             db.downloads().requeueRunning()
             sweep()
             work()
@@ -230,7 +230,7 @@ class Downloader(
             if (prefs.first().wifiOnly && !onUnmeteredNetwork()) {
                 mutableWaitingForWifi.value = true
                 idle()
-                withTimeoutOrNull(NetworkCheckMs) { wake.receive() }
+                withTimeoutOrNull(NetworkCheckMs.milliseconds) { wake.receive() }
                 continue
             }
             mutableWaitingForWifi.value = false
@@ -340,7 +340,7 @@ class Downloader(
                 throw error
             } catch (error: Throwable) {
                 last = error
-                delay(500L * (attempt + 1))
+                delay((500L * (attempt + 1)).milliseconds)
             }
         }
         throw DownloadProblem(getString(Res.string.download_err_page, last?.message ?: url))

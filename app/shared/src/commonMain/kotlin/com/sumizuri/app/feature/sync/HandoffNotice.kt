@@ -34,6 +34,7 @@ import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.AppCard
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the offer stays before it goes by itself.
 private const val ShownMs = 15_000L
@@ -48,7 +49,7 @@ fun HandoffNotice(titleId: Long?, onContinue: (Long) -> Unit, onDismiss: () -> U
     }
     LaunchedEffect(titleId) {
         if (titleId == null) return@LaunchedEffect
-        delay(ShownMs)
+        delay(ShownMs.milliseconds)
         onDismiss()
     }
     AnimatedVisibility(

@@ -18,6 +18,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val HourMs = 60 * 60 * 1000L
 private const val DayMs = 24 * HourMs
@@ -32,7 +33,7 @@ private const val LogKept = 5_000
 fun CoroutineScope.startHousekeeping(db: Database, live: LiveSettings) = launch {
     while (isActive) {
         runCatching { withContext(Dispatchers.IO) { housekeeping(db, live) } }
-        delay(HourMs)
+        delay(HourMs.milliseconds)
     }
 }
 

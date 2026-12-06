@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.getString
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.WhileSubscribed
 
 // The label the draft logs under, so its lines can be told from those of the sources the app uses.
 private const val Label = "editor"
@@ -53,7 +55,7 @@ class ExtensionEditorViewModel(
     private val engineName = MutableStateFlow<String?>(null)
     val console: StateFlow<List<LogEntry>> = combine(AppLog.entries, engineName, since) { entries, name, from ->
         entries.filter { it.time >= from && (it.tag == Label || (name != null && it.tag == name)) }.takeLast(ConsoleLines)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
 
     // The draft that is running for the tests, and what it was started from.
     private var running: Source? = null

@@ -42,6 +42,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.WhileSubscribed
 
 private const val FeedLimit = 40
 
@@ -176,7 +178,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     var onAdded: ((List<Long>) -> Unit)? = null
 
     // The titles the user has added.
-    private val sharedLibrary = withCounts(db.titles().observeLibrary()).shareIn(scope, SharingStarted.WhileSubscribed(ShareKeepMs), replay = 1)
+    private val sharedLibrary = withCounts(db.titles().observeLibrary()).shareIn(scope, SharingStarted.WhileSubscribed(ShareKeepMs.milliseconds), replay = 1)
     val library: Flow<List<Title>> = sharedLibrary
 
     // A title of the library as the list last had it, read at once without the database, so its page can show it on the first frame. Null when the list is not loaded or the title is not in the library.
@@ -361,7 +363,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         }
     }
 
-    private fun <T> Flow<T>.shareHere(): Flow<T> = shareIn(scope, SharingStarted.WhileSubscribed(ShareKeepMs), replay = 1)
+    private fun <T> Flow<T>.shareHere(): Flow<T> = shareIn(scope, SharingStarted.WhileSubscribed(ShareKeepMs.milliseconds), replay = 1)
 
     private fun withCounts(rows: Flow<List<TitleRow>>): Flow<List<Title>> = combine(rows, unread, sourcesOn) { titles, counts, on -> titles.map { toTitle(it, counts[it.id], on) } }
 

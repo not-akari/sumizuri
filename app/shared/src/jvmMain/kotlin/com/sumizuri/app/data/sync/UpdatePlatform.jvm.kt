@@ -11,6 +11,7 @@ import java.awt.SystemTray
 import java.awt.TrayIcon
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the icon that carries a notice stays in the tray, so the notice can be read and clicked away.
 private const val TrayMs = 15_000L
@@ -48,7 +49,7 @@ internal suspend fun showTrayNotice(head: String, text: String, onClick: () -> U
         try {
             tray.add(icon)
             icon.displayMessage(head, text, TrayIcon.MessageType.INFO)
-            delay(TrayMs)
+            delay(TrayMs.milliseconds)
         } catch (error: Exception) {
             AppLog.warn("updates", "the notice could not be shown, ${error.message}")
         } finally {

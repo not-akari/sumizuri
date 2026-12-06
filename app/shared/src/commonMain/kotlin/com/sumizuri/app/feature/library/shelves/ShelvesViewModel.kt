@@ -16,10 +16,12 @@ import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 // The shelves of the library and the changes to them. Every change is saved at once. The size of a shelf is the titles put on it and the ones that meet its conditions.
 class ShelvesViewModel(private val shelves: CategoryRepository, library: LibraryRepository, sources: SourceRepository) :
@@ -40,7 +42,7 @@ class ShelvesViewModel(private val shelves: CategoryRepository, library: Library
         seen = entries
         val context = ShelfContext.of(names, nowMillis(), entries)
         all.map { shelf -> shelf.copy(titles = entries.count { shelf.holds(it, context) }) }
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     fun onAdd(name: String, kind: Kind?) {
         viewModelScope.launch { shelves.add(name, kind) }

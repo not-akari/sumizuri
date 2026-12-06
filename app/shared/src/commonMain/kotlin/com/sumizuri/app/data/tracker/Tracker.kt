@@ -7,6 +7,7 @@ import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -16,6 +17,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.time.Duration.Companion.milliseconds
 
 // A site that keeps a list of what a person reads and watches. The id is what links and saved accounts say, so it never changes.
 // The kinds of titles each tracker keeps. Some keep only manga and novels, which video titles are never offered to.
@@ -114,7 +116,7 @@ class TrackerAccounts(private val settings: SettingsRepository, scope: Coroutine
                 }.toMap()
         }.distinctUntilChanged()
         // Every page and the sync share one reading, kept while something watches it.
-        .shareIn(scope, SharingStarted.WhileSubscribed(KeepMs), replay = 1)
+        .shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
 
     suspend fun of(tracker: TrackerId): TrackerAccount? = settings.textNow(Prefix + tracker.id)?.let(::opened)
 

@@ -47,6 +47,7 @@ import com.sumizuri.app.ui.kit.dock.keepTaps
 import com.sumizuri.app.ui.text.unitCount
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // From this width of room the island lays its rows out in one.
 private val WideWidth = 840.dp
@@ -131,7 +132,7 @@ internal fun BoxWithConstraintsScope.ReaderChrome(
     val noPanel = calls.panel == DockPanel.None
     LaunchedEffect(controls, noPanel, maxWidth, maxHeight) {
         if (!controls || !noPanel) return@LaunchedEffect
-        delay(SettleMs)
+        delay(SettleMs.milliseconds)
         restRoom = islandRoom
     }
     val bottom = style == ReaderControls.Island

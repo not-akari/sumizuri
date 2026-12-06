@@ -12,6 +12,7 @@ import com.sumizuri.app.source.SourceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlin.time.Duration.Companion.seconds
 
 // How many titles a row holds at most, so a big library does not lay out hundreds of cards in one row.
 private const val RowMax = 40
@@ -86,7 +88,7 @@ internal class TvLibraryModel(
                 add(TvRow(TvRowKind.All, videos.sortedBy { it.title.name.lowercase() }))
             }.filter { it.entries.isNotEmpty() }
         }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     // What the video sources offer that the library does not have, asked once the library is read, with the genres it has most.
     val found: StateFlow<List<FoundRow>> = flow {
@@ -94,7 +96,7 @@ internal class TvLibraryModel(
         val owned = read.flatMap { it.entries }.map { it.title.name.lowercase() }.toSet()
         val genres = read.mapNotNull { (it.kind as? TvRowKind.Genre)?.name }.take(FoundGenres)
         emitAll(discoverRows(manager, sources.installed.first(), genres, owned))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(60.seconds), emptyList())
 }
 
 // How far through a title the person is, from 0 to 1, by the episodes watched out of all of them.

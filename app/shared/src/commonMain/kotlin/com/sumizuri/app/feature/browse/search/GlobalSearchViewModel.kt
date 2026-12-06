@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the typing must pause before the sources are asked, how many sources are asked at once, and how many results of each are shown.
 private const val PauseMs = 500L
@@ -68,7 +69,7 @@ class GlobalSearchViewModel(
     private fun restart(delayMs: Long) {
         job?.cancel()
         job = viewModelScope.launch {
-            delay(delayMs)
+            delay(delayMs.milliseconds)
             val now = mutable.value
             val query = now.query.trim()
             val wanted = installed

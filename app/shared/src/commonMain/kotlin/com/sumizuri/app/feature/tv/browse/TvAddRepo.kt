@@ -45,6 +45,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // The start every address has, already in the field.
 private const val Start = "https://"
@@ -73,7 +74,7 @@ internal fun TvAddRepo(onCheck: suspend (String) -> SourceResult<RepoIndex>, onA
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

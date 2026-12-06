@@ -18,10 +18,12 @@ import com.sumizuri.app.feature.profile.showBlocks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 // Each layout drawn with the reading of the person as it is now, so it can be seen before it is chosen.
 class LayoutsState(
@@ -41,7 +43,7 @@ class LayoutsViewModel(
             reading.stats,
             history.distinctBy { it.title.id }.take(RecentCount),
         )
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LayoutsState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), LayoutsState())
 
     // Puts the layout in place of the blocks, then closes the page. Classic forgets the saved blocks, so the page is the one it came with.
     fun onUse(preset: ProfilePreset, done: () -> Unit) {
