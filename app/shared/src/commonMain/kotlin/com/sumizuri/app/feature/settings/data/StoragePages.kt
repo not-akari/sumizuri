@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,8 @@ import com.sumizuri.app.shared.resources.storage_data_marks
 import com.sumizuri.app.shared.resources.storage_data_size
 import com.sumizuri.app.shared.resources.storage_data_sources
 import com.sumizuri.app.shared.resources.storage_data_titles
+import com.sumizuri.app.shared.resources.storage_episode_pictures
+import com.sumizuri.app.shared.resources.storage_episode_pictures_hint
 import com.sumizuri.app.shared.resources.storage_image_cache
 import com.sumizuri.app.shared.resources.storage_image_disk_limit
 import com.sumizuri.app.shared.resources.storage_image_memory_limit
@@ -79,6 +82,9 @@ internal fun StorageImagesRoute(onBack: () -> Unit) {
     val diskMb by settings.imageDiskMb.collectAsStateWithLifecycle()
     val memoryPercent by settings.imageMemoryPercent.collectAsStateWithLifecycle()
     val aniListCovers by settings.aniListSeasonCovers.collectAsStateWithLifecycle()
+    val episodePictures by remember(container) {
+        container.settings.flag(SettingKey.EpisodePictures, true)
+    }.collectAsStateWithLifecycle(true)
     val scope = rememberCoroutineScope()
     var round by remember { mutableIntStateOf(0) }
     val images = rememberImageBytes(round, diskMb)
@@ -87,6 +93,7 @@ internal fun StorageImagesRoute(onBack: () -> Unit) {
             SettingKey.ImageDiskMb,
             SettingKey.ImageMemoryPercent,
             SettingKey.AniListSeasonCovers,
+            SettingKey.EpisodePictures,
         )
     }) {
         SettingsSection {
@@ -117,6 +124,11 @@ internal fun StorageImagesRoute(onBack: () -> Unit) {
                     hint = Res.string.storage_anilist_season_covers_hint,
                     icon = Icons.Outlined.Image,
                 )
+            }
+            padded {
+                SwitchSetting(Res.string.storage_episode_pictures, episodePictures, { on ->
+                    scope.launch { container.settings.setFlag(SettingKey.EpisodePictures, on) }
+                }, hint = Res.string.storage_episode_pictures_hint, icon = Icons.Outlined.Movie)
             }
         }
     }

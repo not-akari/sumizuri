@@ -68,9 +68,10 @@ class EpisodeStills {
             @Suppress("UNCHECKED_CAST")
             recent[name]?.takeIf { now - it.first < KeepMs }?.let { return it.second as List<T> }
         }
+        // A failed ask is not kept, so the next visit asks again instead of showing nothing for half an hour.
         val got = runCatching { ask() }.getOrElse {
             AppLog.info(Tag, "Episode pictures for $name could not be read: ${it.message}")
-            emptyList()
+            return emptyList()
         }
         lock.withLock { recent[name] = now to got }
         return got

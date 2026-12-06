@@ -121,6 +121,9 @@ object SettingKey {
     // Whether the seasons of an anime get their covers from AniList, found by the names of the seasons.
     const val AniListSeasonCovers = "cache.aniListSeasonCovers"
 
+    // Whether the episodes of a video get a picture each, found by the names of the show and its seasons.
+    const val EpisodePictures = "cache.episodePictures"
+
     // Sync, for this profile and this device: the library it links to, what of it syncs, and how often. Settings files leave these out.
     const val SyncLibraryId = "sync.libraryId"
 

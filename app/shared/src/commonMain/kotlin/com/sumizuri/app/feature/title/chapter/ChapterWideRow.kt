@@ -44,8 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.library.ChapterLock
+import com.sumizuri.app.data.library.EpisodeStill
 import com.sumizuri.app.data.library.chapterLock
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.text.numberText
 import com.sumizuri.app.feature.title.ChapterCallbacks
 import com.sumizuri.app.feature.title.ChapterItem
@@ -78,6 +80,11 @@ internal fun ChapterWideRow(
     next: Boolean,
     calls: ChapterCallbacks,
     download: RowDownload?,
+    // The picture of an episode, which takes the place of the round mark.
+    art: Title? = null,
+    // What was found with the picture, whose name shows when the source gives the episode none.
+    found: EpisodeStill? = null,
+    standIn: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val marks = rememberMarkColors()
@@ -85,6 +92,16 @@ internal fun ChapterWideRow(
     val hovered by hover.collectIsHoveredAsState()
     // A chapter the site holds back shows a lock and the time left, and its row is dimmed.
     val lock = remember(chapter.name) { chapterLock(chapter.name) }
+    val edge = if (art != null) 6.dp else 10.dp
+    // An episode with a picture shows its number small over its name, when it has a name.
+    val numbered = numberedUnit(kind, chapter.number)
+    val named = if (art !=
+        null
+    ) {
+        episodeTitleOf(chapter.copy(name = lock?.name ?: chapter.name), numbered, found)
+    } else {
+        null
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -93,20 +110,35 @@ internal fun ChapterWideRow(
             .softCard(lit = hovered, strong = next)
             .hoverable(hover)
             .chapterClicks(chapter, calls, selecting = false, preview = preview)
-            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+            .padding(start = if (art != null) 6.dp else 14.dp, top = edge, bottom = edge, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StateMark(chapter, next, marks, preview, lock != null)
+        if (art != null) {
+            EpisodePicture(
+                art,
+                chapter,
+                next,
+                lock != null,
+                marks,
+                Modifier.width(if (touchPlayer) PhonePicture else WidePicture),
+                standIn,
+            )
+        } else {
+            StateMark(chapter, next, marks, preview, lock != null)
+        }
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            if (named != null) {
+                Text(numbered, style = MaterialTheme.typography.labelMedium, color = colors.outline, maxLines = 1)
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    rowName(lock?.name ?: chapter.name, chapter.number, kind),
+                    named ?: rowName(lock?.name ?: chapter.name, chapter.number, kind),
                     Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (chapter.read) FontWeight.Normal else FontWeight.SemiBold,
                     color = if (chapter.read) colors.onSurfaceVariant else colors.onSurface,
                     // A phone has less room across, so a long name takes a second line there.
-                    maxLines = if (touchPlayer) 2 else 1,
+                    maxLines = if (touchPlayer || named != null) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (lock != null) {
@@ -124,7 +156,7 @@ internal fun ChapterWideRow(
                     )
                 }
             }
-            ChapterSubtitle(chapter, marks, bar = false)
+            ChapterSubtitle(if (art != null) chapter.copy(name = numbered) else chapter, marks, bar = false)
         }
         if (!preview) RowActions(chapter, hovered, calls, download, marks)
     }
@@ -172,7 +204,7 @@ private fun RowActions(
 
 // The name of a row, without a name that only says its number again, such as Episode 12: Episode 12.
 @Composable
-private fun rowName(given: String?, number: Double, kind: Kind): String {
+internal fun rowName(given: String?, number: Double, kind: Kind): String {
     val numbered = numberedUnit(kind, number)
     val name = given?.trim() ?: return numbered
     val head = name.substringBefore(':').trim()
@@ -234,6 +266,10 @@ private fun StateMark(chapter: ChapterItem, next: Boolean, marks: MarkColors, pr
         }
     }
 }
+
+// The width of the picture at the start of an episode row, a little smaller on a phone so the name keeps its room.
+private val PhonePicture = 128.dp
+private val WidePicture = 168.dp
 
 // How see-through a locked row is.
 private const val LockedAlpha = 0.72f
