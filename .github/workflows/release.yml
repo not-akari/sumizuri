@@ -254,7 +254,7 @@ jobs:
           path: Sumizuri-*
           retention-days: 1
 
-  # The iPhone and iPad app as an .ipa that is not signed. A person installs it with a tool such as AltStore or Sideloadly, which signs it with their own Apple ID, or it is signed with a developer account by hand for TestFlight and the App Store. Signing here would need the certificate and profile of a developer account.
+  # The iPhone and iPad app as an .ipa that is not signed for any account, with a signature of no one that only names the folder its widgets share. A person installs it with a tool such as AltStore or Sideloadly, which signs it with their own Apple ID, or it is signed with a developer account by hand for TestFlight and the App Store. Signing here would need the certificate and profile of a developer account.
   ios:
     name: iPhone
     needs: start
@@ -319,6 +319,7 @@ jobs:
           rm -rf Payload
           mkdir Payload
           cp -R iosApp/build/Build/Products/Release-iphoneos/Sumizuri.app Payload/
+          bash scripts/ios-share-group.sh Payload/Sumizuri.app
           zip -qry Sumizuri-ios-unsigned.ipa Payload
           ls -l Sumizuri-*
       # The source that AltStore, SideStore and similar stores read, so the app can be added there and updated from there. Its link never changes, as it sits on every release under the same name.

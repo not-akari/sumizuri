@@ -11,6 +11,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.sumizuri.app.data.widget.WidgetLook
+import com.sumizuri.app.ui.theme.LocalThemeSpec
+import com.sumizuri.app.ui.theme.ThemeMode
+import com.sumizuri.app.ui.theme.spec.AppThemeSpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,42 +43,26 @@ object AppStart {
         backgroundNow.value = argb
     }
 
-    // The colors of the look in use, for what the phone draws outside the app such as the widgets on the home screen.
+    // The look in use, for what the phone draws outside the app such as the widgets on the home screen.
     @Volatile
-    var colors: LookColors? = null
+    var look: WidgetLook? = null
         private set
 
-    internal fun reportColors(look: LookColors) {
-        colors = look
+    internal fun reportLook(next: WidgetLook) {
+        look = next
     }
 }
 
-// The main colors of a look as ARGB numbers: the page, a card on it, the text, quieter text, and the accent with the text on it.
-data class LookColors(
-    val background: Int,
-    val card: Int,
-    val text: Int,
-    val muted: Int,
-    val accent: Int,
-    val onAccent: Int,
-)
-
-// Tells the start once the first screen is ready and a frame of it has drawn, and keeps the background of the look up to date.
+// Tells the start once the first screen is ready and a frame of it has drawn, and keeps the look kept for outside the app up to date.
 @Composable
-internal fun StartShown(ready: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val background = scheme.background
-    val look = LookColors(
-        background.toArgb(),
-        scheme.surfaceContainerHigh.toArgb(),
-        scheme.onBackground.toArgb(),
-        scheme.onSurfaceVariant.toArgb(),
-        scheme.primary.toArgb(),
-        scheme.onPrimary.toArgb(),
-    )
+internal fun StartShown(ready: Boolean, theme: AppThemeSpec, mode: ThemeMode, oled: Boolean, oledGlow: Boolean) {
+    val background = MaterialTheme.colorScheme.background
+    // The colors in use carry an accent taken from the system or the hour, which the saved theme does not.
+    val inUse = LocalThemeSpec.current
+    val look = WidgetLook(theme.copy(light = inUse.light, dark = inUse.dark), mode, oled, oledGlow)
     SideEffect {
         AppStart.reportBackground(background.toArgb())
-        AppStart.reportColors(look)
+        AppStart.reportLook(look)
     }
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect

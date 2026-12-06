@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.stats.ReadingStats
 import com.sumizuri.app.data.model.stats.ReadingStats.Companion.DayMs
@@ -37,25 +39,7 @@ internal fun YearStrip(stats: ReadingStats, modifier: Modifier = Modifier) {
         val ink = MaterialTheme.colorScheme.primary
         val label = MaterialTheme.typography.labelSmall
         Column {
-            Canvas(Modifier.fillMaxWidth().aspectRatio(weeks / 7f)) {
-                val cell = size.width / weeks
-                val gap = cell * 0.18f
-                val peak = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
-                counts.forEachIndexed { index, count ->
-                    drawRoundRect(
-                        color = if (count ==
-                            0
-                        ) {
-                            empty
-                        } else {
-                            ink.copy(alpha = 0.25f + 0.75f * sqrt(count.toFloat() / peak))
-                        },
-                        topLeft = Offset((index / 7) * cell + gap / 2, (index % 7) * cell + gap / 2),
-                        size = Size(cell - gap, cell - gap),
-                        cornerRadius = CornerRadius(cell * 0.2f),
-                    )
-                }
-            }
+            Canvas(Modifier.fillMaxWidth().aspectRatio(weeks / 7f)) { drawYearCells(counts, weeks, empty, ink) }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 // The text of the first day is of local noon, so a zone far from UTC does not change its month.
                 val noon = start * DayMs + DayMs / 2
@@ -68,5 +52,20 @@ internal fun YearStrip(stats: ReadingStats, modifier: Modifier = Modifier) {
                 Text(stringResource(Res.string.stats_today), style = label, color = MaterialTheme.colorScheme.outline)
             }
         }
+    }
+}
+
+// The cells of the strip, a column for each week, which the widget of the home screen draws too.
+internal fun DrawScope.drawYearCells(counts: List<Int>, weeks: Int, empty: Color, ink: Color) {
+    val cell = size.width / weeks
+    val gap = cell * 0.18f
+    val peak = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
+    counts.forEachIndexed { index, count ->
+        drawRoundRect(
+            color = if (count == 0) empty else ink.copy(alpha = 0.25f + 0.75f * sqrt(count.toFloat() / peak)),
+            topLeft = Offset((index / 7) * cell + gap / 2, (index % 7) * cell + gap / 2),
+            size = Size(cell - gap, cell - gap),
+            cornerRadius = CornerRadius(cell * 0.2f),
+        )
     }
 }

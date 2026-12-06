@@ -16,6 +16,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -23,7 +24,6 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import com.sumizuri.app.LookColors
 import com.sumizuri.app.data.widget.ContinueFeed
 import com.sumizuri.app.data.widget.WidgetFeed
 import com.sumizuri.app.data.widget.WidgetTitle
@@ -51,7 +51,7 @@ class ContinueWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) = provideFeed(
         context,
         { WidgetFeed.continueFeed(context, MostTitles) },
-    ) { feed, look -> ContinueContent(feed, look) }
+    ) { feed, theme -> ContinueContent(feed, theme) }
 }
 
 class ContinueWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -59,39 +59,41 @@ class ContinueWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun ContinueContent(feed: ContinueFeed, look: LookColors) {
+private fun ContinueContent(feed: ContinueFeed, theme: WidgetTheme) {
     val context = LocalContext.current
     val size = LocalSize.current
     val head = size.height >= HeadFrom
-    Column(GlanceModifier.widgetPage(look).padding(Edge)) {
-        if (head) {
-            Text(
-                feed.head,
-                style = TextStyle(color = colorOf(look.muted), fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                maxLines = 1,
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .padding(start = Gap / 2, bottom = Gap)
-                    .clickable(Widgets.openTab(context, "History")),
-            )
-        }
-        if (feed.items.isEmpty()) {
-            WidgetNote(feed.note, look)
-            return@Column
-        }
-        val inner = size.width - Edge * 2
-        val count = (inner.value / CellFrom.value).toInt().coerceIn(1, minOf(feed.items.size, MostTitles))
-        val cell = inner / count - Gap
-        val room = size.height - Edge * 2 - (if (head) HeadHeight else 0.dp) - NamesHeight
-        val cover = minOf(cell * 1.5f, room).coerceAtLeast(24.dp)
-        Row(GlanceModifier.fillMaxWidth()) {
-            feed.items.take(count).forEach { item -> ContinueCell(item, look, cell, cover) }
+    WidgetPage(theme, GlanceModifier.padding(Edge)) {
+        Column(GlanceModifier.fillMaxSize()) {
+            if (head) {
+                Text(
+                    feed.head,
+                    style = TextStyle(color = theme.muted, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .padding(start = Gap / 2, bottom = Gap)
+                        .clickable(Widgets.openTab(context, "History")),
+                )
+            }
+            if (feed.items.isEmpty()) {
+                WidgetNote(feed.note, theme)
+                return@Column
+            }
+            val inner = size.width - Edge * 2
+            val count = (inner.value / CellFrom.value).toInt().coerceIn(1, minOf(feed.items.size, MostTitles))
+            val cell = inner / count - Gap
+            val room = size.height - Edge * 2 - (if (head) HeadHeight else 0.dp) - NamesHeight
+            val cover = minOf(cell * 1.5f, room).coerceAtLeast(24.dp)
+            Row(GlanceModifier.fillMaxWidth()) {
+                feed.items.take(count).forEach { item -> ContinueCell(item, theme, cell, cover) }
+            }
         }
     }
 }
 
 @Composable
-private fun ContinueCell(item: WidgetTitle, look: LookColors, width: Dp, coverHeight: Dp) {
+private fun ContinueCell(item: WidgetTitle, theme: WidgetTheme, width: Dp, coverHeight: Dp) {
     val context = LocalContext.current
     Column(
         GlanceModifier
@@ -99,13 +101,14 @@ private fun ContinueCell(item: WidgetTitle, look: LookColors, width: Dp, coverHe
             .padding(horizontal = Gap / 2)
             .clickable(Widgets.openLink(context, item.link)),
     ) {
-        WidgetCover(item, look, GlanceModifier.width(width).height(coverHeight))
+        // A short widget keeps the shape of the cover by making it narrower.
+        WidgetCover(item, theme, minOf(width, coverHeight / 1.5f), coverHeight)
         Spacer(GlanceModifier.height(6.dp))
         Text(
             item.name,
-            style = TextStyle(color = colorOf(look.text), fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = theme.text, fontSize = 12.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
-        Text(item.line, style = TextStyle(color = colorOf(look.muted), fontSize = 11.sp), maxLines = 1)
+        Text(item.line, style = TextStyle(color = theme.muted, fontSize = 11.sp), maxLines = 1)
     }
 }

@@ -11,6 +11,8 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "2000"
+    # The id of the app, which the widgets and the folder they share are named after. A build for another team changes only this.
+    SUMIZURI_BUNDLE_ID: com.sumizuri.app
 targets:
   Sumizuri:
     type: application
@@ -19,7 +21,8 @@ targets:
       - path: Sumizuri
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.sumizuri.app
+        PRODUCT_BUNDLE_IDENTIFIER: $(SUMIZURI_BUNDLE_ID)
+        CODE_SIGN_ENTITLEMENTS: Sumizuri/Sumizuri.entitlements
         PRODUCT_NAME: Sumizuri
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Sumizuri/Info.plist
@@ -44,9 +47,31 @@ targets:
           STRIP_STYLE: all
           COPY_PHASE_STRIP: YES
           DEAD_CODE_STRIPPING: YES
+    dependencies:
+      - target: SumizuriWidgets
     preBuildScripts:
       - name: Build the Kotlin framework
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/.."
           ./gradlew :app:shared:embedAndSignAppleFrameworkForXcode
+  # The widgets of the home screen, which show what the app leaves in the folder they share. They need iOS 17 while the app itself does not.
+  SumizuriWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SumizuriWidgets
+      # The fonts of the app, so a widget reads the same as its screens.
+      - path: ../app/shared/src/commonMain/composeResources/font
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SUMIZURI_BUNDLE_ID).widgets
+        PRODUCT_NAME: SumizuriWidgets
+        INFOPLIST_FILE: SumizuriWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: SumizuriWidgets/SumizuriWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES

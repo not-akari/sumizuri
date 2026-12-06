@@ -11,4 +11,6 @@
     <string name="widget_news_hint">Titles in your library with new chapters.</string>
     <string name="widget_news_list">New chapters list</string>
     <string name="widget_news_list_hint">Titles with new chapters as a short list of names, with no covers.</string>
+    <string name="widget_year">Reading year</string>
+    <string name="widget_year_hint">Your year of reading, your streak and today.</string>
 </resources>

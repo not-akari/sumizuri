@@ -45,6 +45,13 @@ internal fun AppLinkEffects(
             goTo(Destination.Updates, tabs, navigation)
         }
     }
+    val linkedProfile by AppLinks.openProfile.collectAsStateWithLifecycle()
+    LaunchedEffect(linkedProfile, place.restored) {
+        if (linkedProfile && place.restored) {
+            AppLinks.profileTaken()
+            goTo(Destination.Profile, tabs, navigation)
+        }
+    }
     // A file of the app the system opened it with, such as one double clicked or picked with Open with, goes to the import page, which reads it as if it was chosen there.
     val openedFile by Incoming.opened.collectAsStateWithLifecycle()
     LaunchedEffect(openedFile, place.restored) {

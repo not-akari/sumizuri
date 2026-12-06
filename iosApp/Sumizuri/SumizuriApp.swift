@@ -1,10 +1,15 @@
 import SwiftUI
 import Shared
+import WidgetKit
 
 // The app opens the screen written in Kotlin and hands it the links and the files the system opens the app with.
 @main
 struct SumizuriApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    init() {
+        IosApp.shared.widgetsChanged = { WidgetCenter.shared.reloadAllTimelines() }
+    }
 
     var body: some Scene {
         WindowGroup {

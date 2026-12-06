@@ -47,6 +47,12 @@ object AppLinks {
                 true
             }
 
+            // The reading widget of the home screen opens the tab of the profile.
+            "profile" -> {
+                profile.value = true
+                true
+            }
+
             // A TV showed its code, and the phone sends it what it chooses.
             "pair" -> {
                 pair.value = PairLink.read(url) ?: return false
@@ -105,6 +111,15 @@ object AppLinks {
 
     fun updatesTaken() {
         updates.value = false
+    }
+
+    private val profile = MutableStateFlow(false)
+
+    // Whether a link asked for the tab of the profile, until the app has shown it.
+    val openProfile: StateFlow<Boolean> = profile
+
+    fun profileTaken() {
+        profile.value = false
     }
 
     private val pair = MutableStateFlow<PairLink?>(null)

@@ -19,7 +19,7 @@ workflows:
         - ios_testflight
       ios_signing:
         distribution_type: app_store
-        # The PRODUCT_BUNDLE_IDENTIFIER of iosApp/project.yml, registered as an App ID in the Apple Developer account.
+        # The SUMIZURI_BUNDLE_ID of iosApp/project.yml, registered as an App ID in the Apple Developer account.
         bundle_identifier: com.sumizuri.app
       xcode: latest
       java: 21

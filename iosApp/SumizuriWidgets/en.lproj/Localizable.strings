@@ -1,0 +1,8 @@
+/* The names of the widgets in the list the system shows them in. */
+"widget.continue" = "Continue reading";
+"widget.continue.hint" = "The titles you read last. Tap one to read on.";
+"widget.year" = "Reading year";
+"widget.year.hint" = "Your year of reading, your streak and today.";
+/* Shown in place of a widget that has nothing from the app yet. */
+"widget.open" = "Open Sumizuri to fill this in.";
+"widget.unavailable" = "This install of Sumizuri cannot share with widgets.";

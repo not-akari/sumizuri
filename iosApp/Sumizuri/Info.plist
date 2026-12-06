@@ -81,6 +81,9 @@
 	<string>Sumizuri uses Face ID to open the app lock.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Sumizuri reads a picture you choose, such as one for your profile.</string>
+	<!-- The folder the app and its widgets share. -->
+	<key>SumizuriAppGroup</key>
+	<string>group.$(SUMIZURI_BUNDLE_ID)</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<!-- Compose draws at the full rate of the screen only when this is set. -->

@@ -15,10 +15,19 @@ import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.data.share.Incoming
 import com.sumizuri.app.data.storage.bringIntoSight
+import com.sumizuri.app.data.widget.WidgetWriter
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.source.browser.IosChallengeSolver
 import com.sumizuri.app.source.browser.page.IosRenderPageFactory
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
 import platform.Foundation.*
 import platform.UIKit.*
@@ -74,6 +83,47 @@ object IosApp {
         ProfileHost(registry) { file -> AppContainer(databaseBuilder(file.toString()), pages, solver, file.toString()) }
     }
 
+    // Set by the Swift side, which alone can tell iOS to draw the widgets again.
+    var widgetsChanged: () -> Unit = {}
+
+    private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private var widgetJob: Job? = null
+
+    // Leaves what the widgets show on the way out, asking iOS for the moment it takes.
+    private fun writeWidgets() {
+        val look = AppStart.look ?: return
+        val app = UIApplication.sharedApplication
+        var task = UIBackgroundTaskInvalid
+
+        fun done() {
+            if (task != UIBackgroundTaskInvalid) app.endBackgroundTask(task)
+            task = UIBackgroundTaskInvalid
+        }
+        val before = widgetJob
+        val job = widgetScope.launch(start = CoroutineStart.LAZY) {
+            // An older write must not finish after this one, since it may hold titles that are hidden by now.
+            before?.cancelAndJoin()
+            try {
+                WidgetWriter.write(profiles.container.value, look) {
+                    dispatch_async(dispatch_get_main_queue()) { widgetsChanged() }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.warn("widget", "not written: ${e.message}")
+            } finally {
+                dispatch_async(dispatch_get_main_queue()) { done() }
+            }
+        }
+        widgetJob = job
+        task = app.beginBackgroundTaskWithExpirationHandler {
+            job.cancel()
+            done()
+        }
+        job.start()
+    }
+
     private val shower = NoticeShower()
     private var started = false
 
@@ -96,6 +146,7 @@ object IosApp {
         ) {
             profiles.container.value.lock
                 .onAway()
+            writeWidgets()
         }
         center.addObserverForName(
             UIApplicationWillEnterForegroundNotification,

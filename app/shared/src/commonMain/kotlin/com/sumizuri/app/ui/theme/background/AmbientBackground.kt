@@ -91,7 +91,7 @@ fun Modifier.ambientBackground(slot: BackdropSlot? = null, onPage: Boolean = fal
     val still = LocalReduceMotion.current || LocalTv.current || (onPage && look.pagesStill)
     val clock = rememberBackdropClock(look.speed, look.fps, still)
     val colors = backdropColors(look, scheme)
-    val strength = (if (dark) DarkInk else 1f) * options.effects.bloom * (if (onPage) look.pageStrength else 1f)
+    val strength = backdropStrength(options.effects.bloom, dark) * (if (onPage) look.pageStrength else 1f)
     // The covers of the library need their pictures loaded, so they are drawn by a layer of their own.
     if (look.style == BackgroundStyle.Covers) {
         val covers = rememberBackdropCovers(look.count.coerceIn(6, 30))
@@ -104,6 +104,9 @@ fun Modifier.ambientBackground(slot: BackdropSlot? = null, onPage: Boolean = fal
         page,
     ).drawBehind { with(painter) { draw(clock.value, look, colors, strength, dark) } }.graphicsLayer()
 }
+
+// How strong a background is drawn, from the glow of the theme and whether the page is dark.
+internal fun backdropStrength(bloom: Float, dark: Boolean): Float = (if (dark) DarkInk else 1f) * bloom
 
 // The colors a background is drawn in, from the theme or its own.
 internal fun backdropColors(look: ThemeBackground, scheme: ColorScheme): List<Color> = when (look.palette) {

@@ -308,7 +308,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                     val locked by container.lock.locked.collectAsStateWithLifecycle()
                     // The splash screen of the phone stays until the lock or the first page has drawn.
                     val ready = locked == true || (locked == false && place.restored && onboardingDone != null)
-                    StartShown(ready)
+                    StartShown(ready, theme, themeMode, oled, oledGlow)
                     // The logo of the splash gives way to the first screen, under the bar of the window, whose height is measured.
                     val opening = rememberOpening(ready)
                     // The background under the tabs, which a page hides once it covers the whole window.
