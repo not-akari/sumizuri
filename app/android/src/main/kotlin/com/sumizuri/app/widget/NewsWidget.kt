@@ -21,6 +21,7 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
+import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -35,7 +36,6 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import com.sumizuri.app.LookColors
 import com.sumizuri.app.R
 import com.sumizuri.app.data.sync.checkLibraryNow
 import com.sumizuri.app.data.widget.NewsFeed
@@ -56,9 +56,9 @@ open class NewsWidget(private val compact: Boolean = false) : GlanceAppWidget() 
     override suspend fun provideGlance(context: Context, id: GlanceId) = provideFeed(
         context,
         { WidgetFeed.newsFeed(context, if (compact) MostNames else MostTitles, covers = !compact) },
-    ) { feed, look ->
+    ) { feed, theme ->
         val checking by Widgets.checking.collectAsState()
-        NewsContent(feed, look, checking, compact)
+        NewsContent(feed, theme, checking, compact)
     }
 }
 
@@ -82,66 +82,68 @@ class CheckAction : ActionCallback {
 }
 
 @Composable
-private fun NewsContent(feed: NewsFeed, look: LookColors, checking: Boolean, compact: Boolean) {
+private fun NewsContent(feed: NewsFeed, theme: WidgetTheme, checking: Boolean, compact: Boolean) {
     val context = LocalContext.current
-    Column(GlanceModifier.widgetPage(look).padding(Edge)) {
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                GlanceModifier
-                    .defaultWeight()
-                    .padding(start = 4.dp)
-                    .clickable(Widgets.openLink(context, "${AppLinks.Scheme}://updates")),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    feed.head,
-                    style = TextStyle(color = colorOf(look.text), fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                )
-                if (feed.count > 0) {
-                    Spacer(GlanceModifier.width(8.dp))
-                    Box(
-                        GlanceModifier
-                            .rounded(
-                                R.drawable.widget_pill,
-                                look.accent,
-                            ).padding(horizontal = 7.dp, vertical = 1.dp),
-                    ) {
-                        Text(
-                            feed.count.toString(),
-                            style = TextStyle(
-                                color = colorOf(look.onAccent),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        )
+    WidgetPage(theme, GlanceModifier.padding(Edge)) {
+        Column(GlanceModifier.fillMaxSize()) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    GlanceModifier
+                        .defaultWeight()
+                        .padding(start = 4.dp)
+                        .clickable(Widgets.openLink(context, "${AppLinks.Scheme}://updates")),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        feed.head,
+                        style = TextStyle(color = theme.text, fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                    )
+                    if (feed.count > 0) {
+                        Spacer(GlanceModifier.width(8.dp))
+                        Box(
+                            GlanceModifier
+                                .background(
+                                    ImageProvider(R.drawable.widget_pill),
+                                    colorFilter = ColorFilter.tint(theme.accent),
+                                ).padding(horizontal = 7.dp, vertical = 1.dp),
+                        ) {
+                            Text(
+                                feed.count.toString(),
+                                style = TextStyle(
+                                    color = theme.onAccent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                        }
                     }
                 }
+                if (!feed.locked) {
+                    Image(
+                        ImageProvider(R.drawable.widget_refresh),
+                        contentDescription = feed.check,
+                        colorFilter = ColorFilter.tint(if (checking) theme.accent else theme.muted),
+                        modifier = GlanceModifier.size(32.dp).padding(6.dp).clickable(actionRunCallback<CheckAction>()),
+                    )
+                }
             }
-            if (!feed.locked) {
-                Image(
-                    ImageProvider(R.drawable.widget_refresh),
-                    contentDescription = feed.check,
-                    colorFilter = ColorFilter.tint(colorOf(if (checking) look.accent else look.muted)),
-                    modifier = GlanceModifier.size(32.dp).padding(6.dp).clickable(actionRunCallback<CheckAction>()),
+            if (checking) {
+                Text(
+                    feed.busy,
+                    style = TextStyle(color = theme.accent, fontSize = 11.sp),
+                    maxLines = 1,
+                    modifier = GlanceModifier.padding(start = 4.dp),
                 )
             }
-        }
-        if (checking) {
-            Text(
-                feed.busy,
-                style = TextStyle(color = colorOf(look.accent), fontSize = 11.sp),
-                maxLines = 1,
-                modifier = GlanceModifier.padding(start = 4.dp),
-            )
-        }
-        Spacer(GlanceModifier.height(6.dp))
-        if (feed.items.isEmpty()) {
-            WidgetNote(feed.note, look)
-        } else {
-            LazyColumn(GlanceModifier.fillMaxSize()) {
-                items(feed.items, itemId = { it.id }) { item ->
-                    if (compact) NewsNameRow(item, look) else NewsRow(item, look)
+            Spacer(GlanceModifier.height(6.dp))
+            if (feed.items.isEmpty()) {
+                WidgetNote(feed.note, theme)
+            } else {
+                LazyColumn(GlanceModifier.fillMaxSize()) {
+                    items(feed.items, itemId = { it.id }) { item ->
+                        if (compact) NewsNameRow(item, theme) else NewsRow(item, theme)
+                    }
                 }
             }
         }
@@ -149,28 +151,28 @@ private fun NewsContent(feed: NewsFeed, look: LookColors, checking: Boolean, com
 }
 
 @Composable
-private fun NewsRow(item: WidgetTitle, look: LookColors) {
+private fun NewsRow(item: WidgetTitle, theme: WidgetTheme) {
     val context = LocalContext.current
     Row(
         GlanceModifier.fillMaxWidth().padding(vertical = 4.dp).clickable(Widgets.openLink(context, item.link)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WidgetCover(item, look, GlanceModifier.width(36.dp).height(54.dp))
+        WidgetCover(item, theme, 36.dp, 54.dp)
         Spacer(GlanceModifier.width(10.dp))
         Column(GlanceModifier.defaultWeight()) {
             Text(
                 item.name,
-                style = TextStyle(color = colorOf(look.text), fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = theme.text, fontSize = 13.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
-            Text(item.line, style = TextStyle(color = colorOf(look.muted), fontSize = 12.sp), maxLines = 1)
+            Text(item.line, style = TextStyle(color = theme.muted, fontSize = 12.sp), maxLines = 1)
         }
     }
 }
 
 // A title of the compact list: its name, and how many chapters are new at the end.
 @Composable
-private fun NewsNameRow(item: WidgetTitle, look: LookColors) {
+private fun NewsNameRow(item: WidgetTitle, theme: WidgetTheme) {
     val context = LocalContext.current
     Row(
         GlanceModifier
@@ -181,14 +183,14 @@ private fun NewsNameRow(item: WidgetTitle, look: LookColors) {
     ) {
         Text(
             item.name,
-            style = TextStyle(color = colorOf(look.text), fontSize = 13.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = theme.text, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
         Spacer(GlanceModifier.width(8.dp))
         Text(
             item.badge,
-            style = TextStyle(color = colorOf(look.accent), fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = theme.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
     }

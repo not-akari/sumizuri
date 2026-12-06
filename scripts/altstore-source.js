@@ -41,7 +41,8 @@ const source = {
       downloadURL: download,
       size,
       appPermissions: {
-        entitlements: [],
+        // A store checks that what the app asks for is listed here: the folder its widgets share.
+        entitlements: ["com.apple.security.application-groups"],
         privacy: {
           NSFaceIDUsageDescription: "Sumizuri uses Face ID to open the app lock.",
           NSPhotoLibraryUsageDescription: "Sumizuri reads a picture you choose, such as one for your profile.",

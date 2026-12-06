@@ -13,23 +13,17 @@ import coil3.size.Size
 import coil3.toBitmap
 import com.sumizuri.app.AndroidApp
 import com.sumizuri.app.data.AppContainer
-import com.sumizuri.app.data.library.youngestAge
-import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.SourceState
-import com.sumizuri.app.data.model.Title
-import com.sumizuri.app.data.model.library.LibraryEntry
-import com.sumizuri.app.data.settings.SettingKey
-import com.sumizuri.app.data.text.numberText
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.chapter_number
-import com.sumizuri.app.shared.resources.episode_number
 import com.sumizuri.app.shared.resources.history_empty
 import com.sumizuri.app.shared.resources.library_continue
 import com.sumizuri.app.shared.resources.lock_title
 import com.sumizuri.app.shared.resources.nav_updates
 import com.sumizuri.app.shared.resources.notice_checking
 import com.sumizuri.app.shared.resources.shortcut_refresh
+import com.sumizuri.app.shared.resources.stats_current_streak
+import com.sumizuri.app.shared.resources.stats_today
 import com.sumizuri.app.shared.resources.widget_new
 import com.sumizuri.app.shared.resources.widget_no_news
 import com.sumizuri.app.ui.kit.image.coverImageLoader
@@ -63,7 +57,19 @@ data class NewsFeed(
     val items: List<WidgetTitle>,
 )
 
-// Covers on a widget travel to the home screen app in one parcel, which breaks when it gets too big, so they are small and have no see-through part.
+// What the Reading year widget shows: the streak, today and the chapters read on each day.
+data class YearFeed(
+    val locked: Boolean,
+    val note: String,
+    val streak: Int,
+    val streakLabel: String,
+    val today: Int,
+    val todayLabel: String,
+    val daily: Map<Long, Int>,
+    val day: Long,
+)
+
+// Covers on a widget travel to the home screen app in one parcel, which breaks when it gets too big, so they are small and are read without a see-through part.
 private const val ContinueCoverWidth = 144
 private const val NewsCoverWidth = 96
 
@@ -72,21 +78,10 @@ object WidgetFeed {
     suspend fun continueFeed(context: Context, most: Int): ContinueFeed = withContext(Dispatchers.IO) {
         val container = AndroidApp.profiles().container.value
         val head = getString(Res.string.library_continue)
-        if (locked(
-                container,
-            )
-        ) {
+        if (WidgetReads.locked(container)) {
             return@withContext ContinueFeed(true, head, getString(Res.string.lock_title), emptyList())
         }
-        val gate = AgeGate.of(container)
-        val (rows, titles) = container.library.readingTitles.first()
-        val byId = titles.associateBy { it.id }
-        val picked = rows
-            .distinctBy { it.titleId }
-            .mapNotNull { row -> byId[row.titleId]?.takeUnless(gate::hides)?.let { it to row } }
-            .take(most)
-        val items = picked.map { (title, row) ->
-            val line = if (row.number >= 0) numbered(title.kind, row.number) else row.name.orEmpty()
+        val items = WidgetReads.reading(container, most).map { (title, line) ->
             WidgetTitle(
                 title.id,
                 title.name,
@@ -98,13 +93,24 @@ object WidgetFeed {
         ContinueFeed(false, head, if (items.isEmpty()) getString(Res.string.history_empty) else "", items)
     }
 
+    suspend fun yearFeed(): YearFeed = withContext(Dispatchers.IO) {
+        val container = AndroidApp.profiles().container.value
+        val streak = getString(Res.string.stats_current_streak)
+        val today = getString(Res.string.stats_today)
+        if (WidgetReads.locked(container)) {
+            return@withContext YearFeed(true, getString(Res.string.lock_title), 0, streak, 0, today, emptyMap(), 0)
+        }
+        val stats = WidgetReads.stats(container)
+        YearFeed(false, "", stats.currentStreak, streak, stats.chaptersToday, today, stats.daily, stats.today)
+    }
+
     // The compact list has no covers, so it does not read them.
     suspend fun newsFeed(context: Context, most: Int, covers: Boolean = true): NewsFeed = withContext(Dispatchers.IO) {
         val container = AndroidApp.profiles().container.value
         val head = getString(Res.string.nav_updates)
         val check = getString(Res.string.shortcut_refresh)
         val busy = getString(Res.string.notice_checking)
-        if (locked(container)) {
+        if (WidgetReads.locked(container)) {
             return@withContext NewsFeed(true, head, getString(Res.string.lock_title), 0, check, busy, emptyList())
         }
         val library = container.library
@@ -124,7 +130,7 @@ object WidgetFeed {
             val title = titles.getValue(id)
             val newest = rows.first()
             val fresh = getPluralString(Res.plurals.widget_new, rows.size, rows.size)
-            val line = if (newest.number >= 0) "$fresh · ${numbered(title.kind, newest.number)}" else fresh
+            val line = if (newest.number >= 0) "$fresh · ${WidgetReads.numbered(title.kind, newest.number)}" else fresh
             WidgetTitle(
                 id,
                 title.name,
@@ -144,13 +150,6 @@ object WidgetFeed {
             items,
         )
     }
-
-    private suspend fun locked(container: AppContainer): Boolean = container.lock.prefs
-        .first()
-        .on
-
-    private suspend fun numbered(kind: Kind, number: Double): String =
-        getString(if (kind == Kind.Anime) Res.string.episode_number else Res.string.chapter_number, number.numberText())
 
     // The cover cut to a 2 by 3 shape at the given width, through the loader of the app so it comes from its cache when it can.
     private suspend fun coverOf(context: Context, container: AppContainer, url: String?, width: Int): Bitmap? {
@@ -184,38 +183,5 @@ object WidgetFeed {
             Paint(Paint.FILTER_BITMAP_FLAG),
         )
         return out
-    }
-}
-
-// The hiding of titles for adults, read from the settings of the profile since the widgets can run while the app is closed.
-private class AgeGate(
-    val hideFrom: Int,
-    private val sourceAges: Map<String, Int>,
-    private val adultShelves: Set<Long>,
-    private val shelvesOf: Map<Long, Set<Long>>,
-) {
-    val active: Boolean get() = hideFrom > 0
-
-    fun hides(title: Title): Boolean = active &&
-        (
-            shelvesOf[title.id].orEmpty().any { it in adultShelves } ||
-                title.youngestAge(sourceAges[title.sourceId] ?: 0) >= hideFrom
-            )
-
-    companion object {
-        // Takes the library when the caller has read it already, so it is not read twice.
-        suspend fun of(container: AppContainer, library: List<LibraryEntry>? = null): AgeGate {
-            val hideFrom = if (container.settings.number(SettingKey.HideFromAge, 0).first() > 0) 18 else 0
-            if (hideFrom == 0) return AgeGate(0, emptyMap(), emptySet(), emptyMap())
-            val ages = container.sources.installed
-                .first()
-                .associate { it.id to it.youngestAge() }
-            val adult = container.categories.categories
-                .first()
-                .filter { it.adult }
-                .mapTo(HashSet()) { it.id }
-            val shelves = (library ?: container.library.entries().first()).associate { it.title.id to it.categories }
-            return AgeGate(hideFrom, ages, adult, shelves)
-        }
     }
 }

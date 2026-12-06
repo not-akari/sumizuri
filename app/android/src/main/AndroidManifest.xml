@@ -1331,7 +1331,7 @@
         <receiver
             android:name="com.sumizuri.app.data.sync.NewsReceiver"
             android:exported="false" />
-        <!-- The widgets of the home screen: the titles read last, and the titles with new chapters. -->
+        <!-- The widgets of the home screen: the titles read last, the titles with new chapters, and the year of reading. -->
         <receiver
             android:name=".widget.ContinueWidgetReceiver"
             android:label="@string/widget_continue"
@@ -1364,6 +1364,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_news_list" />
+        </receiver>
+        <receiver
+            android:name=".widget.YearWidgetReceiver"
+            android:label="@string/widget_year"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_year" />
         </receiver>
         <!-- Hands a downloaded update to the installer of the system. -->
         <provider
