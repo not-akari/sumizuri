@@ -56,7 +56,7 @@ fun MainScaffold(
             // Adaptive keeps the tabs in a bar along the bottom of a phone, which never lies over the page, and in a rail down the side of a wide window. The floating bar is there for whoever picks it.
             val shown = shownNavStyle(style, maxWidth)
             // A swipe is left out where a tab already uses it, which the library and the updates do to change the shelf.
-            val swipeHere = swipe && selected != Destination.Library && selected != Destination.Updates
+            val swipeHere = swipe && !selected.isLibrary && selected != Destination.Updates
             val page = Modifier.swipeTabs(swipeHere && shown in Bottom, tabs, selected, onSelect)
             when (shown) {
                 NavStyle.Island -> {

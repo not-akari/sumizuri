@@ -29,6 +29,9 @@ object SettingKey {
     const val NavNames = "layout.navNames"
     const val NavIcons = "layout.navIcons"
 
+    // Whether the library is one tab, or one tab for each kind.
+    const val NavSplitLibrary = "layout.navSplitLibrary"
+
     // Whether the app opens on the page it was left on. Off, it opens on the library every time.
     const val ReopenPlace = "layout.reopenPlace"
 

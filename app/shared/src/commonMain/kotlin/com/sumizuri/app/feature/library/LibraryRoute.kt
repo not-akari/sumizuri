@@ -7,13 +7,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.library.LibrarySection
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibraryRoute(onOpenTitle: (Long) -> Unit, onOpenChapter: (Long) -> Unit, onOpenShelves: () -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onSeeAll: (LibrarySection) -> Unit, onOpenMissing: () -> Unit, onOpenDownloads: () -> Unit, onSearchSources: (String) -> Unit) {
+fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long) -> Unit, onOpenShelves: () -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onSeeAll: (LibrarySection) -> Unit, onOpenMissing: () -> Unit, onOpenDownloads: () -> Unit, onSearchSources: (String) -> Unit) {
     val container = LocalAppContainer.current
-    val viewModel = viewModel { LibraryViewModel(container.library, container.session, container.libraryPrefs, container.categories, container.sources, container.sync) }
+    // Each tab of a split library has a model of its own, so the kinds keep their own place.
+    val viewModel = viewModel(key = "library-" + (kind?.name ?: "all")) {
+        LibraryViewModel(container.library, container.session, container.libraryPrefs, container.categories, container.sources, container.sync, kind)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val calls = remember(viewModel, onOpenTitle, onOpenChapter, onOpenShelves, onMove, onMigrate, onSeeAll, onOpenMissing, onOpenDownloads, onSearchSources) {

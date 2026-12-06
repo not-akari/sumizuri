@@ -56,10 +56,11 @@ internal fun runShortcut(
     }
 }
 
-// Opens a tab, which also closes the pages over the tabs, or the page of it when the person hid it or folded it into the library.
+// Opens a tab, which also closes the pages over the tabs, or the page of it when the person hid it or folded it into the library. The library opens on its first tab while it is split into kinds.
 internal fun goTo(target: Destination, tabs: List<Destination>, navigation: NavigationViewModel): Boolean {
-    if (target in tabs) {
-        navigation.select(target)
+    val tab = if (target.isLibrary) tabs.firstOrNull { it == target } ?: tabs.firstOrNull { it.isLibrary } else target
+    if (tab != null && tab in tabs) {
+        navigation.select(tab)
         return true
     }
     navigation.push(target.page() ?: return false)

@@ -1387,6 +1387,11 @@
     <string name="nav_downloads">Downloads</string>
     <string name="nav_trackers">Trackers</string>
     <string name="nav_sync">Sync</string>
+    <string name="nav_manga">Manga</string>
+    <string name="nav_novels">Novels</string>
+    <string name="nav_video">Video</string>
+    <string name="nav_tabs_split">A tab for each kind</string>
+    <string name="nav_tabs_split_hint">Manga, novels and video each get a library tab of their own, in place of one Library tab.</string>
     <string name="settings_nav_swipe">Swipe between tabs</string>
     <string name="settings_nav_swipe_hint">Doesn't apply to Library and Updates, where swiping switches shelves.</string>
     <string name="shortcut_go_library">Open Library</string>

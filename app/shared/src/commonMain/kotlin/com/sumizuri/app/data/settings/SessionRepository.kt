@@ -28,6 +28,7 @@ private const val BrowseFoldersKey = "session.browseFolders"
 private const val BrowseFolderOfKey = "session.browseFolderOf"
 private const val ReposByRepoKey = "session.reposByRepo"
 private const val LibraryKindKey = "session.libraryKind"
+private const val LibraryShelfKey = "session.libraryShelf."
 private const val OldestFirstKey = "session.oldestFirst"
 private const val ChapterGridKey = "session.chapterGrid"
 private const val ChapterPicturesKey = "session.chapterPictures"
@@ -138,6 +139,17 @@ class SessionRepository(private val db: AppDatabase) {
         db.settings().delete(LibraryKindKey)
     } else {
         put(LibraryKindKey, code.toString())
+    }
+
+    // The shelf the library tab of one kind has open, or null for all its titles.
+    suspend fun libraryShelf(kind: Int): Long? = db.settings().get("$LibraryShelfKey$kind")?.toLongOrNull()
+
+    suspend fun setLibraryShelf(kind: Int, shelf: Long?) = if (shelf ==
+        null
+    ) {
+        db.settings().delete("$LibraryShelfKey$kind")
+    } else {
+        put("$LibraryShelfKey$kind", shelf.toString())
     }
 
     suspend fun oldestFirst(): Boolean = db.settings().get(OldestFirstKey) == "true"
