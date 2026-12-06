@@ -53,6 +53,7 @@ import com.sumizuri.app.feature.sync.home.SyncServerRoute
 import com.sumizuri.app.feature.sync.home.SyncAccountRoute
 import com.sumizuri.app.feature.sync.home.SyncAdminRoute
 import com.sumizuri.app.feature.settings.look.AppIconRoute
+import com.sumizuri.app.feature.settings.look.NavTabsRoute
 
 // The page a target of the settings stands for, for the targets that have no page of their own above. A page that leads on to another asks for it with onOpen, the page of the controls opens one of them with onOpenControls, and the page of the missing sources moves a title with onMove.
 @Composable
@@ -61,7 +62,8 @@ fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (Set
         SettingsTarget.Controls -> ControlsHubRoute(onBack, onOpenControls)
         SettingsTarget.Appearance -> AppearanceRoute(onBack, onEditTheme)
         SettingsTarget.AppIcon -> AppIconRoute(onBack)
-        SettingsTarget.Layout -> LayoutRoute(onBack) { onOpen(SettingsTarget.LibraryDisplay) }
+        SettingsTarget.Layout -> LayoutRoute(onBack, { onOpen(SettingsTarget.LibraryDisplay) }) { onOpen(SettingsTarget.Tabs) }
+        SettingsTarget.Tabs -> NavTabsRoute(onBack)
         SettingsTarget.LibraryUpdates -> LibraryUpdatesRoute(onBack) { onOpen(SettingsTarget.Shelves) }
         SettingsTarget.MissingSources -> MissingSourcesRoute(onBack, onMove, onMigrate)
         SettingsTarget.Reading -> ReadingRoute(onBack)

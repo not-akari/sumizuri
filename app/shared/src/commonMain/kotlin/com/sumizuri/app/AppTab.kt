@@ -1,6 +1,7 @@
 package com.sumizuri.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.sumizuri.app.data.model.library.LibrarySection
@@ -18,6 +19,9 @@ import com.sumizuri.app.feature.updates.UpdatesRoute
 import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.navigation.NavigationViewModel
 import com.sumizuri.app.navigation.Page
+import com.sumizuri.app.navigation.PageHost
+import com.sumizuri.app.navigation.page
+import com.sumizuri.app.ui.kit.page.LocalHideBack
 import com.sumizuri.app.ui.tv.LocalTv
 
 // The page of each tab of the app, with where each of its links leads.
@@ -119,6 +123,13 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                 onOpenMissing = { navigation.push(Page.SettingsPage(SettingsTarget.MissingSources)) },
                 onOpenTitle = { navigation.push(Page.Saved(it)) },
             )
+        }
+
+        // A page the person added as a tab is drawn as it is, without the back arrow it has when opened over another page.
+        else -> tab.page()?.let { page ->
+            CompositionLocalProvider(
+                LocalHideBack provides true,
+            ) { PageHost(page, navigation) }
         }
     }
 }

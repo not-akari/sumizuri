@@ -22,6 +22,13 @@ object SettingKey {
     const val NavLabels = "layout.navLabels"
     const val NavSwipe = "layout.navSwipe"
 
+    // The order of the tabs, the tabs hidden, the tab the app opens on, and the names and icons given to tabs.
+    const val NavOrder = "layout.navOrder"
+    const val NavHidden = "layout.navHidden"
+    const val NavStart = "layout.navStart"
+    const val NavNames = "layout.navNames"
+    const val NavIcons = "layout.navIcons"
+
     // Whether the app opens on the page it was left on. Off, it opens on the library every time.
     const val ReopenPlace = "layout.reopenPlace"
 

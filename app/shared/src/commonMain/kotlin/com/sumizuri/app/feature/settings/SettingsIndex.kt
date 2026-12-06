@@ -150,6 +150,7 @@ import com.sumizuri.app.shared.resources.settings_library_updates
 import com.sumizuri.app.shared.resources.settings_logs
 import com.sumizuri.app.shared.resources.settings_missing_sources
 import com.sumizuri.app.shared.resources.settings_mode
+import com.sumizuri.app.shared.resources.nav_tabs_title
 import com.sumizuri.app.shared.resources.settings_nav_style
 import com.sumizuri.app.shared.resources.settings_oled
 import com.sumizuri.app.shared.resources.settings_oled_glow
@@ -229,7 +230,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         // Look: what the app looks like and how it is laid out, with what each is set to.
         add(page(SettingsGroup.Look, Icons.Outlined.Palette, stringResource(Res.string.settings_appearance), "${now.themeName} · $theme", listOf(Res.string.settings_theme, Res.string.settings_mode, Res.string.settings_oled, Res.string.settings_oled_glow, Res.string.theme_new, Res.string.theme_import), SettingsTarget.Appearance))
         if (appIconsShown && AppIcons.supported) add(page(SettingsGroup.Look, Icons.Outlined.AppShortcut, stringResource(Res.string.app_icon), stringResource(Res.string.app_icon_hint_short), emptyList(), SettingsTarget.AppIcon))
-        add(page(SettingsGroup.Look, Icons.Outlined.Dashboard, stringResource(Res.string.settings_layout), "${now.language} · $navigation", listOf(Res.string.settings_language, Res.string.settings_compact_lists, Res.string.settings_reduce_motion, Res.string.page_motion, Res.string.page_stagger, Res.string.settings_nav_style, Res.string.settings_home_parts), SettingsTarget.Layout))
+        add(page(SettingsGroup.Look, Icons.Outlined.Dashboard, stringResource(Res.string.settings_layout), "${now.language} · $navigation", listOf(Res.string.settings_language, Res.string.settings_compact_lists, Res.string.settings_reduce_motion, Res.string.page_motion, Res.string.page_stagger, Res.string.settings_nav_style, Res.string.nav_tabs_title, Res.string.settings_home_parts), SettingsTarget.Layout))
 
         // Library: how it is shown, its shelves and its checks for new chapters.
         val displayItems = listOf(

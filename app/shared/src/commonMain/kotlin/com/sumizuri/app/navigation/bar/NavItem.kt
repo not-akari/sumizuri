@@ -29,12 +29,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.navigation.Destination
+import com.sumizuri.app.navigation.title
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.motion.motionMs
 import com.sumizuri.app.ui.theme.LocalReduceMotion
-import org.jetbrains.compose.resources.stringResource
 
 // One tab of the bottom bar or the rail: the icon, which takes the accent and pops up with a small bounce when the tab is chosen, and under it the name. The strip draws the pill of ink behind the chosen icon from the spot given, and a tab under the mouse glows faintly.
 @Composable
@@ -111,7 +111,7 @@ internal fun NavItem(
         }
         if (labels == NavLabels.Always || (labels == NavLabels.Selected && selected)) {
             NavLabel(
-                stringResource(destination.label),
+                destination.title(),
                 selected,
                 tint,
                 dot = false,

@@ -33,7 +33,7 @@ internal fun runShortcut(
         AppShortcut.GoToHistory -> goTo(Destination.History, tabs, navigation)
         AppShortcut.GoToBrowse -> goTo(Destination.Browse, tabs, navigation)
         AppShortcut.GoToProfile -> goTo(Destination.Profile, tabs, navigation)
-        AppShortcut.OpenSettings -> open(Page.Settings, navigation)
+        AppShortcut.OpenSettings -> open(Page.Settings, navigation, tabs)
         AppShortcut.Search -> SearchFocus.request()
         AppShortcut.ScrollToTop -> actions.scrollToTop().let { true }
         AppShortcut.RefreshLibrary -> actions.refreshLibrary().let { true }
@@ -41,32 +41,34 @@ internal fun runShortcut(
         AppShortcut.GoBack -> actions.goBack()
         AppShortcut.GoForward -> navigation.forward()
         AppShortcut.Fullscreen -> actions.fullscreen?.invoke()?.let { true } ?: false
-        AppShortcut.GlobalSearch -> open(Page.GlobalSearch(), navigation)
-        AppShortcut.OpenShelves -> open(Page.Shelves, navigation)
-        AppShortcut.OpenLists -> open(Page.Lists, navigation)
-        AppShortcut.OpenSources -> open(Page.ManageSources, navigation)
-        AppShortcut.OpenBackup -> open(Page.Backup, navigation)
-        AppShortcut.OpenImport -> open(Page.Import, navigation)
-        AppShortcut.OpenLogs -> open(Page.Logs, navigation)
-        AppShortcut.OpenKeys -> open(Page.Controls(ControlsPage.Keys), navigation)
-        AppShortcut.OpenAppearance -> open(Page.SettingsPage(SettingsTarget.Appearance), navigation)
-        AppShortcut.OpenReaderSettings -> open(Page.SettingsPage(SettingsTarget.Reading), navigation)
-        AppShortcut.OpenPlayerSettings -> open(Page.SettingsPage(SettingsTarget.Player), navigation)
-        AppShortcut.OpenDownloadSettings -> open(Page.SettingsPage(SettingsTarget.Downloads), navigation)
+        AppShortcut.GlobalSearch -> open(Page.GlobalSearch(), navigation, tabs)
+        AppShortcut.OpenShelves -> open(Page.Shelves, navigation, tabs)
+        AppShortcut.OpenLists -> open(Page.Lists, navigation, tabs)
+        AppShortcut.OpenSources -> open(Page.ManageSources, navigation, tabs)
+        AppShortcut.OpenBackup -> open(Page.Backup, navigation, tabs)
+        AppShortcut.OpenImport -> open(Page.Import, navigation, tabs)
+        AppShortcut.OpenLogs -> open(Page.Logs, navigation, tabs)
+        AppShortcut.OpenKeys -> open(Page.Controls(ControlsPage.Keys), navigation, tabs)
+        AppShortcut.OpenAppearance -> open(Page.SettingsPage(SettingsTarget.Appearance), navigation, tabs)
+        AppShortcut.OpenReaderSettings -> open(Page.SettingsPage(SettingsTarget.Reading), navigation, tabs)
+        AppShortcut.OpenPlayerSettings -> open(Page.SettingsPage(SettingsTarget.Player), navigation, tabs)
+        AppShortcut.OpenDownloadSettings -> open(Page.SettingsPage(SettingsTarget.Downloads), navigation, tabs)
     }
 }
 
-// Opens a tab, which also closes the pages over the tabs, or the page of it when the person folded it into the library.
-private fun goTo(target: Destination, tabs: List<Destination>, navigation: NavigationViewModel): Boolean {
+// Opens a tab, which also closes the pages over the tabs, or the page of it when the person hid it or folded it into the library.
+internal fun goTo(target: Destination, tabs: List<Destination>, navigation: NavigationViewModel): Boolean {
     if (target in tabs) {
         navigation.select(target)
         return true
     }
-    navigation.push(if (target == Destination.Updates) Page.Updates else Page.History)
+    navigation.push(target.page() ?: return false)
     return true
 }
 
-private fun open(page: Page, navigation: NavigationViewModel): Boolean {
-    navigation.push(page)
+// Opens a page, or selects its tab when the person keeps it as a tab.
+private fun open(page: Page, navigation: NavigationViewModel, tabs: List<Destination>): Boolean {
+    val tab = tabOf(page)?.takeIf { it in tabs }
+    if (tab != null) navigation.select(tab) else navigation.push(page)
     return true
 }

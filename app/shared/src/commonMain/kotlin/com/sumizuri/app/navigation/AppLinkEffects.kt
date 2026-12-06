@@ -11,7 +11,12 @@ import com.sumizuri.app.feature.library.continueChapterOf
 
 // What the app was opened with from outside, a sumizuri link or a file, turned into the page or the tab it asks for once the saved place of the app is back.
 @Composable
-internal fun AppLinkEffects(place: NavigationState, navigation: NavigationViewModel, container: AppContainer) {
+internal fun AppLinkEffects(
+    place: NavigationState,
+    navigation: NavigationViewModel,
+    container: AppContainer,
+    tabs: List<Destination>,
+) {
     // A link that asks to add a repo opens Browse, where the window of adding one shows it and waits for a yes.
     val linkedRepo by AppLinks.addRepo.collectAsStateWithLifecycle()
     LaunchedEffect(linkedRepo, place.restored) {
@@ -37,7 +42,7 @@ internal fun AppLinkEffects(place: NavigationState, navigation: NavigationViewMo
     LaunchedEffect(linkedUpdates, place.restored) {
         if (linkedUpdates && place.restored) {
             AppLinks.updatesTaken()
-            navigation.select(Destination.Updates)
+            goTo(Destination.Updates, tabs, navigation)
         }
     }
     // A file of the app the system opened it with, such as one double clicked or picked with Open with, goes to the import page, which reads it as if it was chosen there.

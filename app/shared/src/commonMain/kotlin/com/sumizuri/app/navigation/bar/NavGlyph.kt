@@ -1,0 +1,125 @@
+package com.sumizuri.app.navigation.bar
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CollectionsBookmark
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.filled.LocalLibrary
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Leaderboard
+import androidx.compose.material.icons.outlined.LocalLibrary
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.outlined.Whatshot
+import androidx.compose.ui.graphics.vector.ImageVector
+
+// The icons a person may give a tab, each plain and filled for when the tab is chosen.
+enum class NavGlyph(val outlined: ImageVector, val filled: ImageVector) {
+    Home(Icons.Outlined.Home, Icons.Filled.Home),
+    Book(Icons.Outlined.Book, Icons.Filled.Book),
+    AutoStories(Icons.Outlined.AutoStories, Icons.Filled.AutoStories),
+    CollectionsBookmark(Icons.Outlined.CollectionsBookmark, Icons.Filled.CollectionsBookmark),
+    Bookmarks(Icons.Outlined.Bookmarks, Icons.Filled.Bookmarks),
+    Star(Icons.Outlined.Star, Icons.Filled.Star),
+    Favorite(Icons.Outlined.Favorite, Icons.Filled.Favorite),
+    Explore(Icons.Outlined.Explore, Icons.Filled.Explore),
+    Search(Icons.Outlined.Search, Icons.Filled.Search),
+    Public(Icons.Outlined.Public, Icons.Filled.Public),
+    NewReleases(Icons.Outlined.NewReleases, Icons.Filled.NewReleases),
+    Notifications(Icons.Outlined.Notifications, Icons.Filled.Notifications),
+    History(Icons.Outlined.History, Icons.Filled.History),
+    Schedule(Icons.Outlined.Schedule, Icons.Filled.Schedule),
+    Download(Icons.Outlined.Download, Icons.Filled.Download),
+    CloudDownload(Icons.Outlined.CloudDownload, Icons.Filled.CloudDownload),
+    Extension(Icons.Outlined.Extension, Icons.Filled.Extension),
+    Apps(Icons.Outlined.Apps, Icons.Filled.Apps),
+    Category(Icons.Outlined.Category, Icons.Filled.Category),
+    Folder(Icons.Outlined.Folder, Icons.Filled.Folder),
+    Movie(Icons.Outlined.Movie, Icons.Filled.Movie),
+    Tv(Icons.Outlined.Tv, Icons.Filled.Tv),
+    Insights(Icons.Outlined.Insights, Icons.Filled.Insights),
+    Leaderboard(Icons.Outlined.Leaderboard, Icons.Filled.Leaderboard),
+    Sync(Icons.Outlined.Sync, Icons.Filled.Sync),
+    Settings(Icons.Outlined.Settings, Icons.Filled.Settings),
+    Person(Icons.Outlined.Person, Icons.Filled.Person),
+    AccountCircle(Icons.Outlined.AccountCircle, Icons.Filled.AccountCircle),
+    Whatshot(Icons.Outlined.Whatshot, Icons.Filled.Whatshot),
+    Bolt(Icons.Outlined.Bolt, Icons.Filled.Bolt),
+    Pets(Icons.Outlined.Pets, Icons.Filled.Pets),
+    Spa(Icons.Outlined.Spa, Icons.Filled.Spa),
+    Palette(Icons.Outlined.Palette, Icons.Filled.Palette),
+    LocalLibrary(Icons.Outlined.LocalLibrary, Icons.Filled.LocalLibrary),
+    Inbox(Icons.Outlined.Inbox, Icons.Filled.Inbox),
+    Dashboard(Icons.Outlined.Dashboard, Icons.Filled.Dashboard),
+    MenuBook(Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Filled.MenuBook),
+    FormatListBulleted(Icons.AutoMirrored.Outlined.FormatListBulleted, Icons.AutoMirrored.Filled.FormatListBulleted),
+    Label(Icons.AutoMirrored.Outlined.Label, Icons.AutoMirrored.Filled.Label),
+}

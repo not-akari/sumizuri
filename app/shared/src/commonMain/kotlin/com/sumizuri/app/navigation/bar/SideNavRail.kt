@@ -68,7 +68,7 @@ internal fun SideNavRail(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             tabs.forEachIndexed { at, tab ->
-                if (tab == Destination.Profile) Spacer(Modifier.weight(1f))
+                if (tab == Destination.Profile && at == tabs.lastIndex) Spacer(Modifier.weight(1f))
                 NavItem(
                     tab,
                     tab == selected,
