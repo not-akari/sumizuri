@@ -87,6 +87,7 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : CoroutineW
                 shown.cancel()
             }
         }
+        AndroidApp.libraryChanged()
         return Result.success()
     }
 

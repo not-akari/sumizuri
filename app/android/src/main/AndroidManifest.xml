@@ -1331,6 +1331,40 @@
         <receiver
             android:name="com.sumizuri.app.data.sync.NewsReceiver"
             android:exported="false" />
+        <!-- The widgets of the home screen: the titles read last, and the titles with new chapters. -->
+        <receiver
+            android:name=".widget.ContinueWidgetReceiver"
+            android:label="@string/widget_continue"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_continue" />
+        </receiver>
+        <receiver
+            android:name=".widget.NewsWidgetReceiver"
+            android:label="@string/widget_news"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_news" />
+        </receiver>
+        <receiver
+            android:name=".widget.NewsListWidgetReceiver"
+            android:label="@string/widget_news_list"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_news_list" />
+        </receiver>
         <!-- Hands a downloaded update to the installer of the system. -->
         <provider
             android:name="androidx.core.content.FileProvider"

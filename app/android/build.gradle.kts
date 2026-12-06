@@ -20,6 +20,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     // The splash screen of Android, kept up until the first page has drawn in the colors of the person.
     implementation(libs.androidx.core.splashscreen)
+    // The widgets of the home screen.
+    implementation(libs.androidx.glance.appwidget)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)

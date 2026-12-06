@@ -1020,6 +1020,11 @@
     </plurals>
     <string name="notice_new_line">%1$s, %2$d new</string>
     <string name="notice_more">and %1$d more</string>
+    <string name="widget_no_news">No new chapters</string>
+    <plurals name="widget_new">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
     <string name="update_shelves_hint">Exclude individual shelves from update checks.</string>
     <string name="chapter_list_oldest">Sort oldest first</string>
     <string name="chapter_list_oldest_hint">Show the first chapter at the top.</string>

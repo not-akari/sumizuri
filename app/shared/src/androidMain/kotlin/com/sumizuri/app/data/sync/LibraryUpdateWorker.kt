@@ -4,9 +4,15 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.sumizuri.app.AndroidApp
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.settings.SettingKey
@@ -31,6 +37,22 @@ private const val ProgressEveryMs = 2_000L
 // A planned check may run this much before its hour is full, since the system picks the moment within a window.
 private const val SlackMs = 15 * 60 * 1000L
 
+// Marks a check asked for by hand, such as from the button of a widget.
+private const val NowKey = "now"
+
+// The name a check asked for by hand goes by, so tapping again while it waits does not add a second one.
+private const val NowWorkName = "library-check-now"
+
+// Checks the library soon, as the check while the app is closed does, but whether or not one is due.
+fun checkLibraryNow(context: Context) {
+    val request = OneTimeWorkRequestBuilder<LibraryUpdateWorker>()
+        .setInputData(workDataOf(NowKey to true))
+        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+        .build()
+    WorkManager.getInstance(context).enqueueUniqueWork(NowWorkName, ExistingWorkPolicy.KEEP, request)
+    AppLog.info("updates", "check asked for from a widget, it runs soon")
+}
+
 // Checks the library of the open profile while the app is closed, as the system planned it, and tells about the new chapters it found.
 class LibraryUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -38,11 +60,16 @@ class LibraryUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         val sync = container.sync
         // The backup the app makes by itself comes along with this check while the app is closed, when it is due.
         container.autoBackups.runIfDue()
-        // A check the app runs right now, or one that ran a short while ago, is not done again.
-        if (!sync.isDue(SlackMs)) return Result.success()
+        // A check the app runs right now, or one that ran a short while ago, is not done again. One asked for by hand runs unless another is running.
+        val now = inputData.getBoolean(NowKey, false)
+        if (now && sync.progress.value != null) {
+            AndroidApp.libraryChanged()
+            return Result.success()
+        }
+        if (!now && !sync.isDue(SlackMs)) return Result.success()
         makeChannels(applicationContext)
         showChecking(0, 0)
-        AppLog.info("updates", "check while the app is closed")
+        AppLog.info("updates", if (now) "check asked for by hand" else "check while the app is closed")
         val ran = coroutineScope {
             val shown = launch {
                 while (true) {
@@ -62,6 +89,7 @@ class LibraryUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         ) {
             UpdatePlatform.showNews(sync.lastNews())
         }
+        AndroidApp.libraryChanged()
         return Result.success()
     }
 

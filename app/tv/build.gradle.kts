@@ -17,6 +17,8 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
+    // The widgets of the home screen.
+    implementation(libs.androidx.glance.appwidget)
 }
 
 // The same key as the app for phones, so both are signed alike.
