@@ -27,6 +27,7 @@ import com.sumizuri.app.data.model.controls.appShortcutOf
 import com.sumizuri.app.ui.tv.LocalTv
 import com.sumizuri.app.ui.tv.TvFocusMemory
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the focus may rest on nothing on a TV before it is moved into the page.
 private const val TvRefocusMs = 400L
@@ -58,7 +59,7 @@ fun Modifier.appShortcuts(onShortcut: (AppShortcut) -> Boolean): Modifier {
     // On a TV the focus goes back by itself once the screen has settled, such as after going back from a page, to where it last was or else to the first place on the page.
     LaunchedEffect(tv && holding) {
         if (!tv || !holding) return@LaunchedEffect
-        delay(TvRefocusMs)
+        delay(TvRefocusMs.milliseconds)
         if (!TvFocusMemory.restore()) manager.moveFocus(FocusDirection.Next)
     }
     return this

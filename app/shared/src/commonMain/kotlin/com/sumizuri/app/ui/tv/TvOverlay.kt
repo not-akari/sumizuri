@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // Something that opens over a page of a TV. It paints no background of its own, so the one behind the whole app runs on unbroken past the rail, and the page under it is faded out instead with hiddenUnder. It takes no touches for the page under it, and the remote cannot leave it.
 @Composable
@@ -52,7 +53,7 @@ fun Modifier.keepsFocus(): Modifier {
     var inside by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(KeepCheckMs)
+            delay(KeepCheckMs.milliseconds)
             if (!inside) runCatching { keeper.requestFocus() }
         }
     }

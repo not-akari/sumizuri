@@ -80,6 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // A picture for a profile is kept this many pixels wide and high, as the profile page keeps it.
 private const val AvatarSize = 512
@@ -157,7 +158,7 @@ internal fun ProfileStep() {
     val scope = rememberCoroutineScope()
     // The name is kept once typing pauses, so each key does not rewrite the list of profiles.
     LaunchedEffect(name) {
-        delay(400)
+        delay(400.milliseconds)
         val trimmed = name.trim()
         if (trimmed.isNotEmpty() && trimmed != profile.name) profiles.rename(profile.id, trimmed)
     }

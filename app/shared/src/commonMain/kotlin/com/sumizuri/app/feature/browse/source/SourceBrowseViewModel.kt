@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val SearchDelayMs = 500L
 
@@ -109,7 +110,7 @@ class SourceBrowseViewModel(
         // Waits for a pause in typing, so each key does not start a search.
         job?.cancel()
         job = viewModelScope.launch {
-            delay(SearchDelayMs)
+            delay(SearchDelayMs.milliseconds)
             val query = text.trim()
             when {
                 query.isNotEmpty() -> mutableState.update { it.copy(tab = TabSearch, activeQuery = query) }

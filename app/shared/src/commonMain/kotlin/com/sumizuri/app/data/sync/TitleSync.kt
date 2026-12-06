@@ -34,6 +34,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.milliseconds
 
 // How many titles are asked at once in all, and at most from one source.
 private const val AtOnce = 6
@@ -216,7 +217,7 @@ class TitleSync(
             val lost = lostAt.value
             if (lost == 0L) return@withLock true
             if (nowMillis() - lost >= OfflineWaitMs) break
-            delay(OfflineProbeMs)
+            delay(OfflineProbeMs.milliseconds)
             if (cancelled) return@withLock false
             if (lostAt.value != 0L && refresh(titleId, sources.installed.first().associateBy { it.id }, detailsAlways = false)?.looksOffline() != true) {
                 connectionBack()
@@ -311,7 +312,7 @@ class TitleSync(
                 if (again.isNotEmpty()) AppLog.info("updates", "asking ${again.size} titles again that failed for a passing reason")
                 for (id in again) {
                     if (cancelled) break
-                    delay(RetryGapMs)
+                    delay(RetryGapMs.milliseconds)
                     if (refresh(id, installedById, detailsAlways = false, originOf[id]) == null) problems.update { it - id }
                 }
             }

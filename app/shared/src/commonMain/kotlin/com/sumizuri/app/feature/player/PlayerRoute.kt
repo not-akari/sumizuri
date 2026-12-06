@@ -35,6 +35,7 @@ import com.sumizuri.app.ui.tv.LocalTv
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // The longest the opening waits for the first frame before the player shows anyway, so a video that never says it is ready is not hidden.
 private const val FirstFrameWaitMs = 12_000L
@@ -88,7 +89,7 @@ fun PlayerRoute(chapterId: Long, onBack: () -> Unit, opening: ChapterPlace? = nu
     val failed = state.phase == PlayerPhase.Failed
     LaunchedEffect(showing, failed) { if (showing || failed) started = true }
     LaunchedEffect(chapterId) {
-        delay(FirstFrameWaitMs)
+        delay(FirstFrameWaitMs.milliseconds)
         started = true
     }
     OpeningLayer(done = started, opening = { EpisodeOpening(opening, state, player, turning, onBack) }) {
@@ -144,7 +145,7 @@ private fun rememberTurning(): Boolean {
     val window = LocalWindowInfo.current.containerSize
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(TurnWaitMs)
+        delay(TurnWaitMs.milliseconds)
         waited = true
     }
     return touchPlayer && window.width < window.height && !waited

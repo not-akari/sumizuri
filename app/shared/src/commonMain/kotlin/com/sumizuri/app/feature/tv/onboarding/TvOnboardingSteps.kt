@@ -97,6 +97,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // The subtitle languages offered first, after Off and any language. One the person chose before is added when it is not here.
 private val SubtitleLanguages = listOf("en", "es", "pt", "fr", "de", "it", "ar", "ru", "id", "ja")
@@ -108,7 +109,7 @@ internal fun firstFocus(): FocusRequester {
     // It is asked until it takes it, for up to three seconds, since the step may still be coming in on a slow TV.
     LaunchedEffect(Unit) {
         repeat(20) {
-            delay(150)
+            delay(150.milliseconds)
             if (runCatching { first.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
         }
     }
@@ -145,7 +146,7 @@ internal fun ProfileNameRow(modifier: Modifier = Modifier) {
     val profile = registry.active
     var name by remember(profile.id) { mutableStateOf(profile.name) }
     LaunchedEffect(name) {
-        delay(400)
+        delay(400.milliseconds)
         val trimmed = name.trim()
         if (trimmed.isNotEmpty() && trimmed != profile.name) profiles.rename(profile.id, trimmed)
     }

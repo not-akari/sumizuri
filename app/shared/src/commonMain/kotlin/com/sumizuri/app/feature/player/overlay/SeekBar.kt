@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.sumizuri.app.feature.player.formatTime
 import com.sumizuri.app.playback.VideoThumbnail
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // The line of the player: the time played, the line that shows how far the video has played and how far it is loaded and is dragged or tapped to jump, and the length. While it is held it shows the place of the finger, and the jump is made when it is let go. The callbacks say when a drag starts and ends so the controls do not hide under the finger.
 @Composable
@@ -64,7 +65,7 @@ internal fun SeekBar(
     val asked = (dragged ?: hover)?.takeIf { known && onPreview != null }
     LaunchedEffect(asked) {
         val at = asked ?: return@LaunchedEffect
-        delay(PreviewPauseMs)
+        delay(PreviewPauseMs.milliseconds)
         onPreview?.invoke((at * durationMs).toLong())
     }
     val lead = with(LocalDensity.current) { TimeWidth.roundToPx() }

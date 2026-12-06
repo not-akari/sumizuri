@@ -51,6 +51,7 @@ import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How many themes stand in one row.
 private const val PerRow = 6
@@ -90,7 +91,7 @@ internal fun ThemeGrid() {
         if (!read) return@LaunchedEffect
         val start = ThemePresets.indexOfFirst { it.id == active.id }.coerceAtLeast(0)
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { places[start].requestFocus() }
         }
     }

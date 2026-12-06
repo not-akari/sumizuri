@@ -65,6 +65,7 @@ import com.sumizuri.app.ui.theme.spec.AppThemeSpec
 import com.sumizuri.app.ui.theme.spec.ThemePresets
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // A window at least this wide has the settings in a column beside the preview, and a narrower one has them under it.
 private val SideBySideWidth = 900.dp
@@ -90,7 +91,7 @@ fun ThemeEditorRoute(themeId: String, onBack: () -> Unit) {
     if (found == null) {
         // A theme that is not there, or not read yet, gets a moment before the editor gives up.
         LaunchedEffect(themeId) {
-            delay(800)
+            delay(800.milliseconds)
             onBack()
         }
         return

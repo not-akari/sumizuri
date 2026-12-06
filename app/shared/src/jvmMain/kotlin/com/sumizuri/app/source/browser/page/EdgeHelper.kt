@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val Tag = "desktop-browser"
@@ -95,7 +96,7 @@ class EdgeHelper(private val program: File, private val profile: File) {
         if (pages.decrementAndGet() > 0) return
         idle?.cancel()
         idle = scope.launch {
-            delay(IdleMs)
+            delay(IdleMs.milliseconds)
             lock.withLock { if (pages.get() <= 0) run?.let { stop(it) }.also { run = null } }
         }
     }

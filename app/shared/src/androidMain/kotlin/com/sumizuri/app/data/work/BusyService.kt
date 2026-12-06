@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val Channel = "busy_work"
 private const val Notice = 3
@@ -69,7 +70,7 @@ class BusyService : Service() {
                     val tasks = BusyWork.tasks.value
                     if (tasks.isEmpty()) break
                     runCatching { NotificationManagerCompat.from(this@BusyService).notify(Notice, notice(tasks)) }
-                    delay(ShowEveryMs)
+                    delay(ShowEveryMs.milliseconds)
                 }
                 ServiceCompat.stopForeground(this@BusyService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()

@@ -22,6 +22,7 @@ import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import javax.swing.JWindow
 import javax.swing.SwingUtilities
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 // Window managers that pull a parked window back on screen are a Linux matter.
@@ -84,7 +85,7 @@ internal object DesktopPageBuilder {
             throw BrowserUnavailableException("The hidden window could not be opened, ${error.message}")
         }
         try {
-            withTimeout(START_TIMEOUT_MS) { created.await() }
+            withTimeout(START_TIMEOUT_MS.milliseconds) { created.await() }
             AppLog.debug(TAG, "hidden page created after ${started.elapsedNow().inWholeMilliseconds} ms")
         } catch (error: TimeoutCancellationException) {
             AppLog.error(TAG, "the hidden page was not created within ${START_TIMEOUT_MS / 1000} seconds")

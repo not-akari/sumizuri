@@ -21,12 +21,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 // The choices made on the page itself, which are not kept between runs.
 private data class Look(val kind: Kind? = null, val query: String = "")
@@ -62,7 +64,7 @@ class HistoryViewModel(
             build(now, set)
         }
     }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryState())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), HistoryState())
 
     private fun build(now: Content, set: Settings): HistoryState {
         val clock = nowMillis()

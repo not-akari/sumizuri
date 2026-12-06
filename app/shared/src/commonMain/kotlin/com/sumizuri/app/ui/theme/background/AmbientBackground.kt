@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.shareIn
+import kotlin.time.Duration.Companion.milliseconds
 
 // How strong the background is on a dark page, against a light one. The accents of a dark theme are bright, and at full strength they would light the page above the cards on it, which then look like holes.
 private const val DarkInk = 0.45f
@@ -51,7 +52,7 @@ private object BackdropTicks {
         flow {
             while (true) {
                 emit(nowMillis())
-                delay(stepMs)
+                delay(stepMs.milliseconds)
             }
         }.shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
     }

@@ -37,6 +37,8 @@ import okio.Path
 import okio.buffer
 import okio.use
 import org.jetbrains.compose.resources.getString
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // How many times a part of a video that fails is asked for again.
 private const val PartTries = 3
@@ -105,7 +107,7 @@ internal suspend fun saveVideo(
     val watch = launch {
         var before = 0L
         while (true) {
-            delay(SlowWindowMs)
+            delay(SlowWindowMs.milliseconds)
             val sent = meter.bytes - before
             before = meter.bytes
             if (sent < SlowBytesPerSecond * SlowWindowMs / 1000) {
@@ -285,7 +287,7 @@ private suspend fun stream(
             throw error
         } catch (error: Throwable) {
             if (++cuts > ResumeTries) throw DownloadProblem(error.message ?: url)
-            delay(1_000L * cuts)
+            delay(cuts.seconds)
         }
     }
 }
@@ -300,7 +302,7 @@ private suspend fun <T> tried(url: String, block: suspend () -> T): T {
             throw error
         } catch (error: Throwable) {
             last = error
-            delay(500L * (attempt + 1))
+            delay((500L * (attempt + 1)).milliseconds)
         }
     }
     throw DownloadProblem(last?.message ?: url)

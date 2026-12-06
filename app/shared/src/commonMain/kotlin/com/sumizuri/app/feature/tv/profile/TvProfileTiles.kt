@@ -57,6 +57,7 @@ import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // A tile of the row: its icon, its name, what it is set to now, and what OK does.
 private class Tile(
@@ -137,7 +138,7 @@ internal fun ProfileTiles(
         }
         if (opened == null) return@LaunchedEffect
         repeat(4) {
-            delay(100)
+            delay(100.milliseconds)
             runCatching { opener.requestFocus() }
         }
     }

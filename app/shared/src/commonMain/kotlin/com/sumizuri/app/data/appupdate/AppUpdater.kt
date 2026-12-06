@@ -32,6 +32,7 @@ import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.buffer
 import okio.use
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val Tag = "appupdate"
 
@@ -232,7 +233,7 @@ class AppUpdater(private val settings: SettingsRepository, private val scope: Co
         } finally {
             if (started) {
                 scope.launch {
-                    delay(OpenedHoldMs)
+                    delay(OpenedHoldMs.milliseconds)
                     mutableOpening.value = false
                 }
             } else {

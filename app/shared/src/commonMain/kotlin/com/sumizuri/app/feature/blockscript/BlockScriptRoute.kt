@@ -23,6 +23,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -31,6 +32,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // How long typing has to pause before the script is saved.
 private const val SaveAfterMs = 500L
@@ -45,7 +48,7 @@ class BlockScriptViewModel(
 ) : ViewModel() {
     val reading: StateFlow<BlockContext?> = statistics.reading.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.WhileSubscribed(5.seconds),
         null,
     )
 
@@ -84,7 +87,7 @@ class BlockScriptViewModel(
         if (!changed) return
         pending?.cancel()
         pending = viewModelScope.launch {
-            delay(SaveAfterMs)
+            delay(SaveAfterMs.milliseconds)
             save()
         }
     }

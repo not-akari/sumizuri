@@ -45,6 +45,7 @@ import com.sumizuri.app.ui.text.unitCount
 import com.sumizuri.app.ui.theme.FixedColors
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the note that the name was copied stays.
 private const val CopiedMs = 1500L
@@ -69,7 +70,7 @@ internal fun TitleHeading(
     // The note that the name was copied goes away by itself.
     LaunchedEffect(copied) {
         if (copied) {
-            delay(CopiedMs)
+            delay(CopiedMs.milliseconds)
             copied = false
         }
     }

@@ -13,10 +13,12 @@ import com.sumizuri.app.data.model.Title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 // A title of the list with the one of the library that has its name and kind, when there is one.
 data class ShownItem(val item: ListItem, val saved: Title?)
@@ -36,7 +38,7 @@ class ListViewModel(private val id: Long, private val repo: ListRepository, libr
     val page: StateFlow<ListPage> = combine(repo.list(id), repo.items(id), library.library) { list, items, titles ->
         val saved = match.byKey(titles)
         ListPage(true, list, items.map { ShownItem(it, saved[it.key]) })
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListPage())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ListPage())
 
     fun onDescribe(name: String, about: String) {
         viewModelScope.launch { repo.describe(id, name, about) }

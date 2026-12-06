@@ -38,6 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // The episode list, the videos and the one that plays, behind the screen of the player. It opens episodes in place, picks the video the person likes, plays it from where it was left, keeps the place, starts again quietly when the connection drops, and goes on to the next episode when one ends.
 internal class PlayerSession(
@@ -222,7 +224,12 @@ internal class PlayerSession(
         log.add("Opening ${choice.quality ?: "video"}${startAt?.let { " at ${formatTime(it)}" } ?: ""}")
         val opened = nowMillis()
         engine.open(mediaOf(choice, extraSubtitles, mutable.value.playingName), 0, play = false)
-        val ready = withTimeoutOrNull(StartTimeoutMs) { engine.state.first { it.durationMs > 0 || it.problem != null } }
+        val ready = withTimeoutOrNull(StartTimeoutMs.milliseconds) {
+            engine.state.first {
+                it.durationMs > 0 ||
+                    it.problem != null
+            }
+        }
         if (mine != generation) return
         if (ready == null) {
             log.add("The video gave no length within ${StartTimeoutMs / 1000} s, so it did not start", problem = true)
@@ -266,7 +273,7 @@ internal class PlayerSession(
             log.add("Subtitles off, as set")
             return
         }
-        val tracks = withTimeoutOrNull(3000) { engine.state.first { it.subtitles.isNotEmpty() } }?.subtitles
+        val tracks = withTimeoutOrNull(3.seconds) { engine.state.first { it.subtitles.isNotEmpty() } }?.subtitles
         if (mine != generation) return
         val choice = tracks?.let { VideoChoice.alwaysOn(it, emptyList(), prefs.subtitleLanguage) }?.track
         if (choice == null) {
@@ -330,7 +337,7 @@ internal class PlayerSession(
         val mine = ++generation
         setPhase(PlayerPhase.Loading)
         try {
-            delay(1000)
+            delay(1.seconds)
             if (mine == generation) play(video, mine, startAt = at)
         } finally {
             recovering = false

@@ -52,6 +52,7 @@ import com.sumizuri.app.ui.kit.page.ReadableColumn
 import com.sumizuri.app.ui.kit.step.StepTrack
 import com.sumizuri.app.ui.motion.motionMs
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long a chapter or an episode may take before the card shows, so one that is quick to open never flashes it.
 private const val ShowAfterMs = 90L
@@ -121,7 +122,7 @@ internal fun ChapterOpening(
 ) {
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(ShowAfterMs)
+        delay(ShowAfterMs.milliseconds)
         waited = true
     }
     val leaving = LocalOpeningLeaving.current

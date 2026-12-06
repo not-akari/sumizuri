@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val Tag = "perf"
 
@@ -180,7 +181,7 @@ object PerfWatch {
                 ours[it] =
                     (ours[it] ?: 0) + 1
             }
-            delay(DropLookEveryMs)
+            delay(DropLookEveryMs.milliseconds)
         }
         val cpuAfter = uiThreadCpuMs()
         val passed = (processUptimeMs() - started).coerceAtLeast(1)
@@ -203,11 +204,11 @@ object PerfWatch {
     // Asks the thread that draws the app to answer now and then. When it does not answer in time it is stuck, so where it is gets read at once, which names the code that holds it, and the warning says how long it stayed stuck.
     private suspend fun CoroutineScope.watchUiThread() {
         while (true) {
-            delay(UiCheckEveryMs)
+            delay(UiCheckEveryMs.milliseconds)
             val started = processUptimeMs()
             val answered = CompletableDeferred<Unit>()
             launch(Dispatchers.Main) { answered.complete(Unit) }
-            if (withTimeoutOrNull(UiStuckMs) { answered.await() } != null) continue
+            if (withTimeoutOrNull(UiStuckMs.milliseconds) { answered.await() } != null) continue
             val stack = runCatching { uiThreadStack() }.getOrNull()
             answered.await()
             val stuck = processUptimeMs() - started
@@ -229,7 +230,7 @@ object PerfWatch {
         runCatching { busiestThreads(3) }
         cpuUse()
         while (true) {
-            delay(SystemEveryMs)
+            delay(SystemEveryMs.milliseconds)
             val memory = memoryUse().copy(processMb = runCatching { processMemoryMb() }.getOrNull())
             val cpu = cpuUse()
             lastMemory = memory

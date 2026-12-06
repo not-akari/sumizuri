@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // How many sources are asked at once, and how many covers each may give.
 private const val AtOnce = 3
@@ -69,7 +70,7 @@ internal fun CoverSearchDialog(title: Title, onPick: (FoundCover) -> Unit, onDis
             return@LaunchedEffect
         }
         busy = true
-        delay(TypingPauseMs)
+        delay(TypingPauseMs.milliseconds)
         val sources = container.sources.installed.first().filter {
             it.enabled && it.kind == title.kind &&
                 it.id != title.sourceId

@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Graphics
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long the app waits after it was put away, and after it was left in the back, before it gives memory back.
 private const val MinimizedMs = 2_000L
@@ -48,13 +49,13 @@ internal fun TrimWhenAway(window: ComposeWindow, state: WindowState) {
             !focused -> AwayMs
             else -> return@LaunchedEffect
         }
-        delay(away)
+        delay(away.milliseconds)
         Graphics.purgeAllCaches()
         val covers = state.isMinimized
         withContext(Dispatchers.Default) {
             if (covers) forgetCoversInMemory()
             System.gc()
-            delay(CollectorMs)
+            delay(CollectorMs.milliseconds)
             trimWorkingSet()
         }
     }

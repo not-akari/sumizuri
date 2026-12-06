@@ -58,6 +58,7 @@ import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // Where taking in a package from a phone has got.
 private sealed interface PairStage {
@@ -106,7 +107,7 @@ internal fun TvPhonePair(onClose: (done: Boolean) -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(stage is PairStage.Done) {
         repeat(4) {
-            delay(150)
+            delay(150.milliseconds)
             runCatching { first.requestFocus() }
         }
     }

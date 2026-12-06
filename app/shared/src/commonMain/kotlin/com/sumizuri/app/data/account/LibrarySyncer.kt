@@ -37,6 +37,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import kotlin.time.Duration.Companion.milliseconds
 
 // A copy that another device sent in between is merged again, this many times at most.
 private const val MostTries = 3
@@ -124,7 +125,7 @@ class LibrarySyncer(
     fun syncSoon() {
         soon?.cancel()
         soon = scope.launch {
-            delay(AfterReadingMs)
+            delay(AfterReadingMs.milliseconds)
             if (settings.flag(SettingKey.SyncAfterReading, true).first()) syncAuto(SyncWhy.AfterReading)
         }
     }
@@ -138,7 +139,7 @@ class LibrarySyncer(
         // Most syncs end in a moment. One that goes on, such as the first one of a big library, keeps the app awake with a notice.
         var busy: BusyHandle? = null
         val waiting = scope.launch {
-            delay(BusyAfterMs)
+            delay(BusyAfterMs.milliseconds)
             busy =
                 BusyWork.begin(
                     BusyKind.Sync,

@@ -38,6 +38,7 @@ import com.sumizuri.app.shared.resources.clear
 import com.sumizuri.app.ui.kit.card.softFill
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // The texts the field passed on that the page has not given back yet are kept up to this many.
 private const val WaitingMost = 64
@@ -76,7 +77,7 @@ fun AppSearchBar(
         LaunchedEffect(text) {
             if (text == value) return@LaunchedEffect
             // Clearing is passed on at once.
-            if (text.isNotEmpty()) delay(pauseMs)
+            if (text.isNotEmpty()) delay(pauseMs.milliseconds)
             pass(text)
         }
     }

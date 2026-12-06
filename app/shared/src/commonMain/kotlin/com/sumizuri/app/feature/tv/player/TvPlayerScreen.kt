@@ -45,6 +45,7 @@ import com.sumizuri.app.playback.PlayerEngine
 import com.sumizuri.app.playback.PlayerSurface
 import com.sumizuri.app.playback.PlayerSystemUi
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 // What of the controls shows: nothing, the line of time alone after a jump or a pause, the line with its buttons, or the episodes of the season.
 internal enum class TvControls { Hidden, Bar, Buttons, Episodes }
@@ -109,7 +110,7 @@ internal fun TvPlayerScreen(session: PlayerSession, engine: PlayerEngine, onClos
     // The controls leave a few seconds after the last key while the video plays and no choice is open. A paused video keeps them.
     LaunchedEffect(tick, controls, player.playing, strip) {
         if (controls != TvControls.Hidden && player.playing && strip == null) {
-            delay(HideMs)
+            delay(HideMs.milliseconds)
             hide()
         }
     }

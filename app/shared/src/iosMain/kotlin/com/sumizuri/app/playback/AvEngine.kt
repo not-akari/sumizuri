@@ -21,6 +21,7 @@ import platform.AVFAudio.*
 import platform.AVFoundation.*
 import platform.CoreMedia.*
 import platform.Foundation.*
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val PollMs = 250L
 
@@ -65,7 +66,7 @@ class AvEngine : PlayerEngine {
         scope.launch {
             while (isActive) {
                 refresh()
-                delay(PollMs)
+                delay(PollMs.milliseconds)
             }
         }
         scope.launch {
@@ -73,7 +74,7 @@ class AvEngine : PlayerEngine {
                 val now = (CMTimeGetSeconds(player.currentTime()).takeIf { it.isFinite() } ?: 0.0) * 1000
                 val text = if (cues.isEmpty()) null else SubtitleParser.at(cues, now.toLong()).ifEmpty { null }
                 if (shown.value != text) shown.value = text
-                delay(CueMs)
+                delay(CueMs.milliseconds)
             }
         }
     }

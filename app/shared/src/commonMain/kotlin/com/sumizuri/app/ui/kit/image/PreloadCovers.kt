@@ -11,6 +11,7 @@ import com.sumizuri.app.data.net.SiteKinds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.time.Duration.Companion.milliseconds
 
 // How many covers past the last one on the screen are loaded ahead.
 private const val Ahead = 24
@@ -29,7 +30,7 @@ fun PreloadCovers(state: LazyGridState, titles: List<Title>) {
                 val id = last?.key as? Long ?: return@collectLatest
                 val from = titles.indexOfFirst { it.id == id }
                 if (from < 0) return@collectLatest
-                delay(RestMs)
+                delay(RestMs.milliseconds)
                 val loader = SingletonImageLoader.get(context)
                 for (title in titles.drop(from + 1).take(Ahead)) {
                     val url = title.coverUrl?.takeIf { it.isNotBlank() } ?: continue

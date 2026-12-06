@@ -70,6 +70,8 @@ import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.ui.kit.input.FileKind
 import com.sumizuri.app.ui.kit.input.rememberFilePicker
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // How far the arrow keys jump, how long the jump icon stays, how long the button to unlock stays, and the room kept under the buttons over the video while the controls show and while they are hidden.
 private const val FlashMs = 550L
@@ -127,13 +129,13 @@ internal fun PlayerScreen(session: PlayerSession, engine: PlayerEngine, onClose:
     // The controls go a few seconds after the last touch while the video plays, and stay while the line is dragged or a choice is open.
     LaunchedEffect(tick, player.playing, visible, scrubbing, picker) {
         if (visible && player.playing && !scrubbing && picker == null && prefs.hideControlsSeconds > 0) {
-            delay(prefs.hideControlsSeconds * 1000L)
+            delay(prefs.hideControlsSeconds.seconds)
             visible = false
         }
     }
     // The resting height only changes once the island has settled with no panel open, so opening a panel never moves the subtitles.
     LaunchedEffect(picker, islandRoom) {
-        if (picker == null) restRoom = islandRoom.also { delay(IslandSettleMs) }
+        if (picker == null) restRoom = islandRoom.also { delay(IslandSettleMs.milliseconds) }
     }
     // The subtitles rise over the island while it shows, by the share of the height of the window it takes.
     val windowHeight = LocalWindowInfo.current.containerSize.height
@@ -143,13 +145,13 @@ internal fun PlayerScreen(session: PlayerSession, engine: PlayerEngine, onClose:
     }
     LaunchedEffect(flash) {
         if (flash != null) {
-            delay(FlashMs)
+            delay(FlashMs.milliseconds)
             flash = null
         }
     }
     LaunchedEffect(unlockShown) {
         if (unlockShown) {
-            delay(UnlockMs)
+            delay(UnlockMs.milliseconds)
             unlockShown = false
         }
     }

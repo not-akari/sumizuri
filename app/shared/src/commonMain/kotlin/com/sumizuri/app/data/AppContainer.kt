@@ -78,6 +78,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.FileSystem
+import kotlin.time.Duration.Companion.milliseconds
 
 // How often the page cache is looked through for pages to let go.
 private const val SweepEveryMillis = 60_000L
@@ -227,7 +228,7 @@ class AppContainer(
         // Pages of the reader that were not shown for five minutes are let go, on the main thread that uses them.
         sweeper.launch {
             while (true) {
-                delay(SweepEveryMillis)
+                delay(SweepEveryMillis.milliseconds)
                 PageCache.sweep(nowMillis())
             }
         }

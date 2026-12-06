@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.time.Duration.Companion.milliseconds
 
 // How the app opens: the logo of the splash closes its ring and gives way to the first screen, a plain fade, or nothing at all.
 internal enum class OpeningStyle(val key: String, val label: StringResource) {
@@ -168,7 +169,7 @@ internal fun OpeningCover(state: OpeningState, ready: Boolean) {
     if (style == OpeningStyle.Off) return
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(SlowMs)
+        delay(SlowMs.milliseconds)
         slow = true
     }
     BoxWithConstraints(

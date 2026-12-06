@@ -274,13 +274,13 @@ class HttpHost(
                 label,
                 "redirect ${response.status.value} from ${url.withoutQuery()} to ${location.withoutQuery()}",
             )
-            url = resolveLocation(url, location!!)
+            url = resolveLocation(url, location)
             if (status == 303) {
                 method = "GET"
                 body = null
             }
         }
-        val last = response!!
+        val last = response
         val status = last.status.value
         val replyHeaders = buildJsonObject {
             last.headers.names().forEach { name ->

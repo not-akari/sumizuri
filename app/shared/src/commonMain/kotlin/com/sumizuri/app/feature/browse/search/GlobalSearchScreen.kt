@@ -61,6 +61,7 @@ import com.sumizuri.app.ui.kit.page.hidingBarRoom
 import com.sumizuri.app.ui.motion.entrance
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 // A cover in the rows of results is as wide as one in the rows of Browse.
 private val CellWidth = 124.dp
@@ -75,7 +76,7 @@ internal fun GlobalSearchScreen(
     onOpen: (InstalledSource, SourceEntry) -> Unit,
 ) {
     LaunchedEffect(Unit) {
-        delay(80)
+        delay(80.milliseconds)
         SearchFocus.request()
     }
     // Sorted only when an answer comes in, not on every key typed.

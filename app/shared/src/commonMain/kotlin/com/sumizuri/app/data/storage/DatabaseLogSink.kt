@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val Keep = 2000
 private const val BatchWaitMs = 500L
@@ -47,7 +48,7 @@ class DatabaseLogSink(private val db: AppDatabase, private val scope: CoroutineS
         var batches = 0
         while (true) {
             val batch = mutableListOf(queue.receive())
-            delay(BatchWaitMs)
+            delay(BatchWaitMs.milliseconds)
             while (true) batch += queue.tryReceive().getOrNull() ?: break
             db.logs().insertAll(
                 batch.map { LogRow(time = it.time, level = it.level.ordinal, tag = it.tag, message = it.message) },
