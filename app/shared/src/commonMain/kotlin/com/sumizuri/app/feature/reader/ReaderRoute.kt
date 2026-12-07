@@ -5,11 +5,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.feature.comments.CommentsTarget
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReaderRoute(
@@ -35,9 +38,10 @@ fun ReaderRoute(
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     LaunchedEffect(viewModel) { viewModel.open() }
     DisposableEffect(viewModel) { onDispose { viewModel.onLeave() } }
-    val actions = remember(viewModel, onBack, onOpenChapter, onOpenComments) {
+    val actions = remember(viewModel, container, scope, onBack, onOpenChapter, onOpenComments) {
         ReaderActions(
             onProgress = viewModel::onProgress,
             onRetry = viewModel::onRetry,
@@ -48,6 +52,12 @@ fun ReaderRoute(
             onMode = viewModel::onMode,
             onDefaultMode = viewModel::onDefaultMode,
             onSettings = viewModel::onSettings,
+            onTapZones = { layout, on ->
+                scope.launch {
+                    val current = container.controls.reader.first()
+                    container.controls.setReader(current.withTapZonesEnabled(layout, on))
+                }
+            },
             onBookmark = viewModel::onBookmark,
             onSetCover = viewModel::onSetCover,
             onActive = viewModel::onActive,

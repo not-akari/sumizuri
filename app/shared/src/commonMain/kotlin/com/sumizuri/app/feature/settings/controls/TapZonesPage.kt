@@ -23,11 +23,14 @@ import com.sumizuri.app.shared.resources.tap_bands_top
 import com.sumizuri.app.shared.resources.tap_mirror
 import com.sumizuri.app.shared.resources.tap_presets
 import com.sumizuri.app.shared.resources.tap_reset
+import com.sumizuri.app.shared.resources.tap_zones_enabled
+import com.sumizuri.app.shared.resources.tap_zones_enabled_hint
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
 import com.sumizuri.app.ui.kit.input.ActionButton
 import com.sumizuri.app.ui.kit.setting.PartTabs
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SliderSetting
+import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -41,11 +44,23 @@ internal fun TapZonesPage(
 ) {
     var layout by remember { mutableStateOf(TapLayout.Paged) }
     val sizes = controls.geometryOf(layout)
+    val enabled = controls.tapZonesOn(layout)
     ControlsFrame(ControlsPage.TapZones, onBack) {
         PartTabs(TapLayout.entries, layout, { stringResource(it.label) }, accent = true) { layout = it }
+        SettingsSection {
+            padded {
+                SwitchSetting(
+                    Res.string.tap_zones_enabled,
+                    enabled,
+                    { on -> onChange { it.withTapZonesEnabled(layout, on) } },
+                    Res.string.tap_zones_enabled_hint,
+                )
+            }
+        }
         TapGrid(
             controls.tapZones.getValue(layout),
             sizes,
+            enabled = enabled,
         ) { zone, action -> onChange { it.withTapZone(layout, zone, action) } }
         // Ready made layouts, and the buttons that mirror this one or take it back, in one card.
         SettingsSection(Res.string.tap_presets) {

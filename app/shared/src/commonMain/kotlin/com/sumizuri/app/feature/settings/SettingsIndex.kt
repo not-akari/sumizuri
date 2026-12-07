@@ -202,6 +202,7 @@ import com.sumizuri.app.shared.resources.app_icon_hint_short
 import com.sumizuri.app.shared.resources.experimental_show
 import com.sumizuri.app.shared.resources.home_widgets_hint
 import com.sumizuri.app.shared.resources.home_widgets_title
+import com.sumizuri.app.shared.resources.tap_zones_enabled
 
 // The pages of the settings with what each is set to now. This list is the one place that says which pages there are, so the home and the search both come from it. The words a search can find inside a page are the names of the settings in it.
 @Composable
@@ -229,7 +230,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
     }
     val navigation = stringResource(now.navStyle.label)
     // The pages of controls are found by their names and notes, and the search opens the page that leads to them.
-    val controlsItems = ControlsPage.entries.flatMap { listOf(it.title, it.hint) }
+    val controlsItems = ControlsPage.entries.flatMap { listOf(it.title, it.hint) } + Res.string.tap_zones_enabled
     return buildList {
         // Look: what the app looks like and how it is laid out, with what each is set to.
         add(page(SettingsGroup.Look, Icons.Outlined.Palette, stringResource(Res.string.settings_appearance), "${now.themeName} · $theme", listOf(Res.string.settings_theme, Res.string.settings_mode, Res.string.settings_oled, Res.string.settings_oled_glow, Res.string.theme_new, Res.string.theme_import), SettingsTarget.Appearance))

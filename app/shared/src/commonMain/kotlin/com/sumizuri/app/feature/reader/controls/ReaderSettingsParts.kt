@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.reader.controls
 
 import androidx.compose.runtime.Composable
+import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderBackground
 import com.sumizuri.app.data.model.reader.ReaderControls
 import com.sumizuri.app.data.model.reader.ReaderOrientation
@@ -26,6 +27,9 @@ import com.sumizuri.app.shared.resources.reader_progress_bar
 import com.sumizuri.app.shared.resources.reader_sepia
 import com.sumizuri.app.shared.resources.reading_group_screen
 import com.sumizuri.app.shared.resources.reading_group_scroll
+import com.sumizuri.app.shared.resources.tap_zones_enabled
+import com.sumizuri.app.shared.resources.tap_zones_enabled_hint
+import com.sumizuri.app.ui.controls.LocalReaderControls
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SliderSetting
@@ -81,7 +85,13 @@ internal fun LookPart(settings: ReaderSettings, textual: Boolean, onSettings: (R
 
 // How the reader is worked: the page slider and number, the auto scroll, the taps, the screen and whether progress is kept.
 @Composable
-internal fun ControlsPart(settings: ReaderSettings, onSettings: (ReaderSettings) -> Unit) {
+internal fun ControlsPart(
+    settings: ReaderSettings,
+    tapLayout: TapLayout,
+    onSettings: (ReaderSettings) -> Unit,
+    onTapZones: (TapLayout, Boolean) -> Unit,
+) {
+    val tapZonesOn = LocalReaderControls.current.tapZonesOn(tapLayout)
     SettingsSection(Res.string.reading_group_scroll) {
         padded {
             ChoiceSetting(Res.string.reader_controls, ReaderControls.entries, settings.controls, {
@@ -118,6 +128,14 @@ internal fun ControlsPart(settings: ReaderSettings, onSettings: (ReaderSettings)
             ) {
                 onSettings(settings.copy(autoSpeed = it.roundToInt()))
             }
+        }
+        padded {
+            SwitchSetting(
+                Res.string.tap_zones_enabled,
+                tapZonesOn,
+                { onTapZones(tapLayout, it) },
+                Res.string.tap_zones_enabled_hint,
+            )
         }
         padded {
             SwitchSetting(

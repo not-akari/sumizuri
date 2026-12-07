@@ -583,6 +583,8 @@
     <string name="tap_reset">Reset layout</string>
     <string name="tap_bands_side">Side bands</string>
     <string name="tap_bands_top">Top and bottom bands</string>
+    <string name="tap_zones_enabled">Tap zones</string>
+    <string name="tap_zones_enabled_hint">Turn pages by tapping the screen. Off keeps your layout and makes any tap show or hide the controls.</string>
     <string name="gesture_swipe_right">Swipe right</string>
     <string name="gesture_swipe_left">Swipe left</string>
     <string name="gesture_long_press">Long press</string>
