@@ -42,7 +42,7 @@ Each profile on a device syncs with one profile on the server. Another profile o
 
 When something changed on two devices before they synced, the app keeps the sensible side: a title stays in the library, the further place wins, and shelves from both are kept.
 
-**Sync details** lists past syncs. **Sync again from scratch** joins this device and the server again as on the first sync, without removing anything.
+**Sync history** lists past syncs. **Sync again from scratch** joins this device and the server again as on the first sync, without removing anything.
 
 If the server cannot be reached, your library keeps working, and your changes sync once it is back.
 

@@ -38,7 +38,7 @@ Automatic backups hold the library, sources and settings, but never the sign ins
 
 - A protected backup asks for its password.
 - **Also restore app settings** brings back your settings too.
-- Titles whose source is not installed are kept. The app offers to migrate them right away, or later from **Settings**, **Migrate titles**.
+- Titles whose source is not installed are kept. The app offers to migrate them right away, or later from **Settings**, **Switch sources**.
 
 ## Move from another app
 
