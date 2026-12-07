@@ -38,6 +38,9 @@ interface NearbyNet {
     // Sends a beacon to every device on the network, and to the hosts given, for networks that keep broadcasts back.
     suspend fun announce(beacon: ByteArray, hosts: Collection<String>)
 
+    // The other addresses of the home network around this device, for a router that drops broadcasts between wireless devices but passes beacons sent to one of them.
+    val neighbors: List<String>
+
     fun close()
 }
 
