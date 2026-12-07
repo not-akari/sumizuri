@@ -240,6 +240,7 @@ import com.sumizuri.app.shared.resources.storage_page_keep
 import com.sumizuri.app.shared.resources.storage_page_memory_limit
 import com.sumizuri.app.shared.resources.tap_bands_side
 import com.sumizuri.app.shared.resources.tap_bands_top
+import com.sumizuri.app.shared.resources.tap_zones_enabled
 import com.sumizuri.app.shared.resources.update_background
 import com.sumizuri.app.shared.resources.update_charging
 import com.sumizuri.app.shared.resources.update_interval
@@ -371,6 +372,8 @@ internal fun moreSettingIconOf(title: StringResource): ImageVector? = when (titl
     Res.string.reader_incognito_switch -> Icons.Outlined.PrivacyTip
 
     // Gestures
+    Res.string.tap_zones_enabled -> Icons.Outlined.TouchApp
+
     Res.string.gesture_library_tap -> Icons.Outlined.TouchApp
 
     Res.string.gesture_library_long_press -> Icons.Outlined.PanTool

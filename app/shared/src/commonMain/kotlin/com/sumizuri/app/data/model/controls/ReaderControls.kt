@@ -28,6 +28,8 @@ data class ReaderControls(
     val tapZones: Map<TapLayout, List<ReaderAction?>> = DefaultZones,
     val scroll: ScrollSteps = ScrollSteps(),
     val geometry: Map<TapLayout, TapGeometry> = emptyMap(),
+    // Layouts whose tap grid is turned off without erasing their cells.
+    val tapZonesEnabled: Map<TapLayout, Boolean> = emptyMap(),
     // The volume keys of a phone turn the pages, the down key forward unless it is turned around.
     val volumeKeys: Boolean = false,
     val volumeInverted: Boolean = false,
@@ -42,8 +44,14 @@ data class ReaderControls(
 
     fun geometryOf(layout: TapLayout): TapGeometry = geometry[layout] ?: TapGeometry()
 
+    fun tapZonesOn(layout: TapLayout): Boolean = tapZonesEnabled[layout] ?: true
+
+    fun withTapZonesEnabled(layout: TapLayout, on: Boolean): ReaderControls = copy(
+        tapZonesEnabled = if (on) tapZonesEnabled - layout else tapZonesEnabled + (layout to false),
+    )
     // The action of the cell under a tap, given as how far across and down it landed from 0 to 1.
     fun actionForTap(layout: TapLayout, x: Float, y: Float): ReaderAction? {
+        if (!tapZonesOn(layout)) return ToggleControls
         val sizes = geometryOf(layout)
         fun band(at: Float, edge: Float) = if (at < edge) {
             0
@@ -58,7 +66,11 @@ data class ReaderControls(
     fun withTapZone(layout: TapLayout, zone: Int, action: ReaderAction?): ReaderControls = copy(tapZones = tapZones + (layout to tapZones.getValue(layout).toMutableList().also { it[zone] = action }))
 
     // The cells of the grid and the sizes of its bands back to the usual.
-    fun withTapLayoutReset(layout: TapLayout): ReaderControls = copy(tapZones = tapZones + (layout to DefaultZones.getValue(layout)), geometry = geometry - layout)
+    fun withTapLayoutReset(layout: TapLayout): ReaderControls = copy(
+        tapZones = tapZones + (layout to DefaultZones.getValue(layout)),
+        geometry = geometry - layout,
+        tapZonesEnabled = tapZonesEnabled - layout,
+    )
 
     // The left and the right of the grid swapped, for the other hand.
     fun withTapMirrored(layout: TapLayout): ReaderControls {

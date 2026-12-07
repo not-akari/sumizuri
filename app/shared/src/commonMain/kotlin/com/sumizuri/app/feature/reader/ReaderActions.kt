@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.reader
 
+import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.feature.comments.CommentsTarget
@@ -15,6 +16,7 @@ class ReaderActions(
     val onMode: (ReaderMode) -> Unit,
     val onDefaultMode: (ReaderMode) -> Unit,
     val onSettings: (ReaderSettings) -> Unit,
+    val onTapZones: (TapLayout, Boolean) -> Unit,
     val onBookmark: () -> Unit,
     val onSetCover: (String) -> Unit,
     val onActive: (Int) -> Unit,

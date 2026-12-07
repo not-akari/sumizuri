@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,10 +37,18 @@ private const val Thinnest = 0.05f
 
 // The grid of the screen as the reader sees it, nine cells with the bands sized as chosen. A cell shows what a tap on it does and opens a list to choose another action.
 @Composable
-internal fun TapGrid(zones: List<ReaderAction?>, geometry: TapGeometry, onZone: (Int, ReaderAction?) -> Unit) {
+internal fun TapGrid(
+    zones: List<ReaderAction?>,
+    geometry: TapGeometry,
+    enabled: Boolean = true,
+    onZone: (Int, ReaderAction?) -> Unit,
+) {
     val rows = listOf(geometry.edgeY, 1f - 2 * geometry.edgeY, geometry.edgeY)
     val columns = listOf(geometry.edgeX, 1f - 2 * geometry.edgeX, geometry.edgeX)
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(Modifier.width(260.dp).height(380.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             rows.forEachIndexed { row, rowShare ->
                 Row(
@@ -51,6 +60,7 @@ internal fun TapGrid(zones: List<ReaderAction?>, geometry: TapGeometry, onZone: 
                         Cell(
                             zones[zone],
                             Modifier.weight(columnShare.coerceAtLeast(Thinnest)).fillMaxSize(),
+                            enabled = enabled,
                         ) { onZone(zone, it) }
                     }
                 }
@@ -60,13 +70,14 @@ internal fun TapGrid(zones: List<ReaderAction?>, geometry: TapGeometry, onZone: 
 }
 
 @Composable
-private fun Cell(action: ReaderAction?, modifier: Modifier, onPick: (ReaderAction?) -> Unit) {
+private fun Cell(action: ReaderAction?, modifier: Modifier, enabled: Boolean = true, onPick: (ReaderAction?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Box(modifier) {
         Surface(
             { open = true },
             Modifier.fillMaxSize(),
+            enabled = enabled,
             shape = MaterialTheme.shapes.small,
             color = if (action == null) colors.surfaceContainer else colors.primaryContainer.copy(alpha = 0.55f),
             border = BorderStroke(1.dp, colors.outlineVariant),

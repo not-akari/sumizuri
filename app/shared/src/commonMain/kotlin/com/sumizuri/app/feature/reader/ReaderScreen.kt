@@ -27,6 +27,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.model.ChapterPlace
+import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderLookup
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.feature.reader.controls.ChaptersPanel
@@ -223,7 +224,9 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
                 DockPanel.Settings -> ReaderSettingsPanel(
                     settings,
                     state.isText,
+                    if (state.mode == ReaderMode.Continuous) TapLayout.Continuous else TapLayout.Paged,
                     actions.onSettings,
+                    actions.onTapZones,
                     onDismiss = close,
                 )
 

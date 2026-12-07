@@ -67,6 +67,16 @@ fun ReaderControls.toJson(): String = buildJsonObject {
             },
         )
     }
+    if (tapZonesEnabled.any { !it.value }) {
+        put(
+            "tapZonesEnabled",
+            buildJsonObject {
+                for ((layout, on) in tapZonesEnabled) {
+                    if (!on) put(layout.name, false)
+                }
+            },
+        )
+    }
 }.toString()
 
 fun readerControlsOf(text: String?): ReaderControls {
@@ -96,6 +106,14 @@ fun readerControlsOf(text: String?): ReaderControls {
             )
             layout to TapGeometry(edge("x"), edge("y"))
         }.toMap()
+    val tapZonesEnabled = (root["tapZonesEnabled"] as? JsonObject)
+        ?.let { enabled ->
+            TapLayout.entries
+                .mapNotNull { layout ->
+                    val on = (enabled[layout.name] as? JsonPrimitive)?.booleanOrNull ?: return@mapNotNull null
+                    if (on) null else layout to false
+                }.toMap()
+        }.orEmpty()
     return ReaderControls(
         keys = keysOf(root["keys"], ReaderAction.entries, ReaderControls.DefaultKeys),
         tapZones = zones,
@@ -113,6 +131,7 @@ fun readerControlsOf(text: String?): ReaderControls {
             ),
         ),
         geometry = geometry,
+        tapZonesEnabled = tapZonesEnabled,
         volumeKeys = (root["volumeKeys"] as? JsonPrimitive)?.booleanOrNull ?: false,
         volumeInverted = (root["volumeInverted"] as? JsonPrimitive)?.booleanOrNull ?: false,
         longTapMenu = (root["longTapMenu"] as? JsonPrimitive)?.booleanOrNull ?: true,

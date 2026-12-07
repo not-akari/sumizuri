@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderDual
 import com.sumizuri.app.data.model.reader.ReaderFont
 import com.sumizuri.app.data.model.reader.ReaderGap
@@ -76,7 +77,9 @@ private var lastPart = SheetPart.Layout
 fun ReaderSettingsPanel(
     settings: ReaderSettings,
     textual: Boolean,
+    tapLayout: TapLayout,
     onSettings: (ReaderSettings) -> Unit,
+    onTapZones: (TapLayout, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var part by remember { mutableStateOf(lastPart) }
@@ -119,7 +122,7 @@ fun ReaderSettingsPanel(
 
             SheetPart.Look -> LookPart(settings, textual, onSettings)
 
-            SheetPart.Controls -> ControlsPart(settings, onSettings)
+            SheetPart.Controls -> ControlsPart(settings, tapLayout, onSettings, onTapZones)
         }
         }
     }
