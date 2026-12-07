@@ -6,17 +6,23 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -104,8 +110,12 @@ fun HidingBarFrame(
     val bar = remember { HidingBarState() }
     SideEffect { bar.hold = hold }
     Settle(bar)
-    CompositionLocalProvider(LocalHidingBar provides bar) {
-        Box(modifier.fillMaxSize()) {
+    // Where the status bar of a phone can go away, the page reaches up under it and the bar takes its room, so the bars of the system slide off with the bar and the list runs to the top edge.
+    val room = if (LocalStatusBarTaken.current) 0.dp else hideableStatusBarRoom()
+    val lift = if (room > 0.dp) WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() else 0.dp
+    if (room > 0.dp) FollowStatusBar(bar)
+    CompositionLocalProvider(LocalHidingBar provides bar, LocalStatusBarTaken provides (room > 0.dp)) {
+        Box(modifier.fillMaxSize().upBy(lift)) {
             content()
             BarFade(bar)
             Box(
@@ -123,9 +133,31 @@ fun HidingBarFrame(
                             this@drawWithContent.drawContent()
                         }
                     },
-            ) { top() }
+            ) { Box(Modifier.padding(top = room)) { top() } }
         }
     }
+}
+
+// Whether a bar around already took the room of the status bar, so a page inside it does not take it again.
+private val LocalStatusBarTaken = compositionLocalOf { false }
+
+// Reaches up past the room the page around keeps clear at the top, to the top edge of the window.
+private fun Modifier.upBy(lift: Dp): Modifier = if (lift <= 0.dp) {
+    this
+} else {
+    layout { measurable, constraints ->
+        val by = lift.roundToPx()
+        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight + by))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -by) }
+    }
+}
+
+// Wishes the bars of the system away while the bar is all the way gone, and back as soon as it shows again.
+@Composable
+private fun FollowStatusBar(bar: HidingBarState) {
+    val gone by remember(bar) { derivedStateOf { bar.height > 0 && bar.hidden >= bar.height - 0.5f } }
+    DisposableEffect(bar) { onDispose { SystemBarsWish.drop(bar) } }
+    LaunchedEffect(bar, gone) { SystemBarsWish.wish(bar, gone) }
 }
 
 // When the page rests with the bar half gone, it eases to fully shown or fully gone. Near the top of the list, and while the page holds it, it always comes back.

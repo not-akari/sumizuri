@@ -9,7 +9,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -34,6 +37,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationEventState
+import com.sumizuri.app.ui.kit.page.LocalBottomClearance
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.ui.motion.LocalPageLeaving
 import com.sumizuri.app.ui.motion.LocalPageMotion
 import com.sumizuri.app.ui.motion.LocalPageSettled
@@ -147,20 +152,30 @@ internal fun PageStack(
                 // The page keeps clear of the tabs down the side, which stay over it, unless it takes the whole window. Its background still runs under them, so the two meet without a seam.
                 val side = if (page.fullWindow) 0.dp else LocalSideNavWidth.current
                 val insets = if (side > 0.dp) {
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom,
-                    )
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End)
                 } else {
-                    WindowInsets.safeDrawing
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                 }
+                // The page runs under the bar of the system at the bottom, as the tabs do, and its lists keep that room at their end. Only the keyboard pushes the page up.
+                val bottomBar = keptNavigationBars()
+                    .exclude(
+                        WindowInsets.ime,
+                    ).asPaddingValues()
+                    .calculateBottomPadding()
                 Box(
                     if (page.edgeToEdge) {
                         Modifier.fillMaxSize().padding(start = side)
                     } else {
-                        Modifier.fillMaxSize().padding(start = side).windowInsetsPadding(insets)
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = side)
+                            .windowInsetsPadding(insets)
+                            .windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom))
                     },
                 ) {
-                    saved.SaveableStateProvider(pageKey(now.depth, page)) { PageHost(page, navigation) }
+                    CompositionLocalProvider(LocalBottomClearance provides if (page.edgeToEdge) 0.dp else bottomBar) {
+                        saved.SaveableStateProvider(pageKey(now.depth, page)) { PageHost(page, navigation) }
+                    }
                 }
             }
         }

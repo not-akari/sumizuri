@@ -63,6 +63,7 @@ import com.sumizuri.app.feature.appupdate.AppUpdateNotices
 import com.sumizuri.app.feature.library.continueChapterOf
 import com.sumizuri.app.feature.onboarding.OnboardingScreen
 import com.sumizuri.app.feature.tv.onboarding.TvOnboardingScreen
+import com.sumizuri.app.ui.kit.page.SystemBarsFollower
 import com.sumizuri.app.ui.tv.LocalTv
 import com.sumizuri.app.ui.tv.isTvDevice
 import com.sumizuri.app.ui.tv.keyboardOverOnTv
@@ -146,6 +147,7 @@ fun App(profiles: ProfileHost, requestedTab: Destination? = null, onTabOpened: (
     key(container) {
         CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalProfiles provides profiles) {
             UiRefreshRate()
+            SystemBarsFollower()
             AppContent(container, windowBar, requestedTab, onTabOpened)
         }
     }
