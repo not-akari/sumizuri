@@ -1,6 +1,7 @@
 package com.sumizuri.app.navigation
 
 import com.sumizuri.app.data.nearby.NearbyCode
+import com.sumizuri.app.data.nearby.nearbySupported
 import com.sumizuri.app.data.pair.PairLink
 import io.ktor.http.Url
 import io.ktor.http.parseQueryString
@@ -59,8 +60,9 @@ object AppLinks {
                 true
             }
 
-            // Another device showed its code for nearby sync, and this one pairs with it.
+            // Another device showed its code for nearby sync, and this one pairs with it. A device without nearby sync leaves the link alone.
             "nearby" -> {
+                if (!nearbySupported) return false
                 val code = url.parameters["c"]?.takeIf { NearbyCode.read(it) != null } ?: return false
                 nearby.value = code
                 true

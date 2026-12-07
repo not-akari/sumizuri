@@ -1,6 +1,6 @@
 package com.sumizuri.app.data.nearby
 
-// An iPhone does not sync with nearby devices yet.
+// Nearby sync is for Android and computers only, so an iPhone or iPad shows none of it and syncs through a server.
 actual val nearbySupported: Boolean = false
 
 actual fun openNearbyNet(): NearbyNet? = null
