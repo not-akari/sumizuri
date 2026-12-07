@@ -1,5 +1,7 @@
 package com.sumizuri.app.feature.tv.library
 
+import com.sumizuri.app.data.library.ShowRules
+import com.sumizuri.app.data.library.showName
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.browse.asTitle
@@ -46,7 +48,10 @@ internal fun discoverRows(
     sources: List<InstalledSource>,
     genres: List<String>,
     owned: Set<String>,
+    rules: ShowRules,
 ): Flow<List<FoundRow>> = channelFlow {
+    // The name a title is joined by, its show where the rules join video, or its own name.
+    fun showOf(name: String): String = (if (rules.joins(Kind.Anime)) showName(name, rules) else name).lowercase()
     val lock = Mutex()
     val popular = mutableListOf<FoundRow>()
     val byGenre = linkedMapOf<String, MutableList<Found>>()
@@ -62,7 +67,7 @@ internal fun discoverRows(
                         FoundKind.Genre(name),
                         items
                             .distinctBy {
-                                it.title.name.lowercase()
+                                showOf(it.title.name)
                             }.take(FoundMax),
                     )
                 } +
@@ -71,8 +76,12 @@ internal fun discoverRows(
         send(rows)
     }
 
-    fun fresh(source: InstalledSource, entries: List<SourceEntry>?): List<Found> =
-        entries.orEmpty().filter { it.title.lowercase() !in owned }.map { Found(source, it) }
+    fun fresh(source: InstalledSource, entries: List<SourceEntry>?): List<Found> = entries
+        .orEmpty()
+        .filter {
+            it.title.lowercase() !in owned
+        }.distinctBy { showOf(it.title) }
+        .map { Found(source, it) }
 
     for (installed in sources.filter { it.enabled && it.kind == Kind.Anime }) {
         launch {

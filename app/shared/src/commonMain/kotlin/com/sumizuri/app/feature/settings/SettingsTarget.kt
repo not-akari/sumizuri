@@ -66,6 +66,7 @@ enum class SettingsTarget {
     Privacy,
     AppUpdate,
     ChapterList,
+    ShowRules,
     Trackers,
     TrackerDetails,
     TrackerAniList,
@@ -99,4 +100,5 @@ internal class SettingsPage(
 )
 
 // The pages that are new in this version. The home marks each until it is opened once.
-internal val NewPages = setOf(SettingsTarget.AppUpdate, SettingsTarget.ChapterList, SettingsTarget.Widgets)
+internal val NewPages =
+    setOf(SettingsTarget.AppUpdate, SettingsTarget.ChapterList, SettingsTarget.Widgets, SettingsTarget.ShowRules)
