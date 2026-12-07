@@ -26,7 +26,7 @@ If nothing in your library matches, the search offers to search all sources for 
 
 ### Display
 
-**Settings**, **Display** sets how the library looks:
+**Settings**, **Library look** sets how the library looks:
 
 - The style: a grid, rows, a list or cards, with the cover size, the space between covers and the size of titles.
 - The badges on covers and where they sit, such as unread count and reading progress.
@@ -94,6 +94,6 @@ Open a title to see its details and chapters. From there you can:
 When a source stops working, or you want a title from a better one, move it:
 
 - **Migrate** on the page of a title moves that one.
-- **Settings**, **Migrate titles** finds many titles on other sources and moves them at once. Pick the titles, the order of the sources to search, and the rules, such as how strict the match is, whether to keep the old entry, and whether to copy shelves and favorites.
+- **Settings**, **Switch sources** finds many titles on other sources and moves them at once. Pick the titles, the order of the sources to search, and the rules, such as how strict the match is, whether to keep the old entry, and whether to copy shelves and favorites.
 
 Chapters you read and where you stopped move with the title.

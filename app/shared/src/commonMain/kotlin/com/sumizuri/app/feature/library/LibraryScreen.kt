@@ -3,11 +3,9 @@ package com.sumizuri.app.feature.library
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.items
@@ -75,6 +73,7 @@ import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.LocalHideBottomBar
 import com.sumizuri.app.ui.kit.page.PageGrid
 import com.sumizuri.app.ui.kit.page.fullSpan
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.ui.kit.scroll.PullRefresh
 import com.sumizuri.app.ui.motion.Rise
 import com.sumizuri.app.ui.motion.entrance
@@ -287,7 +286,7 @@ internal fun LibraryScreen(state: LibraryState, calls: LibraryCalls) {
                 // The bar of actions rises from the bottom when titles are picked.
                 Rise(
                     state.selecting,
-                    Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
+                    Modifier.align(Alignment.BottomCenter).windowInsetsPadding(keptNavigationBars()),
                 ) {
                     LibraryPickBottom(state.selected.size, state.titles.size, favorite, pick)
                 }

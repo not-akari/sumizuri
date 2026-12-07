@@ -17,6 +17,7 @@ import com.sumizuri.app.feature.settings.data.StorageImagesRoute
 import com.sumizuri.app.feature.settings.data.StorageReaderRoute
 import com.sumizuri.app.feature.settings.data.StorageRoute
 import com.sumizuri.app.feature.settings.library.ChapterListRoute
+import com.sumizuri.app.feature.settings.library.ShowRulesRoute
 import com.sumizuri.app.feature.settings.library.LibraryUpdatesRoute
 import com.sumizuri.app.feature.settings.look.AppearanceRoute
 import com.sumizuri.app.feature.settings.look.LayoutRoute
@@ -110,6 +111,7 @@ fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (Set
         SettingsTarget.Privacy -> PrivacyRoute(onBack)
         SettingsTarget.AppUpdate -> AppUpdateRoute(onBack)
         SettingsTarget.ChapterList -> ChapterListRoute(onBack)
+        SettingsTarget.ShowRules -> ShowRulesRoute(onBack)
         SettingsTarget.Trackers -> TrackersRoute(onBack, onOpen)
 
         SettingsTarget.TrackerDetails -> TrackerDetailsRoute(onBack)

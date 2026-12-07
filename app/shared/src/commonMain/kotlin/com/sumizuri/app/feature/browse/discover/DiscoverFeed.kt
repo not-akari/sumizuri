@@ -1,5 +1,8 @@
 package com.sumizuri.app.feature.browse.discover
 
+import com.sumizuri.app.data.library.ShowRules
+import com.sumizuri.app.data.library.seasonNumber
+import com.sumizuri.app.data.library.showName
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.browse.asTitle
@@ -39,10 +42,16 @@ private const val GenresAsked = 2
 private const val EmptyTries = 4
 
 // A title a source offers on the Browse page, with the source it came from.
-internal class Pick(val source: InstalledSource, val entry: SourceEntry) : Shown {
+internal class Pick(val source: InstalledSource, val entry: SourceEntry, rules: ShowRules = ShowRules()) : Shown {
     override val key: String = source.id + "|" + entry.url
     override val title: Title = entry.asTitle(source.kind, source.id)
     override val name: String = sameName(entry.title)
+
+    // The show it belongs to, so the seasons and parts of one show take one place where the rules join that kind.
+    val show: String = if (rules.joins(source.kind)) sameName(showName(entry.title, rules)) else name
+
+    // Where it comes among the seasons of its show, the first season or the show alone first.
+    val seasonOrder: Int get() = seasonNumber(null, entry.title) ?: 1
     override val label: String get() = entry.title
     override val from: String get() = source.name
     override val genres: List<String> get() = entry.genres
@@ -128,6 +137,8 @@ internal class Feed(
     private val query: String = "",
     // The sources that take the place of one that runs out, in order.
     reserve: List<InstalledSource> = emptyList(),
+    // How the seasons of one show are found to be one.
+    private val rules: ShowRules = ShowRules(),
 ) {
     private val active = sources.toMutableList()
     private val waiting = ArrayDeque(reserve.filter { r -> sources.none { it.id == r.id } })
@@ -178,27 +189,27 @@ internal class Feed(
         val pages = asked.associate { it.id to (pageOf[it.id] ?: 0) + 1 }
         pageOf.putAll(pages)
         val before = mutable.value.picks
-        val shown = before.mapTo(HashSet()) { it.name }
+        val shown = before.mapTo(HashSet()) { it.show }
         val batch = LinkedHashMap<String, List<Pick>>()
         coroutineScope {
             // A source that runs out or fails is replaced at once by the next one waiting, which is asked for its first page in this same round, so the list never waits for the next scroll to go on.
             fun ask(installed: InstalledSource, page: Int) {
                 launch {
                     val answer = withTimeoutOrNull(ListAskMs.milliseconds) { fetch(installed, page) }
-                    val got = answer.orEmpty().map { Pick(installed, it) }
+                    val got = answer.orEmpty().map { Pick(installed, it, rules) }
                     val next = lock.withLock {
                         // A page that failed or took too long is asked again next time, and only a source that failed twice in a row is let go. One that answered with nothing new has no more.
                         val failedTimes = if (answer == null) (failures[installed.id] ?: 0) + 1 else 0
                         failures[installed.id] = failedTimes
                         if (answer == null && failedTimes < FailsBeforeGone) pageOf[installed.id] = page - 1
                         val gaveUp = answer == null && failedTimes >= FailsBeforeGone
-                        val ranOut = gaveUp || (answer != null && got.none { it.name !in shown })
+                        val ranOut = gaveUp || (answer != null && got.none { it.show !in shown })
                         if (ranOut) {
                             done += installed.id
                         } else if (got.isNotEmpty()) {
                             batch[installed.id] = got
                         }
-                        val fresh = turns(batch.values.toList()).filter { it.name !in shown }.distinctBy { it.name }
+                        val fresh = oneEachShow(turns(batch.values.toList()).filter { it.show !in shown })
                         mutable.update { it.copy(picks = before + fresh) }
                         if (ranOut) {
                             waiting.removeFirstOrNull()?.also {
@@ -300,6 +311,10 @@ internal class Feed(
         }
     }
 }
+
+// One title for each show, in the place the show first came, and the earliest season of it that came.
+private fun oneEachShow(picks: List<Pick>): List<Pick> =
+    picks.groupBy { it.show }.values.map { same -> same.minBy { it.seasonOrder } }
 
 // Lists taken in turn, one from each, with the same title kept once.
 private fun <T> turns(lists: List<List<T>>): List<T> {

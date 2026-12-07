@@ -10,6 +10,7 @@ import com.sumizuri.app.data.browse.OwnFolder
 import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.data.browse.foldersOf
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.ShowRules
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.sources.RepoRepository
@@ -20,12 +21,14 @@ import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -68,7 +71,11 @@ internal class DiscoverViewModel(
     updates: SourceUpdates,
     private val layouts: BrowseLayouts,
     repos: RepoRepository,
+    showRules: Flow<ShowRules>,
 ) : ViewModel() {
+    // How the seasons of one show are joined, as the lists are made. A change asks the sources again, so what is shown follows it.
+    private val rules = showRules.stateIn(viewModelScope, SharingStarted.Eagerly, ShowRules())
+
     private val kind = MutableStateFlow<Kind?>(null)
     private val source = MutableStateFlow<String?>(null)
     private val round = MutableStateFlow(0)
@@ -151,7 +158,16 @@ internal class DiscoverViewModel(
             val now = specs.associate { spec ->
                 spec.key to feeds.getOrPut(spec.key) {
                     // A list asks for its first page only once its part comes into sight, so the page starts with what is on screen and the rest follow as it scrolls.
-                    Feed(manager, spec.sources, spec.list, spec.genres, viewModelScope, spec.query, spec.reserve)
+                    Feed(
+                        manager,
+                        spec.sources,
+                        spec.list,
+                        spec.genres,
+                        viewModelScope,
+                        spec.query,
+                        spec.reserve,
+                        rules.value,
+                    )
                 }
             }
             // Going back to a choice shows its lists at once, but a long visit through many sources keeps only the newest lists.
@@ -202,6 +218,7 @@ internal class DiscoverViewModel(
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), DiscoverState())
 
     init {
+        viewModelScope.launch { rules.drop(1).collect { onRefresh() } }
         viewModelScope.launch { kind.value = session.browseKind()?.takeIf { it >= 0 }?.let { Kind.fromCode(it) } }
     }
 

@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,6 +45,7 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.title_continue_next
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGutter
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.motion.Rise
 import com.sumizuri.app.ui.text.displayName
@@ -156,7 +155,7 @@ internal fun PhoneTitle(
         val target = state.target
         Rise(
             past && state.readable && target != null && !state.selecting,
-            Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(16.dp),
+            Modifier.align(Alignment.BottomEnd).windowInsetsPadding(keptNavigationBars()).padding(16.dp),
         ) {
             if (target != null) {
                 ExtendedFloatingActionButton(
