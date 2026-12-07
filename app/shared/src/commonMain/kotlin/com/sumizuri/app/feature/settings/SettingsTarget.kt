@@ -13,6 +13,7 @@ import org.jetbrains.compose.resources.StringResource
 enum class SettingsTarget {
     Appearance,
     AppIcon,
+    Widgets,
     Layout,
     Tabs,
     LibraryDisplay,
@@ -98,4 +99,4 @@ internal class SettingsPage(
 )
 
 // The pages that are new in this version. The home marks each until it is opened once.
-internal val NewPages = setOf(SettingsTarget.AppUpdate, SettingsTarget.ChapterList)
+internal val NewPages = setOf(SettingsTarget.AppUpdate, SettingsTarget.ChapterList, SettingsTarget.Widgets)

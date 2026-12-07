@@ -3,7 +3,7 @@ package com.sumizuri.app.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -49,15 +49,29 @@ private const val MostNames = 20
 
 private val Edge = 12.dp
 
+// The sizes the widgets are shown at before they are put down, as they first land on a phone.
+private val PreviewSize = DpSize(270.dp, 270.dp)
+private val ListPreviewSize = DpSize(180.dp, 180.dp)
+
 // The titles with new chapters, newest first, with how many there are in all and a button that checks for more.
 open class NewsWidget(private val compact: Boolean = false) : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) = provideFeed(
+    // The picker of widgets shows it with the real titles, at the size it is put down at.
+    override val previewSizeMode = SizeMode.Responsive(setOf(previewSize))
+
+    val previewSize: DpSize get() = if (compact) ListPreviewSize else PreviewSize
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) = show(context, live = true)
+
+    override suspend fun providePreview(context: Context, widgetCategory: Int) = show(context, live = false)
+
+    private suspend fun show(context: Context, live: Boolean): Nothing = provideFeed(
         context,
+        live,
         { WidgetFeed.newsFeed(context, if (compact) MostNames else MostTitles, covers = !compact) },
     ) { feed, theme ->
-        val checking by Widgets.checking.collectAsState()
+        val checking = live && Widgets.checking.collectAsState().value
         NewsContent(feed, theme, checking, compact)
     }
 }
@@ -96,7 +110,12 @@ private fun NewsContent(feed: NewsFeed, theme: WidgetTheme, checking: Boolean, c
                 ) {
                     Text(
                         feed.head,
-                        style = TextStyle(color = theme.text, fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                        style = TextStyle(
+                            color = theme.text,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = theme.heading,
+                        ),
                         maxLines = 1,
                     )
                     if (feed.count > 0) {
@@ -131,7 +150,7 @@ private fun NewsContent(feed: NewsFeed, theme: WidgetTheme, checking: Boolean, c
             if (checking) {
                 Text(
                     feed.busy,
-                    style = TextStyle(color = theme.accent, fontSize = 11.sp),
+                    style = TextStyle(color = theme.accent, fontSize = 11.sp, fontFamily = theme.font),
                     maxLines = 1,
                     modifier = GlanceModifier.padding(start = 4.dp),
                 )
@@ -162,10 +181,19 @@ private fun NewsRow(item: WidgetTitle, theme: WidgetTheme) {
         Column(GlanceModifier.defaultWeight()) {
             Text(
                 item.name,
-                style = TextStyle(color = theme.text, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(
+                    color = theme.text,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = theme.font,
+                ),
                 maxLines = 1,
             )
-            Text(item.line, style = TextStyle(color = theme.muted, fontSize = 12.sp), maxLines = 1)
+            Text(
+                item.line,
+                style = TextStyle(color = theme.muted, fontSize = 12.sp, fontFamily = theme.font),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -183,14 +211,24 @@ private fun NewsNameRow(item: WidgetTitle, theme: WidgetTheme) {
     ) {
         Text(
             item.name,
-            style = TextStyle(color = theme.text, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(
+                color = theme.text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = theme.font,
+            ),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
         Spacer(GlanceModifier.width(8.dp))
         Text(
             item.badge,
-            style = TextStyle(color = theme.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(
+                color = theme.accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = theme.font,
+            ),
             maxLines = 1,
         )
     }

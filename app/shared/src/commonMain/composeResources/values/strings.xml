@@ -1025,6 +1025,19 @@
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>
     </plurals>
+    <string name="home_widgets_title">Home screen widgets</string>
+    <string name="home_widgets_hint">Your reading on the home screen</string>
+    <string name="home_widgets_add">Add</string>
+    <string name="home_widgets_how_android">Touch and hold an empty spot on your home screen, tap Widgets, then find Sumizuri.</string>
+    <string name="home_widgets_how_ios">Touch and hold an empty spot on your home screen, tap Edit, then Add Widget, then find Sumizuri.</string>
+    <string name="home_widget_continue">Continue reading</string>
+    <string name="home_widget_continue_hint">The titles you read last. Tap one to read on.</string>
+    <string name="home_widget_news">New chapters</string>
+    <string name="home_widget_news_hint">Titles in your library with new chapters, with a button to check for more.</string>
+    <string name="home_widget_news_list">New chapters list</string>
+    <string name="home_widget_news_list_hint">Titles with new chapters as a short list of names, with no covers.</string>
+    <string name="home_widget_year">Reading year</string>
+    <string name="home_widget_year_hint">Your year of reading, your streak, today, and more as it grows.</string>
     <string name="update_shelves_hint">Exclude individual shelves from update checks.</string>
     <string name="chapter_list_oldest">Sort oldest first</string>
     <string name="chapter_list_oldest_hint">Show the first chapter at the top.</string>

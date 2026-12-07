@@ -16,6 +16,7 @@ import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.day_this_week
 import com.sumizuri.app.shared.resources.history_empty
 import com.sumizuri.app.shared.resources.library_continue
 import com.sumizuri.app.shared.resources.lock_title
@@ -23,6 +24,7 @@ import com.sumizuri.app.shared.resources.nav_updates
 import com.sumizuri.app.shared.resources.notice_checking
 import com.sumizuri.app.shared.resources.shortcut_refresh
 import com.sumizuri.app.shared.resources.stats_current_streak
+import com.sumizuri.app.shared.resources.stats_longest_streak
 import com.sumizuri.app.shared.resources.stats_today
 import com.sumizuri.app.shared.resources.widget_new
 import com.sumizuri.app.shared.resources.widget_no_news
@@ -33,7 +35,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
-// One title on a widget: its name, a short line under it, its cover, the link a tap opens, and a short mark for the compact list such as 3 new.
+// One title on a widget: its name, a short line under it, its cover, the link a tap opens, a short mark for the compact list such as 3 new, and for the first title read a larger cover that a small widget fills itself with.
 data class WidgetTitle(
     val id: Long,
     val name: String,
@@ -41,6 +43,7 @@ data class WidgetTitle(
     val cover: Bitmap?,
     val link: String,
     val badge: String = "",
+    val poster: Bitmap? = null,
 )
 
 // What the Continue widget shows: the titles read last, or a note when there are none or the app is locked.
@@ -57,14 +60,14 @@ data class NewsFeed(
     val items: List<WidgetTitle>,
 )
 
-// What the Reading year widget shows: the streak, today and the chapters read on each day.
+// One number of the Reading year widget with the word under it.
+data class YearFigure(val value: Int, val label: String)
+
+// What the Reading year widget shows: the streak and today first, then this week and the longest streak where there is room, and the chapters read on each day.
 data class YearFeed(
     val locked: Boolean,
     val note: String,
-    val streak: Int,
-    val streakLabel: String,
-    val today: Int,
-    val todayLabel: String,
+    val figures: List<YearFigure>,
     val daily: Map<Long, Int>,
     val day: Long,
 )
@@ -72,36 +75,45 @@ data class YearFeed(
 // Covers on a widget travel to the home screen app in one parcel, which breaks when it gets too big, so they are small and are read without a see-through part.
 private const val ContinueCoverWidth = 144
 private const val NewsCoverWidth = 96
+private const val PosterCoverWidth = 360
 
 // Reads what the widgets show from the open profile, with the same hiding the app does: nothing while it is locked, and no titles for adults while they are hidden.
 object WidgetFeed {
+    // Whether the app is locked, which the previews of the widgets follow too.
+    suspend fun locked(): Boolean = withContext(Dispatchers.IO) {
+        WidgetReads.locked(AndroidApp.profiles().container.value)
+    }
+
     suspend fun continueFeed(context: Context, most: Int): ContinueFeed = withContext(Dispatchers.IO) {
         val container = AndroidApp.profiles().container.value
         val head = getString(Res.string.library_continue)
         if (WidgetReads.locked(container)) {
             return@withContext ContinueFeed(true, head, getString(Res.string.lock_title), emptyList())
         }
-        val items = WidgetReads.reading(container, most).map { (title, line) ->
-            WidgetTitle(
-                title.id,
-                title.name,
-                line,
-                coverOf(context, container, title.coverUrl, ContinueCoverWidth),
-                AppLinks.titleLink(title.id, read = true),
-            )
+        val items = WidgetReads.reading(container, most).mapIndexed { index, (title, line) ->
+            // The first cover is read large once, and the small one is made from it.
+            val poster = if (index == 0) coverOf(context, container, title.coverUrl, PosterCoverWidth) else null
+            val cover =
+                poster?.let { Bitmap.createScaledBitmap(it, ContinueCoverWidth, ContinueCoverWidth * 3 / 2, true) }
+                    ?: coverOf(context, container, title.coverUrl, ContinueCoverWidth)
+            WidgetTitle(title.id, title.name, line, cover, AppLinks.titleLink(title.id, read = true), poster = poster)
         }
         ContinueFeed(false, head, if (items.isEmpty()) getString(Res.string.history_empty) else "", items)
     }
 
     suspend fun yearFeed(): YearFeed = withContext(Dispatchers.IO) {
         val container = AndroidApp.profiles().container.value
-        val streak = getString(Res.string.stats_current_streak)
-        val today = getString(Res.string.stats_today)
         if (WidgetReads.locked(container)) {
-            return@withContext YearFeed(true, getString(Res.string.lock_title), 0, streak, 0, today, emptyMap(), 0)
+            return@withContext YearFeed(true, getString(Res.string.lock_title), emptyList(), emptyMap(), 0)
         }
         val stats = WidgetReads.stats(container)
-        YearFeed(false, "", stats.currentStreak, streak, stats.chaptersToday, today, stats.daily, stats.today)
+        val figures = listOf(
+            YearFigure(stats.currentStreak, getString(Res.string.stats_current_streak)),
+            YearFigure(stats.chaptersToday, getString(Res.string.stats_today)),
+            YearFigure(stats.chaptersThisWeek, getString(Res.string.day_this_week)),
+            YearFigure(stats.longestStreak, getString(Res.string.stats_longest_streak)),
+        )
+        YearFeed(false, "", figures, stats.daily, stats.today)
     }
 
     // The compact list has no covers, so it does not read them.

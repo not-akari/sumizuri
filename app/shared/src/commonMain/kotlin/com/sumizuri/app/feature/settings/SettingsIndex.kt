@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -194,10 +195,13 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material.icons.outlined.AppShortcut
 import com.sumizuri.app.data.AppIcons
+import com.sumizuri.app.data.widget.HomeWidgets
 import com.sumizuri.app.data.appIconsShown
 import com.sumizuri.app.shared.resources.app_icon
 import com.sumizuri.app.shared.resources.app_icon_hint_short
 import com.sumizuri.app.shared.resources.experimental_show
+import com.sumizuri.app.shared.resources.home_widgets_hint
+import com.sumizuri.app.shared.resources.home_widgets_title
 
 // The pages of the settings with what each is set to now. This list is the one place that says which pages there are, so the home and the search both come from it. The words a search can find inside a page are the names of the settings in it.
 @Composable
@@ -230,6 +234,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         // Look: what the app looks like and how it is laid out, with what each is set to.
         add(page(SettingsGroup.Look, Icons.Outlined.Palette, stringResource(Res.string.settings_appearance), "${now.themeName} · $theme", listOf(Res.string.settings_theme, Res.string.settings_mode, Res.string.settings_oled, Res.string.settings_oled_glow, Res.string.theme_new, Res.string.theme_import), SettingsTarget.Appearance))
         if (appIconsShown && AppIcons.supported) add(page(SettingsGroup.Look, Icons.Outlined.AppShortcut, stringResource(Res.string.app_icon), stringResource(Res.string.app_icon_hint_short), emptyList(), SettingsTarget.AppIcon))
+        if (HomeWidgets.offered.isNotEmpty()) add(page(SettingsGroup.Look, Icons.Outlined.Widgets, stringResource(Res.string.home_widgets_title), stringResource(Res.string.home_widgets_hint), HomeWidgets.offered.map { it.title }, SettingsTarget.Widgets))
         add(page(SettingsGroup.Look, Icons.Outlined.Dashboard, stringResource(Res.string.settings_layout), "${now.language} · $navigation", listOf(Res.string.settings_language, Res.string.settings_compact_lists, Res.string.settings_reduce_motion, Res.string.page_motion, Res.string.page_stagger, Res.string.settings_nav_style, Res.string.nav_tabs_title, Res.string.settings_home_parts), SettingsTarget.Layout))
 
         // Library: how it is shown, its shelves and its checks for new chapters.
