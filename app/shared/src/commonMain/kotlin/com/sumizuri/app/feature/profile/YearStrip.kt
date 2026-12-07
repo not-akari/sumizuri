@@ -56,10 +56,15 @@ internal fun YearStrip(stats: ReadingStats, modifier: Modifier = Modifier) {
 }
 
 // The cells of the strip, a column for each week, which the widget of the home screen draws too.
-internal fun DrawScope.drawYearCells(counts: List<Int>, weeks: Int, empty: Color, ink: Color) {
+internal fun DrawScope.drawYearCells(
+    counts: List<Int>,
+    weeks: Int,
+    empty: Color,
+    ink: Color,
+    peak: Int = counts.maxOrNull()?.coerceAtLeast(1) ?: 1,
+) {
     val cell = size.width / weeks
     val gap = cell * 0.18f
-    val peak = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
     counts.forEachIndexed { index, count ->
         drawRoundRect(
             color = if (count == 0) empty else ink.copy(alpha = 0.25f + 0.75f * sqrt(count.toFloat() / peak)),

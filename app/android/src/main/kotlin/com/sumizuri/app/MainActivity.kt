@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
             // The widgets show what was read and the look in use once the person is back on the home screen.
             Widgets.keepLook(this, AppStart.look)
             Widgets.refresh(this)
+            Widgets.keepPreviews(this)
         }
     }
 

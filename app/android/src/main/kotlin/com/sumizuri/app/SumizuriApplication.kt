@@ -13,6 +13,7 @@ import com.sumizuri.app.data.db.legacyDatabaseFile
 import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.source.browser.page.AndroidRenderPageFactory
+import com.sumizuri.app.widget.WidgetPins
 import com.sumizuri.app.widget.Widgets
 import okio.Path.Companion.toPath
 
@@ -38,6 +39,8 @@ class SumizuriApplication : Application() {
         AndroidApp.context = this
         AndroidApp.profiles = { profiles }
         AndroidApp.libraryChanged = { Widgets.refresh(this) }
+        // The TV app shares this code but has no widgets.
+        if (!AndroidApp.tvApp) AndroidApp.widgets = WidgetPins(this)
         AppLog.info("app", "android start")
     }
 }
