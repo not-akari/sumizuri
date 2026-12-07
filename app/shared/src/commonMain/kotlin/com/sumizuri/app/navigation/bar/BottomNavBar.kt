@@ -2,9 +2,7 @@ package com.sumizuri.app.navigation.bar
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.ui.kit.card.Hairline
 import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 
 // The bar along the bottom edge, with every tab the same width.
 @Composable
@@ -39,7 +38,7 @@ internal fun BottomNavBar(
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(
-                        WindowInsets.navigationBars,
+                        keptNavigationBars(),
                     ).padding(vertical = 8.dp)
                     .inkLayer(marker, vertical = false, fill, ring),
             ) {

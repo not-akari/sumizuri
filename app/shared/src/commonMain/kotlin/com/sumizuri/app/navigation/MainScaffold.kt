@@ -6,9 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.navigation.bar.BottomNavBar
 import com.sumizuri.app.navigation.bar.IslandMetrics
 import com.sumizuri.app.navigation.bar.IslandNavBar
@@ -60,7 +62,7 @@ fun MainScaffold(
             val page = Modifier.swipeTabs(swipeHere && shown in Bottom, tabs, selected, onSelect)
             when (shown) {
                 NavStyle.Island -> {
-                    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    val bottom = keptNavigationBars().asPaddingValues().calculateBottomPadding()
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalBottomClearance provides if (hidden) bottom else bottom + IslandMetrics.Reach) {
                             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).then(page)) { content() }
@@ -81,12 +83,17 @@ fun MainScaffold(
                 }
 
                 // The tabs down the side are drawn over everything by SideNav, so the page only keeps clear of them.
+                // The page runs under the bar of the system at the bottom and its lists keep that room at their end. Only the keyboard pushes it up.
                 NavStyle.Rail, NavStyle.Drawer -> Box(
                     Modifier
                         .fillMaxSize()
                         .padding(start = LocalSideNavWidth.current)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom)),
-                ) { content() }
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
+                        .windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom)),
+                ) {
+                    val bottom = keptNavigationBars().exclude(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
+                    CompositionLocalProvider(LocalBottomClearance provides bottom) { content() }
+                }
             }
         }
     }
