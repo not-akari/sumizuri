@@ -7,14 +7,14 @@ private val NoteWords = setOf(
 )
 
 // A note in round or square brackets.
-private val Bracketed = Regex("[(\\[]([^)\\]]*)[)\\]]")
+internal val Bracketed = Regex("[(\\[]([^)\\]]*)[)\\]]")
 
 // A dub or a language named at the very end of a name without brackets, such as Attack on Titan English Dub. A bare Sub is left alone, as a name may end in it.
-private val TrailingNote =
+internal val TrailingNote =
     Regex("(?i)[\\s:-]+(?:(?:english|eng|japanese)\\s+)?(?:dubbed|subbed|dub)$|[\\s:-]+(?:english|eng)\\s+sub$")
 
 // A part or a cour with its number at the very end, such as Season 1 Part 2 or Cour 2. A name such as Part of Us has no number after the word and is left alone.
-private val TrailingPart =
+internal val TrailingPart =
     Regex("(?i)[\\s:-]+(?:part|cour)\\s*\\d+(?:\\s*of\\s*\\d+)?$|[\\s:-]+\\d+(?:st|nd|rd|th)\\s+(?:part|cour)$")
 
 // The first season named at the very end, such as Black Clover Season 1, which is listed under the name of the show alone.
@@ -37,13 +37,13 @@ internal fun seasonQueries(name: String): List<String> {
 }
 
 // Whether the words in brackets only tell the sound, the subtitles or the cut.
-private fun isNote(inside: String): Boolean {
+internal fun isNote(inside: String): Boolean {
     val words = inside.lowercase().split(NotWord).filter { it.isNotEmpty() }
     return words.isNotEmpty() && words.all { it in NoteWords }
 }
 
 // Spaces made single and marks left at the ends taken off.
-private fun String.tidy(): String = replace(Spaces, " ").trim().trimEnd(':', '-', ',').trim()
+internal fun String.tidy(): String = replace(Spaces, " ").trim().trimEnd(':', '-', ',').trim()
 
 // The season a part belongs to, such as Season 1 for Season 1 Part 2, or null when the name does not end in a part with its number.
 internal fun partOf(name: String): String? {

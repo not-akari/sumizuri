@@ -45,6 +45,7 @@ import com.sumizuri.app.data.settings.ReaderSettingsRepository
 import com.sumizuri.app.data.settings.SearchHistory
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.settings.SettingsRepository
+import com.sumizuri.app.data.settings.ShowRulesRepository
 import com.sumizuri.app.data.settings.ThemeRepository
 import com.sumizuri.app.data.sources.DatabaseHostStore
 import com.sumizuri.app.data.sources.RepoRepository
@@ -169,6 +170,9 @@ class AppContainer(
     val themes = ThemeRepository(database)
     val updatesPrefs = FeedPrefsRepository(database, "updates")
     val historyPrefs = FeedPrefsRepository(database, "history")
+
+    // The rules that join the seasons of one show on Browse.
+    val showRules = ShowRulesRepository(database)
     val restorer = BackupRestorer(database, categories, sources, carry)
     val backupWriter = BackupWriter(database)
     val matcher = SourceMatcher(database, library, sources, manager, carry)

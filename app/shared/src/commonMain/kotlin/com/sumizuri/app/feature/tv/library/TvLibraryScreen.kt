@@ -72,7 +72,8 @@ internal fun TvLibraryRoute(
     onOpenFound: (Found) -> Unit,
 ) {
     val container = LocalAppContainer.current
-    val model = viewModel { TvLibraryModel(container.library, container.sources, container.manager) }
+    val model =
+        viewModel { TvLibraryModel(container.library, container.sources, container.manager, container.showRules) }
     val rows by model.rows.collectAsStateWithLifecycle()
     val found by model.found.collectAsStateWithLifecycle()
     val shown = rows ?: return

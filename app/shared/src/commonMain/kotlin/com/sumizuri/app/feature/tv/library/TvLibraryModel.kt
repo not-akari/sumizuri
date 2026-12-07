@@ -7,6 +7,7 @@ import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.LibraryEntry
 import com.sumizuri.app.data.model.library.LibrarySortField
+import com.sumizuri.app.data.settings.ShowRulesRepository
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.source.SourceManager
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,7 @@ internal class TvLibraryModel(
     library: LibraryRepository,
     private val sources: SourceRepository,
     private val manager: SourceManager,
+    private val showRules: ShowRulesRepository,
 ) : ViewModel() {
     val rows: StateFlow<List<TvRow>?> = library
         .entries(
@@ -95,7 +97,7 @@ internal class TvLibraryModel(
         val read = rows.filterNotNull().first()
         val owned = read.flatMap { it.entries }.map { it.title.name.lowercase() }.toSet()
         val genres = read.mapNotNull { (it.kind as? TvRowKind.Genre)?.name }.take(FoundGenres)
-        emitAll(discoverRows(manager, sources.installed.first(), genres, owned))
+        emitAll(discoverRows(manager, sources.installed.first(), genres, owned, showRules.rules.first()))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(60.seconds), emptyList())
 }
 
