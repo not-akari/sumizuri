@@ -34,6 +34,9 @@ import kotlin.time.Duration.Companion.seconds
 private const val OpenBeaconMs = 2_000L
 private const val QuietBeaconMs = 20_000L
 
+// How many beacons of an open page go by between two that also go to each address around.
+private const val SweepEvery = 5
+
 // How long a device stays in the list after its last beacon, by how often it sends them.
 private const val OpenStaleMs = 8_000L
 private const val QuietStaleMs = 50_000L
@@ -148,9 +151,15 @@ class NearbyHub(
     }
 
     private suspend fun beacons(net: NearbyNet) {
+        var round = 0
+        var wasOpen = false
         while (true) {
-            runCatching { net.announce(beacon(net), knownHosts()) }
             val open = pageOpen
+            // While the page is open the beacon also goes to each address around, now and then, for routers that drop broadcasts between phones.
+            round = if (open && !wasOpen) 0 else round + 1
+            wasOpen = open
+            val sweep = open && round % SweepEvery == 0
+            runCatching { net.announce(beacon(net), if (sweep) knownHosts() + net.neighbors else knownHosts()) }
             // A page that opens or closes sends a beacon at once, so the other devices see the change.
             withTimeoutOrNull(if (open) OpenBeaconMs else QuietBeaconMs) { pages.first { (it > 0) != open } }
         }
@@ -182,6 +191,7 @@ class NearbyHub(
         if (!isHomeAddress(address)) return
         val now = nowMillis()
         val was = heardPeers.value[beacon.id]
+        if (was == null) AppLog.info("nearby", "heard a ${beacon.type} device at $address")
         heardPeers.update {
             it + (beacon.id to NearbyPeer(beacon.id, beacon.name.take(64), beacon.type, address, beacon.open, now))
         }

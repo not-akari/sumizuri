@@ -64,6 +64,7 @@ actual fun openNearbyNet(): NearbyNet? = runCatching {
         beacons ?: DatagramSocket().apply { broadcast = true },
         beacons != null,
         "$here:${server.localPort}",
+        neighborsOf(here),
     )
 }.getOrNull()
 
@@ -72,6 +73,7 @@ private class SocketNet(
     private val beacons: DatagramSocket,
     private val hears: Boolean,
     override val address: String,
+    override val neighbors: List<String>,
 ) : NearbyNet {
     override val heard: Flow<HeardBeacon> = flow {
         if (!hears) return@flow
@@ -142,6 +144,24 @@ private fun broadcastAddresses(): List<String> = runCatching {
             val name = (face.name + " " + face.displayName.orEmpty()).lowercase()
             face.isUp && !face.isLoopback && !face.isVirtual && VirtualNames.none { it in name }
         }.flatMap { face -> face.interfaceAddresses.mapNotNull { it.broadcast?.hostAddress } }
+}.getOrDefault(emptyList())
+
+// The other addresses of the network of this address, at most the 254 of its own block of 256, which is where the devices of a home are.
+private fun neighborsOf(here: String): List<String> = runCatching {
+    val own = InetAddress.getByName(here)
+    val prefix = NetworkInterface
+        .getByInetAddress(own)
+        ?.interfaceAddresses
+        ?.firstOrNull { it.address == own }
+        ?.networkPrefixLength
+        ?.toInt() ?: 24
+    val bits = prefix.coerceIn(24, 30)
+    val value = own.address.fold(0L) { all, byte -> (all shl 8) or (byte.toLong() and 0xFF) }
+    val size = 1L shl (32 - bits)
+    val first = value and (size - 1).inv()
+    (first + 1 until first + size - 1)
+        .filter { it != value }
+        .map { listOf(it shr 24, it shr 16, it shr 8, it).joinToString(".") { part -> (part and 0xFF).toString() } }
 }.getOrDefault(emptyList())
 
 // Frames on a socket, each its length in four bytes and then its bytes.
