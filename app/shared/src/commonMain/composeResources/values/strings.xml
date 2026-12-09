@@ -748,6 +748,9 @@
     </plurals>
     <string name="nav_profile">Profile</string>
     <string name="updates_marked">Marked as read</string>
+    <string name="updates_clear">Clear without reading</string>
+    <string name="updates_clear_all">Clear all updates</string>
+    <string name="updates_cleared">Cleared from updates</string>
     <string name="undo">Undo</string>
     <string name="feed_mark_day_read">Mark day as read</string>
     <string name="feed_row_cards">Cards</string>

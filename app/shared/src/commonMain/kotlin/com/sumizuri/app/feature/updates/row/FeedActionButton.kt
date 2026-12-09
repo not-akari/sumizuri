@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.history_remove
 import com.sumizuri.app.shared.resources.selection_mark_read
+import com.sumizuri.app.shared.resources.updates_clear
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import org.jetbrains.compose.resources.stringResource
@@ -34,7 +35,7 @@ internal fun FeedActionButton(action: FeedAction, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
-    val remove = action == FeedAction.Remove
+    val remove = action != FeedAction.MarkRead
     val ms = motionMs(AppMotion.Fast)
     val pop by animateFloatAsState(
         if (hovered) 1.15f else 1f,
@@ -54,7 +55,13 @@ internal fun FeedActionButton(action: FeedAction, onClick: () -> Unit) {
     IconButton(onClick, interactionSource = source) {
         Icon(
             if (remove) Icons.Outlined.Close else Icons.Outlined.DoneAll,
-            stringResource(if (remove) Res.string.history_remove else Res.string.selection_mark_read),
+            stringResource(
+                when (action) {
+                    FeedAction.MarkRead -> Res.string.selection_mark_read
+                    FeedAction.Remove -> Res.string.history_remove
+                    FeedAction.Clear -> Res.string.updates_clear
+                },
+            ),
             Modifier
                 .size(if (remove) 18.dp else 20.dp)
                 .graphicsLayer {
@@ -66,5 +73,5 @@ internal fun FeedActionButton(action: FeedAction, onClick: () -> Unit) {
     }
 }
 
-// What the button at the end of a feed row does: marks it read on the updates page, takes it out of the list on the history page.
-enum class FeedAction { MarkRead, Remove }
+// What a button at the end of a feed row does: marks it read or clears it without reading on the updates page, takes it out of the list on the history page.
+enum class FeedAction { MarkRead, Remove, Clear }

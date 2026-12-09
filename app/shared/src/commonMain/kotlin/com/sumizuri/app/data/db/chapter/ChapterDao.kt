@@ -53,6 +53,7 @@ interface ChapterDao {
         AND c.publishedAt >= t.addedAt - 86400000
         AND t.sourceId IN (SELECT id FROM source WHERE enabled = 1)
         AND NOT EXISTS (SELECT 1 FROM progress p WHERE p.chapterId = c.id AND p.read = 1)
+        AND c.updateCleared = 0
         ORDER BY c.publishedAt DESC LIMIT :limit
         """,
     )
@@ -79,6 +80,7 @@ interface ChapterDao {
         WHERE t.inLibrary = 1
         AND t.sourceId IN (SELECT id FROM source WHERE enabled = 1)
         AND NOT EXISTS (SELECT 1 FROM progress p WHERE p.chapterId = c.id AND p.read = 1)
+        AND c.updateCleared = 0
         """,
     )
     fun observeUnreadUpdateCount(): Flow<Int>
@@ -91,6 +93,7 @@ interface ChapterDao {
         WHERE t.inLibrary = 1 AND t.kind = :kind
         AND t.sourceId IN (SELECT id FROM source WHERE enabled = 1)
         AND NOT EXISTS (SELECT 1 FROM progress p WHERE p.chapterId = c.id AND p.read = 1)
+        AND c.updateCleared = 0
         """,
     )
     fun observeUnreadUpdateCountOfKind(kind: Int): Flow<Int>
@@ -112,6 +115,23 @@ interface ChapterDao {
 
     @Query("UPDATE chapter SET bookmarked = :bookmarked WHERE id IN (:ids)")
     suspend fun setBookmarkedMany(ids: List<Long>, bookmarked: Boolean)
+
+    @Query("UPDATE chapter SET updateCleared = :cleared WHERE id IN (:ids)")
+    suspend fun setUpdateCleared(ids: List<Long>, cleared: Boolean)
+
+    // Every chapter the updates page counts as new, with no limit, so all of them can be cleared at once.
+    @Query(
+        """
+        SELECT c.id FROM chapter c
+        CROSS JOIN title t ON t.id = c.titleId
+        WHERE c.publishedAt > 0 AND t.inLibrary = 1
+        AND c.publishedAt >= t.addedAt - 86400000
+        AND t.sourceId IN (SELECT id FROM source WHERE enabled = 1)
+        AND NOT EXISTS (SELECT 1 FROM progress p WHERE p.chapterId = c.id AND p.read = 1)
+        AND c.updateCleared = 0
+        """,
+    )
+    suspend fun unreadUpdateIds(): List<Long>
 
     // The chapters of a title with a lower number than this one.
     @Query("SELECT id FROM chapter WHERE titleId = :titleId AND number < :number")

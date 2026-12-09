@@ -46,6 +46,7 @@ internal fun UpdateTimelineRow(
     onOpen: () -> Unit,
     onAction: () -> Unit,
     action: FeedAction = FeedAction.MarkRead,
+    onClear: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val line = colors.outlineVariant
@@ -110,6 +111,7 @@ internal fun UpdateTimelineRow(
                 )
             }
         }
+        if (onClear != null) FeedActionButton(FeedAction.Clear, onClear)
         FeedActionButton(action, onAction)
     }
 }
