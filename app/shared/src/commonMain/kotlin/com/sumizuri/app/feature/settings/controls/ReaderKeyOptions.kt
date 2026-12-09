@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.settings.controls
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.core.DeviceFeatures
 import com.sumizuri.app.data.model.controls.ReaderControls
 import com.sumizuri.app.data.model.controls.ScrollSteps
 import com.sumizuri.app.shared.resources.Res
@@ -24,20 +25,23 @@ import kotlin.math.roundToInt
 // The settings of the reader that sit with its keys: the volume keys of a phone, the long tap on a page, and how far the long scroll moves for a key or a tap.
 @Composable
 internal fun ReaderKeyOptions(reader: ReaderControls, onReader: ((ReaderControls) -> ReaderControls) -> Unit) {
-    SettingsSection(Res.string.volume_keys_title) {
-        padded {
-            SwitchSetting(Res.string.volume_keys, reader.volumeKeys, { on ->
-                onReader {
-                    it.withVolumeKeys(on)
-                }
-            }, Res.string.volume_keys_hint)
-        }
-        padded {
-            SwitchSetting(Res.string.volume_keys_invert, reader.volumeInverted, { on ->
-                onReader {
-                    it.withVolumeInverted(on)
-                }
-            }, Res.string.volume_keys_invert_hint, enabled = reader.volumeKeys)
+    // Only a phone with volume keys gets them.
+    if (DeviceFeatures.volumeKeys) {
+        SettingsSection(Res.string.volume_keys_title) {
+            padded {
+                SwitchSetting(Res.string.volume_keys, reader.volumeKeys, { on ->
+                    onReader {
+                        it.withVolumeKeys(on)
+                    }
+                }, Res.string.volume_keys_hint)
+            }
+            padded {
+                SwitchSetting(Res.string.volume_keys_invert, reader.volumeInverted, { on ->
+                    onReader {
+                        it.withVolumeInverted(on)
+                    }
+                }, Res.string.volume_keys_invert_hint, enabled = reader.volumeKeys)
+            }
         }
     }
     SettingsSection {
