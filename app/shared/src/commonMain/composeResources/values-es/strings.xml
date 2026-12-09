@@ -280,7 +280,7 @@
     <string name="settings_no_match">No hay resultados para %1$s</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_layout">Diseño e idioma</string>
-    <string name="settings_layout_hint">Idioma, densidad de listas, navegación y animaciones</string>
+    <string name="settings_layout_hint">Idioma, pestañas, páginas, dónde se abre la app y animaciones</string>
     <string name="settings_compact_lists">Filas de lista compactas</string>
     <string name="settings_compact_lists_hint">Reduce el relleno de las filas para que quepan más elementos en pantalla.</string>
     <string name="settings_reduce_motion">Reducir animaciones</string>
@@ -998,9 +998,10 @@
     <string name="player_position_high">Arriba</string>
     <string name="player_sub_preview">Así se verán los subtítulos.</string>
     <string name="player_solve">Pasar la verificación anti-bots</string>
-    <string name="player_group_playback">Reproducción</string>
+    <string name="player_group_playback">Al empezar un episodio</string>
+    <string name="player_group_end">Al terminar un episodio</string>
     <string name="player_group_controls">Controles</string>
-    <string name="player_group_picture">Imagen y subtítulos</string>
+    <string name="player_group_picture">Imagen</string>
     <string name="player_set_speed">Velocidad predeterminada</string>
     <string name="player_set_quality">Calidad predeterminada</string>
     <string name="player_quality_remember">La última usada</string>
@@ -1197,6 +1198,9 @@
     <string name="feed_chapter_range">Cap. %1$s–%2$s</string>
     <string name="feed_episode_range">Ep. %1$s–%2$s</string>
     <string name="updates_marked">Marcado como leído</string>
+    <string name="updates_cleared">Quitado de Novedades</string>
+    <string name="updates_clear_all">Quitar todas las novedades</string>
+    <string name="updates_clear">Quitar sin leer</string>
     <string name="add">Agregar</string>
     <string name="cancel">Cancelar</string>
     <string name="reinstall">Reinstalar</string>
@@ -2020,9 +2024,12 @@
     <string name="storage_minutes">%1$d min</string>
     <string name="layout_group_navigation">Navegación</string>
     <string name="layout_group_motion">Movimiento</string>
+    <string name="layout_group_start">Inicio y enlaces</string>
+    <string name="layout_group_title">Páginas y listas</string>
     <string name="reading_group_screen">Pantalla y brillo</string>
     <string name="reading_group_scroll">Controles</string>
     <string name="reading_group_speed">Velocidad de lectura</string>
+    <string name="reading_group_turning">Pasar páginas</string>
     <string name="manga_group_mode">Modo de lectura</string>
     <string name="manga_group_pages">Páginas</string>
     <string name="manga_group_appearance">Apariencia</string>
