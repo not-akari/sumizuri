@@ -81,10 +81,15 @@ private class SharpDecoder(private val inner: Decoder, private val options: Opti
     class Factory : Decoder.Factory {
         private val skia = SkiaImageDecoder.Factory()
 
-        override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? =
-            skia.create(result, options.copy(size = Size.ORIGINAL), imageLoader).let {
-                SharpDecoder(it, options)
+        // A picture of the HEIF family, such as AVIF, is read by the system, since Skia cannot read it here.
+        override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
+            val inner = if (isSystemPicture(result)) {
+                SystemPictureDecoder(result)
+            } else {
+                skia.create(result, options.copy(size = Size.ORIGINAL), imageLoader)
             }
+            return SharpDecoder(inner, options)
+        }
     }
 }
 
