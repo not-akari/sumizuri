@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.trackers
 
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +88,7 @@ internal fun TrackerPasswordDialog(
                     },
                 )
                 if (withToken && tokenPage != null) {
-                    TextButton({ runCatching { uri.openUri(tokenPage) } }) { Text(stringResource(Res.string.tracker_token_make, tracker.label)) }
+                    InkTextButton({ runCatching { uri.openUri(tokenPage) } }) { Text(stringResource(Res.string.tracker_token_make, tracker.label)) }
                 }
                 Text(
                     stringResource(if (withToken) Res.string.tracker_token_note else Res.string.tracker_password_note, tracker.label),

@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +44,7 @@ import com.sumizuri.app.shared.resources.editor_make_light
 import com.sumizuri.app.shared.resources.theme_dark
 import com.sumizuri.app.shared.resources.theme_light
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.PartTabs
 import com.sumizuri.app.ui.theme.SeenContrast
@@ -186,7 +186,7 @@ private fun ColorRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.error,
                 )
-                TextButton(onFix) { Text(stringResource(Res.string.editor_fix_contrast)) }
+                InkTextButton(onFix) { Text(stringResource(Res.string.editor_fix_contrast)) }
             }
         }
     }

@@ -748,6 +748,9 @@
     </plurals>
     <string name="nav_profile">Profile</string>
     <string name="updates_marked">Marked as read</string>
+    <string name="updates_clear">Clear without reading</string>
+    <string name="updates_clear_all">Clear all updates</string>
+    <string name="updates_cleared">Cleared from updates</string>
     <string name="undo">Undo</string>
     <string name="feed_mark_day_read">Mark day as read</string>
     <string name="feed_row_cards">Cards</string>
@@ -963,7 +966,7 @@
     <string name="settings_no_match">No results for %1$s</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_layout">Layout and language</string>
-    <string name="settings_layout_hint">Language, list density, navigation and motion</string>
+    <string name="settings_layout_hint">Language, tabs, pages, where the app opens and motion</string>
     <string name="settings_compact_lists">Compact list rows</string>
     <string name="settings_compact_lists_hint">Reduce row padding to fit more items on screen.</string>
     <string name="settings_reduce_motion">Reduce motion</string>
@@ -1358,9 +1361,10 @@
     <string name="storage_data_sources">Sources</string>
     <string name="storage_data_logs">Log lines</string>
     <string name="storage_paths_hint">Where the app keeps its files</string>
-    <string name="layout_group_lists">Lists</string>
     <string name="layout_group_navigation">Navigation</string>
     <string name="layout_group_motion">Motion</string>
+    <string name="layout_group_title">Pages and lists</string>
+    <string name="layout_group_start">Start and links</string>
     <string name="update_group_schedule">Schedule</string>
     <string name="update_group_exclusions">Exclusions</string>
     <string name="chapter_group_sorting">Sorting</string>
@@ -1368,6 +1372,7 @@
     <string name="reading_group_screen">Screen and brightness</string>
     <string name="reading_group_scroll">Controls</string>
     <string name="reading_group_speed">Reading speed</string>
+    <string name="reading_group_turning">Turning pages</string>
     <string name="manga_group_mode">Reading mode</string>
     <string name="manga_group_pages">Pages</string>
     <string name="manga_group_appearance">Appearance</string>
@@ -1710,9 +1715,10 @@
     <string name="player_solve">Pass the bot check</string>
     <string name="settings_player">Player</string>
     <string name="settings_player_hint">Speed, seeking, subtitles and what happens after an episode</string>
-    <string name="player_group_playback">Playback</string>
+    <string name="player_group_playback">Starting an episode</string>
+    <string name="player_group_end">End of an episode</string>
     <string name="player_group_controls">Controls</string>
-    <string name="player_group_picture">Picture and subtitles</string>
+    <string name="player_group_picture">Picture</string>
     <string name="player_set_speed">Default speed</string>
     <string name="player_set_quality">Default quality</string>
     <string name="player_quality_remember">Last used</string>

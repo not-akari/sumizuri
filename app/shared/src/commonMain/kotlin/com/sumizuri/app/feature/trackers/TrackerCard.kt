@@ -12,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +48,7 @@ import com.sumizuri.app.shared.resources.tracker_sign_in_token_hint
 import com.sumizuri.app.shared.resources.tracker_waiting
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.text.agoText
 import kotlinx.coroutines.launch
@@ -137,7 +137,7 @@ internal fun TrackerCard(
                     }
                 } else {
                     when (state) {
-                        SignIn.Waiting -> TextButton(
+                        SignIn.Waiting -> InkTextButton(
                             { scope.launch { trackers.cancel(tracker) } },
                         ) { Text(stringResource(Res.string.cancel)) }
 

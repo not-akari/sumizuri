@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.BuildInfo
+import com.sumizuri.app.core.DeviceFeatures
 import com.sumizuri.app.data.net.networkSupported
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.appupdate.UpdateState
@@ -166,6 +167,13 @@ import com.sumizuri.app.shared.resources.settings_missing_sources
 import com.sumizuri.app.shared.resources.settings_mode
 import com.sumizuri.app.shared.resources.nav_tabs_title
 import com.sumizuri.app.shared.resources.settings_nav_style
+import com.sumizuri.app.shared.resources.opening_style
+import com.sumizuri.app.shared.resources.web_in_app
+import com.sumizuri.app.shared.resources.settings_reopen_place
+import com.sumizuri.app.shared.resources.settings_title_beside
+import com.sumizuri.app.shared.resources.settings_title_split
+import com.sumizuri.app.shared.resources.settings_nav_swipe
+import com.sumizuri.app.shared.resources.settings_nav_labels
 import com.sumizuri.app.shared.resources.settings_oled
 import com.sumizuri.app.shared.resources.settings_oled_glow
 import com.sumizuri.app.shared.resources.settings_player
@@ -236,7 +244,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
     fun page(group: SettingsGroup, icon: ImageVector, title: String, summary: String, items: List<StringResource>, target: SettingsTarget): SettingsPage {
         val seen = opened
         val fresh = seen != null && target in NewPages && target.name !in seen
-        return SettingsPage(group, icon, title, summary, items, target, fresh) {
+        return SettingsPage(group, icon, title, summary, items - deviceHidden, target, fresh) {
             if (fresh) scope.launch { container.settings.setText(SettingKey.SettingsSeen, (seen + target.name).filter { it.isNotEmpty() }.joinToString(",")) }
             opens.target(target)
         }
@@ -249,7 +257,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         add(page(SettingsGroup.Look, Icons.Outlined.Palette, stringResource(Res.string.settings_appearance), "${now.themeName} · $theme", listOf(Res.string.settings_theme, Res.string.settings_mode, Res.string.settings_oled, Res.string.settings_oled_glow, Res.string.theme_new, Res.string.theme_import), SettingsTarget.Appearance))
         if (appIconsShown && AppIcons.supported) add(page(SettingsGroup.Look, Icons.Outlined.AppShortcut, stringResource(Res.string.app_icon), stringResource(Res.string.app_icon_hint_short), emptyList(), SettingsTarget.AppIcon))
         if (HomeWidgets.offered.isNotEmpty()) add(page(SettingsGroup.Look, Icons.Outlined.Widgets, stringResource(Res.string.home_widgets_title), stringResource(Res.string.home_widgets_hint), HomeWidgets.offered.map { it.title }, SettingsTarget.Widgets))
-        add(page(SettingsGroup.Look, Icons.Outlined.Dashboard, stringResource(Res.string.settings_layout), "${now.language} · $navigation", listOf(Res.string.settings_language, Res.string.settings_compact_lists, Res.string.settings_reduce_motion, Res.string.page_motion, Res.string.page_stagger, Res.string.settings_nav_style, Res.string.nav_tabs_title, Res.string.settings_home_parts), SettingsTarget.Layout))
+        add(page(SettingsGroup.Look, Icons.Outlined.Dashboard, stringResource(Res.string.settings_layout), "${now.language} · $navigation", listOf(Res.string.settings_language, Res.string.settings_compact_lists, Res.string.settings_reduce_motion, Res.string.page_motion, Res.string.page_stagger, Res.string.settings_nav_style, Res.string.settings_nav_labels, Res.string.nav_tabs_title, Res.string.settings_home_parts, Res.string.settings_nav_swipe, Res.string.settings_title_split, Res.string.settings_title_beside, Res.string.settings_reopen_place, Res.string.web_in_app, Res.string.opening_style), SettingsTarget.Layout))
 
         // Library: how it is shown, its shelves and its checks for new chapters.
         val displayItems = listOf(
@@ -280,5 +288,17 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         if (networkSupported) add(page(SettingsGroup.System, Icons.Outlined.Lan, stringResource(Res.string.settings_network), stringResource(Res.string.settings_network_hint), listOf(Res.string.network_routes_title, Res.string.network_connections, Res.string.network_type_wireguard), SettingsTarget.Network))
         add(page(SettingsGroup.System, Icons.Outlined.Tune, stringResource(Res.string.settings_advanced), stringResource(Res.string.settings_advanced_hint), listOf(Res.string.advanced_reset_look, Res.string.advanced_reset_library, Res.string.advanced_reset_reader, Res.string.settings_diagnostics, Res.string.settings_logs, Res.string.diagnostics_copy, Res.string.experimental_show), SettingsTarget.Advanced))
         add(page(SettingsGroup.System, Icons.Outlined.Info, stringResource(Res.string.settings_about), updateLine, listOf(Res.string.about_licenses, Res.string.legal_title, Res.string.privacy_title, Res.string.appupdate_title, Res.string.appupdate_check_now, Res.string.appupdate_auto_check, Res.string.appupdate_prerelease, Res.string.appupdate_source, Res.string.appupdate_changes), SettingsTarget.About))
+    }
+}
+
+// The settings this device leaves out of its pages, so the search does not find them either.
+private val deviceHidden: Set<StringResource> = buildSet {
+    if (!DeviceFeatures.keepAwake) add(Res.string.reader_keep_on)
+    if (!DeviceFeatures.systemBars) add(Res.string.reader_hide_bars)
+    if (!DeviceFeatures.touch) {
+        add(Res.string.settings_nav_swipe)
+        add(Res.string.settings_title_beside)
+        add(Res.string.player_set_double_tap)
+        add(Res.string.player_set_hold_speed)
     }
 }

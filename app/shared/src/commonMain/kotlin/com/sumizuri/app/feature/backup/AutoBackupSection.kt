@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +41,7 @@ import com.sumizuri.app.shared.resources.backup_saved_save
 import com.sumizuri.app.shared.resources.backup_saved_section
 import com.sumizuri.app.shared.resources.backup_stop
 import com.sumizuri.app.shared.resources.backup_writing
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.canOpenFolders
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
@@ -115,7 +115,7 @@ internal fun AutoBackupSections(onRestore: (SavedBackup) -> Unit) {
                 leading = { SettingIcon(Icons.Outlined.Backup) },
                 trailing = progress?.let {
                     {
-                        TextButton(
+                        InkTextButton(
                             backups::stop,
                         ) { Text(stringResource(Res.string.backup_stop)) }
                     }
@@ -166,15 +166,15 @@ internal fun AutoBackupSections(onRestore: (SavedBackup) -> Unit) {
             text = {
                 Column {
                     Text(stringResource(Res.string.backup_saved_line, agoText(backup.at), byteSizeText(backup.bytes)))
-                    TextButton({
+                    InkTextButton({
                         open = null
                         onRestore(backup)
                     }) { Text(stringResource(Res.string.backup_saved_restore)) }
-                    TextButton({
+                    InkTextButton({
                         open = null
                         save(backup.name, backup.path)
                     }) { Text(stringResource(Res.string.backup_saved_save)) }
-                    TextButton({
+                    InkTextButton({
                         open = null
                         deleting = backup
                     }) { Text(stringResource(Res.string.backup_saved_delete)) }

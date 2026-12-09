@@ -22,8 +22,8 @@ private fun pillowShapes() = ThemeShapes(
     card = ShapeSpec(ShapeStyle.Uniform, 22f),
     item = ShapeSpec(ShapeStyle.Uniform, 18f),
     cover = ShapeSpec(ShapeStyle.Uniform, 14f),
-    button = ShapeSpec(ShapeStyle.Pill, 0f),
-    chip = ShapeSpec(ShapeStyle.Pill, 0f),
+    button = ShapeSpec(ShapeStyle.Uniform, 14f),
+    chip = ShapeSpec(ShapeStyle.Uniform, 12f),
     iconTile = ShapeSpec(ShapeStyle.Uniform, 14f),
     dialog = ShapeSpec(ShapeStyle.Uniform, 28f),
     sheetRadius = 28f,
@@ -52,7 +52,7 @@ val ThemePresets: List<AppThemeSpec> = listOf(
         shapes = shapesOf(ShapeCharacter.Sharp),
         options = ThemeOptions(
             background = backdrop(BackgroundStyle.Strokes, count = 3),
-            covers = ThemeCovers(badgeStyle = CoverBadgeStyle.Pill, progressStyle = ProgressStyle.Solid),
+            covers = ThemeCovers(progressStyle = ProgressStyle.Solid),
             effects = ThemeEffects(coverShadow = true),
         ),
     ),
@@ -122,7 +122,7 @@ val ThemePresets: List<AppThemeSpec> = listOf(
         options = ThemeOptions(
             layout = ThemeLayout(LayoutDensity.Compact),
             background = backdrop(BackgroundStyle.Dots, count = 2, ring = false),
-            covers = ThemeCovers(badgeStyle = CoverBadgeStyle.Pill, progressStyle = ProgressStyle.Solid, coverBorder = false),
+            covers = ThemeCovers(progressStyle = ProgressStyle.Solid, coverBorder = false),
         ),
     ),
     // Yugure: dusk, violet into amber, as an aurora behind round corners.

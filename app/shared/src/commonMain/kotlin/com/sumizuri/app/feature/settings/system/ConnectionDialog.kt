@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +44,7 @@ import com.sumizuri.app.shared.resources.network_qr_name
 import com.sumizuri.app.shared.resources.network_state_failed
 import com.sumizuri.app.shared.resources.save
 import com.sumizuri.app.ui.kit.art.InkButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.input.rememberFilePicker
@@ -115,11 +115,11 @@ internal fun ConnectionDialog(
         dismissButton = {
             Row {
                 if (!isNew) {
-                    TextButton(onDelete) {
+                    InkTextButton(onDelete) {
                         Text(stringResource(Res.string.network_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
-                TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) }
+                InkTextButton(onDismiss) { Text(stringResource(Res.string.cancel)) }
             }
         },
     )
@@ -160,7 +160,7 @@ private fun Field(field: FieldSpec, connection: Connection, onChange: (String, S
                 )
             }
             if (value.isNotEmpty()) {
-                TextButton({
+                InkTextButton({
                     onChange(field.key, "")
                 }) { Text(stringResource(Res.string.network_hostkey_forget)) }
             }
@@ -208,9 +208,9 @@ private fun FileField(field: FieldSpec, connection: Connection, hint: String?, o
                     }
                 }
             }
-            TextButton(pickQr) { Text(stringResource(Res.string.network_qr)) }
+            InkTextButton(pickQr) { Text(stringResource(Res.string.network_qr)) }
         }
-        TextButton(pick) { Text(stringResource(Res.string.network_file_choose)) }
+        InkTextButton(pick) { Text(stringResource(Res.string.network_file_choose)) }
     }
 }
 

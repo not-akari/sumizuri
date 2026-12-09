@@ -353,6 +353,14 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     // Marks every chapter with a lower number than this one as read.
     suspend fun markBelowRead(titleId: Long, number: Double) = setReadMany(titleId, db.chapters().idsBelow(titleId, number), true)
 
+    // Takes chapters off the updates page without reading them, or puts them back for the undo.
+    suspend fun setUpdatesCleared(chapterIds: Collection<Long>, cleared: Boolean) {
+        for (part in chapterIds.chunked(BulkChunk)) db.chapters().setUpdateCleared(part, cleared)
+    }
+
+    // Takes every new chapter off the updates page and gives back which ones, for the undo.
+    suspend fun clearAllUpdates(): List<Long> = db.chapters().unreadUpdateIds().also { setUpdatesCleared(it, true) }
+
     suspend fun chapterIds(titleId: Long): List<Long> = db.chapters().idsOf(titleId)
 
     suspend fun setRead(titleId: Long, chapterId: Long, read: Boolean) {

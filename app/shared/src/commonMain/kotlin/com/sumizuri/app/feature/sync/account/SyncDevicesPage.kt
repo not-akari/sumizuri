@@ -5,7 +5,6 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.TabletAndroid
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +25,7 @@ import com.sumizuri.app.shared.resources.sync_devices_section
 import com.sumizuri.app.shared.resources.sync_sign_out_others
 import com.sumizuri.app.shared.resources.sync_sign_out_others_message
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
@@ -60,7 +60,7 @@ internal fun SyncDevicesRoute(onBack: () -> Unit) {
                             } else {
                                 (
                                     {
-                                        TextButton(
+                                        InkTextButton(
                                             { removing = device },
                                             enabled = !home.busy,
                                         ) { Text(stringResource(Res.string.sync_device_sign_out)) }

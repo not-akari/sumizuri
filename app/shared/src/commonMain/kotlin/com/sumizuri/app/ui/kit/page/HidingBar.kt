@@ -266,10 +266,11 @@ private fun BarFade(bar: HidingBarState) {
                 if (!bar.covering || bar.height == 0) return@drawBehind
                 val line = bar.height / size.height
                 val strength = 1f - bar.hidden / bar.height
+                // Nearly solid all the way down the bar, so no words of the page show through its own, then soft below it.
                 val fade = Brush.verticalGradient(
-                    0f to page.copy(alpha = 0.97f * strength),
-                    line * 0.7f to page.copy(alpha = 0.94f * strength),
-                    line to page.copy(alpha = 0.7f * strength),
+                    0f to page.copy(alpha = 0.98f * strength),
+                    line * 0.9f to page.copy(alpha = 0.97f * strength),
+                    line to page.copy(alpha = 0.85f * strength),
                     1f to Color.Transparent,
                 )
                 drawRect(fade)

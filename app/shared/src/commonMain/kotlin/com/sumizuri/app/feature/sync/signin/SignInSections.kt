@@ -7,7 +7,6 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.SwitchAccount
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +69,7 @@ import com.sumizuri.app.shared.resources.sync_two_step_off_by_recovery
 import com.sumizuri.app.shared.resources.sync_username
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.input.CheckRow
 import com.sumizuri.app.ui.kit.input.rememberCopyText
 import com.sumizuri.app.ui.kit.input.rememberFileSaver
@@ -123,7 +123,7 @@ internal fun ServerSection(address: String, info: ServerInfo, busy: Boolean, onC
                     stringResource(Res.string.sync_admin_signup, stringResource(signupWord(info.signupMode))),
                 leading = { SettingIcon(Icons.Outlined.Dns) },
                 trailing = {
-                    TextButton(
+                    InkTextButton(
                         onChange,
                         enabled = !busy,
                     ) { Text(stringResource(Res.string.sync_change_server)) }

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SdStorage
 import androidx.compose.material.icons.outlined.SpaceDashboard
@@ -75,6 +76,7 @@ import com.sumizuri.app.shared.resources.download_wifi_only
 import com.sumizuri.app.shared.resources.incognito_mode
 import com.sumizuri.app.shared.resources.lock_after
 import com.sumizuri.app.shared.resources.lock_on
+import com.sumizuri.app.shared.resources.opening_style
 import com.sumizuri.app.shared.resources.page_motion
 import com.sumizuri.app.shared.resources.page_stagger
 import com.sumizuri.app.shared.resources.reader_skip_filtered
@@ -127,6 +129,8 @@ fun settingIconOf(title: StringResource): ImageVector? = rowSettingIconOf(title)
     Res.string.settings_reopen_place -> Icons.Outlined.History
 
     Res.string.web_in_app -> Icons.Outlined.OpenInBrowser
+
+    Res.string.opening_style -> Icons.Outlined.RocketLaunch
 
     Res.string.page_motion -> Icons.Outlined.Animation
 

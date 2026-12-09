@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.OpeningStyle
+import com.sumizuri.app.core.DeviceFeatures
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.settings.SettingsPageFrame
@@ -19,9 +20,10 @@ import com.sumizuri.app.navigation.bar.NavLabels
 import com.sumizuri.app.navigation.bar.NavStyle
 import com.sumizuri.app.navigation.navTabs
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.layout_group_lists
 import com.sumizuri.app.shared.resources.layout_group_motion
 import com.sumizuri.app.shared.resources.layout_group_navigation
+import com.sumizuri.app.shared.resources.layout_group_start
+import com.sumizuri.app.shared.resources.layout_group_title
 import com.sumizuri.app.shared.resources.nav_tabs_title
 import com.sumizuri.app.shared.resources.opening_style
 import com.sumizuri.app.shared.resources.page_motion
@@ -62,7 +64,7 @@ import com.sumizuri.app.ui.motion.PageMotion
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-// The page for how the app looks and moves, in four groups: the language, how dense lists are, where the tabs are and a way to the sections at the top of the library, and whether the app animates.
+// The page for how the app is laid out and moves: the language, the tabs and the top of the library, how dense lists are and how a title page looks, where the app opens and where sites open, and the motion. The settings a device cannot use are left out on it.
 @Composable
 fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs: () -> Unit) {
     val container = LocalAppContainer.current
@@ -93,7 +95,8 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
     SettingsPageFrame(Res.string.settings_layout, onBack, subtitle = Res.string.settings_layout_hint, onReset = {
         container.settings.resetInterface()
     }) {
-        SettingsSection(Res.string.settings_language) {
+        // The language needs no heading over it, since its own name says it.
+        SettingsSection {
             padded {
                 ChoiceSetting(Res.string.settings_language, AppLanguage.entries, language, {
                     it.nativeName
@@ -101,31 +104,7 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
                 }) { settings.onLanguage(it) }
             }
         }
-        SettingsSection(Res.string.layout_group_lists) {
-            padded {
-                SwitchSetting(
-                    Res.string.settings_compact_lists,
-                    compact,
-                    settings::onCompactLists,
-                    Res.string.settings_compact_lists_hint,
-                )
-            }
-            padded {
-                SwitchSetting(Res.string.settings_title_split, split, { on ->
-                    scope.launch { container.settings.setFlag(SettingKey.TitleSplit, on) }
-                }, Res.string.settings_title_split_hint)
-            }
-            padded {
-                // Two looks for the phone page, since people like one or the other: the cover filling the top, or a small cover beside the name.
-                ChoiceSetting(Res.string.settings_title_beside, listOf(false, true), beside, {
-                    stringResource(
-                        if (it) Res.string.settings_title_beside_small else Res.string.settings_title_beside_full,
-                    )
-                }, hint = Res.string.settings_title_beside_hint) { on ->
-                    scope.launch { container.settings.setFlag(SettingKey.TitleCoverBeside, on) }
-                }
-            }
-        }
+        // What is around every page: the tabs and the sections at the top of the library.
         SettingsSection(Res.string.layout_group_navigation) {
             padded {
                 ChoiceSetting(Res.string.settings_nav_style, NavStyle.entries, nav, {
@@ -148,28 +127,6 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
                     onClick = onOpenTabs,
                 )
             }
-            padded {
-                SwitchSetting(
-                    Res.string.settings_nav_swipe,
-                    swipe,
-                    settings::onNavSwipe,
-                    Res.string.settings_nav_swipe_hint,
-                )
-            }
-            padded {
-                SwitchSetting(Res.string.settings_reopen_place, reopen, { on ->
-                    scope.launch {
-                        container.settings.setFlag(SettingKey.ReopenPlace, on)
-                    }
-                }, Res.string.settings_reopen_place_hint)
-            }
-            padded {
-                SwitchSetting(Res.string.web_in_app, webInApp, { on ->
-                    scope.launch {
-                        container.settings.setFlag(SettingKey.WebInApp, on)
-                    }
-                }, Res.string.web_in_app_hint)
-            }
             row {
                 SettingRow(
                     stringResource(Res.string.settings_home_parts),
@@ -178,6 +135,57 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
                     trailing = { ListChevron() },
                     onClick = onOpenLibraryDisplay,
                 )
+            }
+            if (DeviceFeatures.touch) {
+                padded {
+                    SwitchSetting(
+                        Res.string.settings_nav_swipe,
+                        swipe,
+                        settings::onNavSwipe,
+                        Res.string.settings_nav_swipe_hint,
+                    )
+                }
+            }
+        }
+        // How dense the lists are and how a title page is laid out.
+        SettingsSection(Res.string.layout_group_title) {
+            padded {
+                SwitchSetting(
+                    Res.string.settings_compact_lists,
+                    compact,
+                    settings::onCompactLists,
+                    Res.string.settings_compact_lists_hint,
+                )
+            }
+            padded {
+                SwitchSetting(Res.string.settings_title_split, split, { on ->
+                    scope.launch { container.settings.setFlag(SettingKey.TitleSplit, on) }
+                }, Res.string.settings_title_split_hint)
+            }
+            // Two looks for the phone page, since people like one or the other: the cover filling the top, or a small cover beside the name. A computer never shows the phone page.
+            if (DeviceFeatures.touch) {
+                padded {
+                    ChoiceSetting(Res.string.settings_title_beside, listOf(false, true), beside, {
+                        stringResource(
+                            if (it) Res.string.settings_title_beside_small else Res.string.settings_title_beside_full,
+                        )
+                    }, hint = Res.string.settings_title_beside_hint) { on ->
+                        scope.launch { container.settings.setFlag(SettingKey.TitleCoverBeside, on) }
+                    }
+                }
+            }
+        }
+        // Where the app opens, and where sites open from it.
+        SettingsSection(Res.string.layout_group_start) {
+            padded {
+                SwitchSetting(Res.string.settings_reopen_place, reopen, { on ->
+                    scope.launch { container.settings.setFlag(SettingKey.ReopenPlace, on) }
+                }, Res.string.settings_reopen_place_hint)
+            }
+            padded {
+                SwitchSetting(Res.string.web_in_app, webInApp, { on ->
+                    scope.launch { container.settings.setFlag(SettingKey.WebInApp, on) }
+                }, Res.string.web_in_app_hint)
             }
         }
         SettingsSection(Res.string.layout_group_motion) {

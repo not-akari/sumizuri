@@ -126,6 +126,29 @@ class UpdatesViewModel(
         viewModelScope.launch { for (item in items) library.setReadMany(item.title.id, item.chapterIds, read) }
     }
 
+
+    // The chapters cleared last, so the undo can bring them back.
+    private var lastCleared: List<Long> = emptyList()
+
+    // Takes the items off the page without marking them read.
+    fun onClear(items: List<UpdateItem>) {
+        val ids = items.flatMap { it.chapterIds }
+        lastCleared = ids
+        viewModelScope.launch { library.setUpdatesCleared(ids, true) }
+    }
+
+    // Clears what the page lists, or every new chapter when nothing is narrowed, since the page lists only the newest.
+    fun onClearAll() {
+        val now = state.value
+        if (now.kind != null || now.shelf != null) return onClear(now.items)
+        viewModelScope.launch { lastCleared = library.clearAllUpdates() }
+    }
+
+    fun onUndoClear() {
+        val ids = lastCleared
+        lastCleared = emptyList()
+        viewModelScope.launch { library.setUpdatesCleared(ids, false) }
+    }
     fun onUpdate() {
         viewModelScope.launch { sync.refreshLibrary() }
     }

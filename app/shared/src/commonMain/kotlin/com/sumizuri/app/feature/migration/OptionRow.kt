@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +18,7 @@ import com.sumizuri.app.data.migration.MigrationOption
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.mig_option_detail
 import com.sumizuri.app.ui.kit.cover.shownName
+import com.sumizuri.app.ui.kit.input.AppRadio
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -29,7 +30,7 @@ internal fun OptionRow(option: MigrationOption, chosen: Boolean, onChoose: () ->
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        RadioButton(chosen, null)
+        AppRadio(chosen, Modifier.padding(8.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 option.entry.title,

@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.share
 
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,7 +122,7 @@ fun ImportRoute(onBack: () -> Unit, onOpenBackup: () -> Unit, onOpenList: (Long)
                 val theme = remember(now.thing) { model.themeOf(now.thing) }
                 ImportPreview(now.thing, theme)
                 InkButton(model::onTake, Modifier.fillMaxWidth()) { Text(stringResource(takeLabel(now.thing.kind))) }
-                TextButton(model::onAgain, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.import_not_now)) }
+                InkTextButton(model::onAgain, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.import_not_now)) }
             }
 
             is ImportState.Done -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -144,7 +144,7 @@ fun ImportRoute(onBack: () -> Unit, onOpenBackup: () -> Unit, onOpenList: (Long)
                     ) { Text(stringResource(Res.string.import_finish)) }
                 }
                 if (now.undo != null) {
-                    TextButton(model::onUndo, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.import_undo)) }
+                    InkTextButton(model::onUndo, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.import_undo)) }
                 }
             }
 
