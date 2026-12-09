@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,14 +29,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.chips.SoftChip
 import com.sumizuri.app.ui.kit.input.InkSlider
+import com.sumizuri.app.ui.kit.input.MenuButton
+import com.sumizuri.app.ui.kit.menu.AppMenu
+import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.theme.LocalCompactLists
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import com.sumizuri.app.ui.kit.menu.AppMenu
-import com.sumizuri.app.ui.kit.menu.AppMenuItem
-import com.sumizuri.app.ui.kit.chips.SoftChip
 
 // The most options that sit side by side as buttons.
 private const val MostSegments = 4
@@ -68,7 +66,13 @@ fun <T> ChoiceSetting(
     icon: ImageVector? = settingIconOf(title),
     optionIcon: ((T) -> ImageVector)? = null,
     onSelect: (T) -> Unit,
-) = ChoiceSetting(stringResource(title), options, selected, label, modifier, hint?.let { stringResource(it) }, icon, optionIcon, onSelect)
+) = ChoiceSetting(
+    stringResource(title), options, selected, label, modifier,
+    hint?.let {
+        stringResource(it)
+    },
+    icon, optionIcon, onSelect,
+)
 
 // The same with a name and a line that are already words, such as the choices a source gives.
 @Composable
@@ -87,15 +91,24 @@ fun <T> ChoiceSetting(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val measurer = rememberTextMeasurer()
         val style = MaterialTheme.typography.labelLarge
-        val room = with(LocalDensity.current) { (maxWidth / options.size.coerceAtLeast(1) - SegmentPadding - if (optionIcon != null) OptionIconSpace else 0.dp).toPx() }
+        val room = with(LocalDensity.current) {
+            (
+                maxWidth / options.size.coerceAtLeast(1) - SegmentPadding -
+                    if (optionIcon != null) OptionIconSpace else 0.dp
+                ).toPx()
+        }
         // Side by side only when every option fits its share of the width on one line.
-        val side = options.size in 2..MostSegments && words.all { measurer.measure(it, style, maxLines = 1).size.width <= room }
+        val side =
+            options.size in 2..MostSegments &&
+                words.all { measurer.measure(it, style, maxLines = 1).size.width <= room }
         // The menu button goes under the name when the two do not fit on one line, so a narrow phone never breaks the name in the middle of a word.
         val named = with(LocalDensity.current) {
-            measurer.measure(title, MaterialTheme.typography.bodyLarge, maxLines = 1).size.width + (if (icon != null) IconSpace else 0.dp).roundToPx()
+            measurer.measure(title, MaterialTheme.typography.bodyLarge, maxLines = 1).size.width +
+                (if (icon != null) IconSpace else 0.dp).roundToPx()
         }
         val button = with(LocalDensity.current) {
-            measurer.measure(words.getOrElse(options.indexOf(selected)) { "" }, style, maxLines = 1).size.width + MenuButtonExtra.roundToPx()
+            measurer.measure(words.getOrElse(options.indexOf(selected)) { "" }, style, maxLines = 1).size.width +
+                MenuButtonExtra.roundToPx()
         }
         val stacked = named + button > constraints.maxWidth
         if (side) {
@@ -107,16 +120,38 @@ fun <T> ChoiceSetting(
 }
 
 @Composable
-private fun <T> ButtonsChoice(title: String, options: List<T>, selected: T, words: List<String>, hint: String?, icon: ImageVector?, optionIcon: ((T) -> ImageVector)?, onSelect: (T) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = if (LocalCompactLists.current) 2.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun <T> ButtonsChoice(
+    title: String,
+    options: List<T>,
+    selected: T,
+    words: List<String>,
+    hint: String?,
+    icon: ImageVector?,
+    optionIcon: ((T) -> ImageVector)?,
+    onSelect: (T) -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = if (LocalCompactLists.current) 2.dp else 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         SettingName(title, hint, icon, Modifier.fillMaxWidth())
-        PartTabs(options, selected, { words[options.indexOf(it)] }, height = ChoiceTabsHeight, icon = optionIcon, accent = true, onSelect = onSelect)
+        PartTabs(options, selected, {
+            words[options.indexOf(it)]
+        }, height = ChoiceTabsHeight, icon = optionIcon, accent = true, onSelect = onSelect)
     }
 }
 
 @Composable
-private fun <T> MenuChoice(title: String, options: List<T>, selected: T, words: List<String>, hint: String?, icon: ImageVector?, stacked: Boolean, onSelect: (T) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+private fun <T> MenuChoice(
+    title: String,
+    options: List<T>,
+    selected: T,
+    words: List<String>,
+    hint: String?,
+    icon: ImageVector?,
+    stacked: Boolean,
+    onSelect: (T) -> Unit,
+) {
     // The line that explains the choice runs under the whole row, so the button does not squeeze it.
     Column(Modifier.fillMaxWidth().padding(vertical = if (LocalCompactLists.current) 0.dp else 4.dp)) {
         val line: @Composable (@Composable () -> Unit) -> Unit = { button ->
@@ -126,35 +161,38 @@ private fun <T> MenuChoice(title: String, options: List<T>, selected: T, words: 
                     Box(Modifier.align(Alignment.End)) { button() }
                 }
             } else {
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     SettingName(title, null, icon, Modifier.weight(1f))
                     button()
                 }
             }
         }
         line {
-            // The menu opens under the button, so the two are together in one box.
-            Box {
-                InkOutlinedButton({ open = true }, contentPadding = PaddingValues(start = 14.dp, end = 6.dp)) {
-                    Text(words.getOrElse(options.indexOf(selected)) { "" }, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(Icons.Filled.ArrowDropDown, null)
-                }
-                AppMenu(open, { open = false }) {
-                    options.forEachIndexed { index, option ->
-                        val chosen = option == selected
-                        AppMenuItem(
-                            { Text(words[index], color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
-                            {
-                                open = false
-                                onSelect(option)
-                            },
-                            trailingIcon = if (chosen) ({ Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary) }) else null,
-                        )
-                    }
-                }
-            }
+            MenuButton(options, selected, { words.getOrElse(options.indexOf(it)) { "" } }, onSelect = onSelect)
         }
-        if (hint != null) Text(hint, Modifier.padding(start = if (icon != null) IconSpace else 0.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        if (hint !=
+            null
+        ) {
+            Text(
+                hint,
+                Modifier.padding(
+                    start = if (icon !=
+                        null
+                    ) {
+                        IconSpace
+                    } else {
+                        0.dp
+                    },
+                    bottom = 4.dp,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
     }
 }
 
@@ -172,7 +210,13 @@ fun SliderSetting(
     // Called as the slider moves, for a choice that shows its effect at once, such as the brightness of the reader.
     onMove: ((Float) -> Unit)? = null,
     onDone: (Float) -> Unit,
-) = SliderSetting(stringResource(title), value, range, text, modifier, hint?.let { stringResource(it) }, icon, steps, onMove, onDone)
+) = SliderSetting(
+    stringResource(title), value, range, text, modifier,
+    hint?.let {
+        stringResource(it)
+    },
+    icon, steps, onMove, onDone,
+)
 
 // The same with a name and a line that are already words.
 @Composable
@@ -195,7 +239,11 @@ fun SliderSetting(
             SettingName(title, hint, icon, Modifier.weight(1f))
             Text(
                 text(live),
-                Modifier.background(colors.primary.copy(alpha = 0.14f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
+                Modifier
+                    .background(
+                        colors.primary.copy(alpha = 0.14f),
+                        CircleShape,
+                    ).padding(horizontal = 10.dp, vertical = 3.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.primary,
             )
@@ -214,7 +262,11 @@ internal fun SettingName(title: String, hint: String?, icon: ImageVector?, modif
         SettingIconOrRoom(icon)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            if (hint !=
+                null
+            ) {
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
         }
     }
 }
@@ -222,13 +274,27 @@ internal fun SettingName(title: String, hint: String?, icon: ImageVector?, modif
 // A choice of any number of options, each a chip that is on or off, under the name of the choice. The options are pairs of what is kept and what is shown.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ChipsSetting(title: String, options: List<Pair<String, String>>, selected: Set<String>, onToggle: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null, icon: ImageVector? = null) {
+fun ChipsSetting(
+    title: String,
+    options: List<Pair<String, String>>,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    icon: ImageVector? = null,
+) {
     Column(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingName(title, hint, icon, Modifier.fillMaxWidth())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((value, words) in options) {
                 val on = value in selected
-                SoftChip(on, { onToggle(value) }, { Text(words) }, leadingIcon = if (on) ({ Icon(Icons.Filled.Check, null, Modifier.size(16.dp)) }) else null)
+                SoftChip(on, {
+                    onToggle(value)
+                }, {
+                    Text(
+                        words,
+                    )
+                }, leadingIcon = if (on) ({ Icon(Icons.Filled.Check, null, Modifier.size(16.dp)) }) else null)
             }
         }
     }

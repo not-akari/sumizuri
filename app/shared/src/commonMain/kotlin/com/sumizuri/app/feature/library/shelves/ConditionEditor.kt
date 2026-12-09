@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.library.shelf.ShelfCondition
@@ -15,6 +14,7 @@ import com.sumizuri.app.shared.resources.cond_hint
 import com.sumizuri.app.shared.resources.cond_match_all
 import com.sumizuri.app.shared.resources.cond_match_any
 import com.sumizuri.app.shared.resources.cond_matches
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.setting.PartTabs
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -51,7 +51,7 @@ internal fun ConditionEditor(
                 onRemove = { onConditions(conditions.filterIndexed { at, _ -> at != index }) },
             )
         }
-        TextButton({ onConditions(conditions + ShelfCondition()) }) { Text(stringResource(Res.string.cond_add)) }
+        InkTextButton({ onConditions(conditions + ShelfCondition()) }) { Text(stringResource(Res.string.cond_add)) }
         if (conditions.any { it.complete }) {
             Text(
                 pluralStringResource(Res.plurals.cond_matches, matches, matches),

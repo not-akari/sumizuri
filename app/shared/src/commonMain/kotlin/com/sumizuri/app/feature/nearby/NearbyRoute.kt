@@ -10,7 +10,6 @@ import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +60,7 @@ import com.sumizuri.app.shared.resources.nearby_what
 import com.sumizuri.app.shared.resources.nearby_what_hint
 import com.sumizuri.app.shared.resources.nearby_with_here
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
@@ -125,7 +125,7 @@ internal fun NearbyRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                                 if (run == PeerRun.Syncing) {
                                     InkCircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                                 } else {
-                                    TextButton({ hub.syncNow(device.id) }, enabled = isHere && status.working) {
+                                    InkTextButton({ hub.syncNow(device.id) }, enabled = isHere && status.working) {
                                         Text(stringResource(Res.string.nearby_sync))
                                     }
                                 }
@@ -160,7 +160,7 @@ internal fun NearbyRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                         subtitle = stringResource(Res.string.nearby_pair_tap),
                         leading = { SettingIcon(deviceIcon(peer.type)) },
                         trailing = {
-                            TextButton(
+                            InkTextButton(
                                 { hub.pairWith(peer) },
                             ) { Text(stringResource(Res.string.nearby_pair)) }
                         },

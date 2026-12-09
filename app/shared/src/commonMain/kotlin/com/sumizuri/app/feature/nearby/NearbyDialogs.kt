@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +67,7 @@ import com.sumizuri.app.shared.resources.nearby_this_code
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
@@ -292,11 +292,11 @@ internal fun DeviceDialog(
                     label = { Text(stringResource(Res.string.nearby_device_name)) },
                     trailingIcon = {
                         if (name.trim() != device.name && name.isNotBlank()) {
-                            TextButton({ onRename(name) }) { Text(stringResource(Res.string.nearby_rename)) }
+                            InkTextButton({ onRename(name) }) { Text(stringResource(Res.string.nearby_rename)) }
                         }
                     },
                 )
-                TextButton({ forgetting = true }) {
+                InkTextButton({ forgetting = true }) {
                     Text(stringResource(Res.string.nearby_forget), color = MaterialTheme.colorScheme.error)
                 }
             }

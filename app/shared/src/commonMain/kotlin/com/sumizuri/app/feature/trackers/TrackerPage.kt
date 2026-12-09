@@ -13,7 +13,6 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +64,7 @@ import com.sumizuri.app.shared.resources.tracker_use_hint
 import com.sumizuri.app.shared.resources.tracker_use_title
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.ChoiceChip
@@ -287,7 +287,7 @@ private fun AddLibraryCard(tracker: TrackerId, waiting: Int, missed: Int, onPick
                         ) { Text(stringResource(Res.string.tracker_add_button)) }
                     } else {
                         InkButton(onPick) { Text(stringResource(Res.string.tracker_add_pick)) }
-                        TextButton({ linker.startLinking(tracker, again = true) }) {
+                        InkTextButton({ linker.startLinking(tracker, again = true) }) {
                             Text(stringResource(Res.string.tracker_search_again))
                         }
                     }

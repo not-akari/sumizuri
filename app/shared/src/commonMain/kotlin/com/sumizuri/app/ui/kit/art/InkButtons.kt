@@ -1,5 +1,6 @@
 package com.sumizuri.app.ui.kit.art
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -16,10 +17,12 @@ import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import com.sumizuri.app.ui.kit.card.softFill
 
@@ -97,16 +100,13 @@ fun InkTonalButton(
     )
 }
 
-// The quiet button beside them, drawn as a soft wash of the accent like the cards, with no outline.
+// The quiet button beside them, drawn as a soft wash of the accent like the cards, with no outline. The wash deepens under the mouse.
 @Composable
 fun InkOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(
-        containerColor = softFill(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ),
+    colors: ButtonColors? = null,
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
@@ -114,12 +114,48 @@ fun InkOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
+    val fill by animateColorAsState(softFill(strong = hovered && enabled), label = "fill")
     OutlinedButton(
         onClick,
         modifier.give(
             source,
             enabled,
         ),
-        enabled, CircleShape, colors, elevation, border, contentPadding, source, content,
+        enabled, CircleShape,
+        colors ?: ButtonDefaults.outlinedButtonColors(
+            containerColor = fill,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        elevation, border, contentPadding, source, content,
+    )
+}
+
+// The lightest button, only words in the accent with a soft wash under the mouse, for small things beside a row and in dialogs.
+@Composable
+fun InkTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: ButtonColors? = null,
+    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
+    val fill by animateColorAsState(if (hovered && enabled) softFill() else Color.Transparent, label = "wash")
+    TextButton(
+        onClick,
+        modifier.give(
+            source,
+            enabled,
+        ),
+        enabled, CircleShape,
+        colors ?: ButtonDefaults.textButtonColors(
+            containerColor = fill,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ),
+        null, null, contentPadding, source, content,
     )
 }

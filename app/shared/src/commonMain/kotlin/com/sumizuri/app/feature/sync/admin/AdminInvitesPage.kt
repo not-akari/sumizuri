@@ -6,7 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +39,7 @@ import com.sumizuri.app.shared.resources.sync_invites_section
 import com.sumizuri.app.shared.resources.sync_recovery_copy
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.input.rememberCopyText
 import com.sumizuri.app.ui.kit.setting.SettingIcon
@@ -123,7 +123,7 @@ internal fun SyncAdminInvitesRoute(onBack: () -> Unit) {
                             } else {
                                 (
                                     {
-                                        TextButton({
+                                        InkTextButton({
                                             model.removeInvite(invite.id)
                                         }, enabled = !home.busy) { Text(stringResource(Res.string.sync_invite_remove)) }
                                     }
