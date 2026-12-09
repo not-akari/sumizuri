@@ -62,7 +62,7 @@ class AvEngine : PlayerEngine {
     private var inAudios: List<AVMediaSelectionOption> = emptyList()
 
     init {
-        AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
+        wakeSound()
         scope.launch {
             while (isActive) {
                 refresh()
@@ -111,7 +111,15 @@ class AvEngine : PlayerEngine {
     }
 
     override fun play() {
+        wakeSound()
         player.playImmediatelyAtRate(speed)
+    }
+
+    // Sound plays as in a video app, even with the silent switch on. The session is set and turned on before each play, as nothing else turns it on and another part of the system may change it.
+    private fun wakeSound() {
+        val session = AVAudioSession.sharedInstance()
+        session.setCategory(AVAudioSessionCategoryPlayback, AVAudioSessionModeMoviePlayback, 0uL, null)
+        session.setActive(true, null)
     }
 
     override fun pause() {
