@@ -8,6 +8,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.skiaCanvas
@@ -88,6 +90,8 @@ actual fun PlayerSurface(engine: PlayerEngine, aspect: AspectMode, modifier: Mod
                 )
             }
             drawRect(Color.Black.copy(alpha = BackdropDim))
+            // The frames of mpv leave their alpha byte empty, so the place of the picture is cleared first or the glow under it shows through and brightens it.
+            drawRect(Color.Black, Offset(target.left, target.top), Size(target.width, target.height))
         }
         drawIntoCanvas { canvas ->
             canvas.skiaCanvas.drawImageRect(

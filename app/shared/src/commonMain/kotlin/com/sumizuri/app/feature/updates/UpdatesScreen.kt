@@ -32,6 +32,7 @@ import com.sumizuri.app.feature.updates.row.groupByHeading
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.display_updates_title
 import com.sumizuri.app.shared.resources.undo
+import com.sumizuri.app.shared.resources.updates_cleared
 import com.sumizuri.app.shared.resources.updates_empty
 import com.sumizuri.app.shared.resources.updates_marked
 import com.sumizuri.app.ui.kit.page.ListWithSide
@@ -55,6 +56,7 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val marked = stringResource(Res.string.updates_marked)
+    val cleared = stringResource(Res.string.updates_cleared)
     val undo = stringResource(Res.string.undo)
     val prefs = state.prefs
     val grid = prefs.style.isGrid
@@ -68,6 +70,19 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
             snackbar.currentSnackbarData?.dismiss()
             if (snackbar.showSnackbar(marked, undo) == SnackbarResult.ActionPerformed) calls.onMarkRead(items, false)
         }
+    }
+
+    // Clears without reading and offers to take that back for a moment.
+    fun offerUndoClear() {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(cleared, undo) == SnackbarResult.ActionPerformed) calls.onUndoClear()
+        }
+    }
+
+    fun clear(items: List<UpdateItem>) {
+        calls.onClear(items)
+        offerUndoClear()
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -85,6 +100,14 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
                 },
                 onUpdate = calls.onUpdate,
                 onCancelUpdate = calls.onCancelUpdate,
+                onClearAll = if (state.items.isEmpty()) {
+                    null
+                } else {
+                    {
+                        calls.onClearAll()
+                        offerUndoClear()
+                    }
+                },
                 onDisplay = {
                     window =
                         Window.Display
@@ -139,6 +162,7 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
                                 FeedAction.MarkRead,
                                 calls.onOpenTitle,
                                 ::markRead,
+                                ::clear,
                             )
                         }
                     }
