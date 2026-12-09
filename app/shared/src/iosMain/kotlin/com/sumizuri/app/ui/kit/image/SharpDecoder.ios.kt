@@ -8,6 +8,7 @@ import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DecodeResult
 import coil3.decode.Decoder
+import coil3.decode.ImageSource
 import coil3.decode.SkiaImageDecoder
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
@@ -35,11 +36,12 @@ private val FullDecodes = Semaphore(2)
 private const val Enough = 1.1f
 
 // Reads a picture whole, and then cuts it down to the size it is wanted at with a filter that keeps the edges clean. Coil cuts it down by itself with a cheap filter that leaves jagged edges, which show on the covers of a grid.
-private class SharpDecoder(private val inner: Decoder, private val options: Options) : Decoder {
+private class SharpDecoder(private val inner: Decoder, private val file: ImageSource, private val options: Options) :
+    Decoder {
     override suspend fun decode(): DecodeResult? = FullDecodes.withPermit { decodeAndShrink() }
 
     private suspend fun decodeAndShrink(): DecodeResult? {
-        val decoded = inner.decode() ?: return null
+        val decoded = decodeOriginal() ?: return null
         val wantedWidth = (options.size.width as? Dimension.Pixels)?.px
         val wantedHeight = (options.size.height as? Dimension.Pixels)?.px
         if (wantedWidth == null && wantedHeight == null) return decoded
@@ -78,18 +80,20 @@ private class SharpDecoder(private val inner: Decoder, private val options: Opti
         return DecodeResult(smaller.asImage(), isSampled = true)
     }
 
+    // Skia on iOS has no AVIF or HEIF codec, so those go through Apple's ImageIO first.
+    private suspend fun decodeOriginal(): DecodeResult? = if (isApplePicture(file)) {
+        decodeWithImageIO(file) ?: error("ImageIO could not decode image")
+    } else {
+        inner.decode()
+    }
+
     class Factory : Decoder.Factory {
         private val skia = SkiaImageDecoder.Factory()
 
-        // A picture of the HEIF family, such as AVIF, is read by the system, since Skia cannot read it here.
-        override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
-            val inner = if (isSystemPicture(result)) {
-                SystemPictureDecoder(result)
-            } else {
-                skia.create(result, options.copy(size = Size.ORIGINAL), imageLoader)
+        override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? =
+            skia.create(result, options.copy(size = Size.ORIGINAL), imageLoader).let {
+                SharpDecoder(it, result.source, options)
             }
-            return SharpDecoder(inner, options)
-        }
     }
 }
 
