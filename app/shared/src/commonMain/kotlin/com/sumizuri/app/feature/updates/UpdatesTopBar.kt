@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.updates
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.GridView
@@ -13,6 +14,7 @@ import com.sumizuri.app.shared.resources.library_cancel_update
 import com.sumizuri.app.shared.resources.library_display
 import com.sumizuri.app.shared.resources.library_update
 import com.sumizuri.app.shared.resources.library_updating
+import com.sumizuri.app.shared.resources.updates_clear_all
 import com.sumizuri.app.shared.resources.updates_new_count
 import com.sumizuri.app.shared.resources.updates_title
 import com.sumizuri.app.shared.resources.updates_upcoming
@@ -21,7 +23,7 @@ import com.sumizuri.app.ui.text.progressTimeText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The bar over the updates: the name with how many new chapters wait, or how far the check has got with a line along the bottom. On the right the buttons to check the library or stop the check, and to set how the page looks.
+// The bar over the updates: the name with how many new chapters wait, or how far the check has got with a line along the bottom. On the right the buttons to check the library or stop the check, to clear every update without reading and to set how the page looks.
 @Composable
 internal fun UpdatesTopBar(
     state: UpdatesState,
@@ -29,6 +31,8 @@ internal fun UpdatesTopBar(
     onUpcoming: (() -> Unit)?,
     onUpdate: () -> Unit,
     onCancelUpdate: () -> Unit,
+    // Left out when there is nothing to clear.
+    onClearAll: (() -> Unit)?,
     onDisplay: () -> Unit,
 ) {
     val progress = state.progress
@@ -59,6 +63,11 @@ internal fun UpdatesTopBar(
             IconButton(onCancelUpdate) { Icon(Icons.Outlined.Close, stringResource(Res.string.library_cancel_update)) }
         } else {
             IconButton(onUpdate) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.library_update)) }
+        }
+        if (onClearAll !=
+            null
+        ) {
+            IconButton(onClearAll) { Icon(Icons.Outlined.ClearAll, stringResource(Res.string.updates_clear_all)) }
         }
         IconButton(onDisplay) { Icon(Icons.Outlined.GridView, stringResource(Res.string.library_display)) }
     }

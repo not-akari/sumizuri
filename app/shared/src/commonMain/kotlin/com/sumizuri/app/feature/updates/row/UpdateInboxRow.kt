@@ -45,6 +45,7 @@ internal fun UpdateInboxRow(
     onOpen: () -> Unit,
     onAction: () -> Unit,
     action: FeedAction = FeedAction.MarkRead,
+    onClear: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val below = feedSpanText(item.title.kind, item.numbers, item.name)
@@ -105,6 +106,7 @@ internal fun UpdateInboxRow(
                 )
             }
         }
+        if (onClear != null) FeedActionButton(FeedAction.Clear, onClear)
         FeedActionButton(action, onAction)
     }
 }

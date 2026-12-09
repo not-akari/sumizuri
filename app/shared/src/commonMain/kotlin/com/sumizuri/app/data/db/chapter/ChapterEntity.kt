@@ -47,4 +47,6 @@ data class ChapterEntity(
     val volume: Double? = null,
     // Any other labels the source gives, such as an edition or a quality, kept as text by chapterTagsText.
     val tags: String? = null,
+    // Taken off the updates page without being read, so it no longer counts as new.
+    @ColumnInfo(defaultValue = "0") val updateCleared: Boolean = false,
 )

@@ -39,6 +39,7 @@ internal fun UpdateCardRow(
     onOpen: () -> Unit,
     onAction: () -> Unit,
     action: FeedAction = FeedAction.MarkRead,
+    onClear: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
@@ -81,6 +82,7 @@ internal fun UpdateCardRow(
             }
         }
         if (item.count > 1) CountPill(item.count)
+        if (onClear != null) FeedActionButton(FeedAction.Clear, onClear)
         FeedActionButton(action, onAction)
     }
 }
