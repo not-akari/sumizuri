@@ -110,7 +110,7 @@
     <string name="listing_popular">Populares</string>
     <string name="listing_latest">Recientes</string>
     <string name="sources_repo_address">Dirección del repositorio</string>
-    <string name="sources_updates">Actualizacion de fuentes</string>
+    <string name="sources_updates">Actualización de fuentes</string>
     <string name="sources_update_all">Actualizar todas</string>
     <string name="sources_check">Buscar actualizaciones</string>
     <string name="sources_up_to_date">Todas tus fuentes están al día.</string>
@@ -705,7 +705,7 @@
     <string name="sync_person_two_step">Esta persona tiene inicio de sesión en dos pasos. Desactívalo solo si perdió su app de autenticación y no tiene clave de recuperación.</string>
     <string name="sync_error_code_needed">Escribe el código de tu app de autenticación.</string>
     <string name="sync_error_wrong_two_step">Ese código es incorrecto o ya se usó. Espera al siguiente.</string>
-    <string name="sync_person_deleted">Se eliminó a %1$s. Se borra para siempre en una semana, a menos que lo recuperes.</string>
+    <string name="sync_person_deleted">Se eliminó a %1$s. Se borra para siempre en una semana, a menos que se recupere.</string>
     <string name="sync_person_restore">Recuperar</string>
     <string name="sync_user_deleted">eliminado</string>
     <string name="sync_handover">Ceder el servidor</string>
@@ -1157,7 +1157,7 @@
     <string name="extensions_file_kind">Tipo</string>
     <string name="extensions_file_lang">Idioma: %1$s</string>
     <string name="extensions_file_site">Sitio: %1$s</string>
-    <string name="extensions_file_reading">Leyendo el archivo...</string>
+    <string name="extensions_file_reading">Leyendo el archivo…</string>
     <string name="extensions_trust">Las fuentes son código escrito por otras personas. Agrega solo repos en los que confíes.</string>
     <string name="repo_problem_address">La dirección debe empezar con http:// o https://</string>
     <string name="repo_search_hint">Buscar en este repo</string>
@@ -2726,7 +2726,7 @@
     <string name="search_history">Recordar búsquedas</string>
     <string name="search_history_hint">Las búsquedas recientes salen debajo del campo de búsqueda mientras está vacío. Se quedan en este dispositivo y no se guarda ninguna al leer en modo incógnito.</string>
     <string name="search_history_clear">Borrar</string>
-    <string name="appupdate_opening">Abriendo el setup. . .</string>
+    <string name="appupdate_opening">Abriendo el instalador…</string>
     <string name="global_search_no_sources">Todavía no hay fuentes instaladas y activas. Agrega una en Explorar.</string>
     <string name="global_search_no_sources_kind">Todavía no hay fuentes de %1$s instaladas y activas. Agrega una en Explorar o elige otro tipo.</string>
     <string name="trackers_title">Seguimiento</string>
