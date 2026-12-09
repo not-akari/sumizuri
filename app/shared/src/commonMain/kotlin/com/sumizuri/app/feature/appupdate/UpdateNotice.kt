@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +55,7 @@ import com.sumizuri.app.shared.resources.ok
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.text.MarkdownText
 import kotlinx.coroutines.delay
@@ -153,7 +153,7 @@ private fun NoticeCard(release: AppRelease, left: () -> Float, onOpen: () -> Uni
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                TextButton(onOpen) { Text(stringResource(Res.string.appupdate_notice_view)) }
+                InkTextButton(onOpen) { Text(stringResource(Res.string.appupdate_notice_view)) }
                 IconButton(onClose) { Icon(Icons.Outlined.Close, stringResource(Res.string.appupdate_notice_close)) }
             }
             InkLinearProgressIndicator(progress = left, modifier = Modifier.fillMaxWidth().height(3.dp))

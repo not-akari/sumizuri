@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -28,6 +27,7 @@ import com.sumizuri.app.feature.theme.panel.PiecesPanel
 import com.sumizuri.app.feature.theme.panel.TextPanel
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.editor_reset_section
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.Hairline
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
@@ -68,7 +68,7 @@ internal fun EditorControls(state: ThemeEditorState, modifier: Modifier) {
                             EditorSection.Motion -> MotionPanel(state)
                             EditorSection.Backdrop -> BackdropPanel(state)
                         }
-                        TextButton(
+                        InkTextButton(
                             { state.reset(shown) },
                             Modifier.padding(top = 8.dp),
                             enabled = state.sectionChanged(shown),

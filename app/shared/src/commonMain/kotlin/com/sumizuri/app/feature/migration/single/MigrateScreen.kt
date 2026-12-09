@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +39,7 @@ import com.sumizuri.app.shared.resources.migrate_title
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.AppListRow
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.cover.CoverArt
@@ -125,9 +125,11 @@ fun MigrateScreen(
                                     onToggle = onToggleSource,
                                 )
                                 Row {
-                                    TextButton({ onChooseAll(true) }) { Text(stringResource(Res.string.all)) }
-                                    TextButton({ onChooseAll(false) }) { Text(stringResource(Res.string.migrate_none)) }
-                                    TextButton(
+                                    InkTextButton({ onChooseAll(true) }) { Text(stringResource(Res.string.all)) }
+                                    InkTextButton(
+                                        { onChooseAll(false) },
+                                    ) { Text(stringResource(Res.string.migrate_none)) }
+                                    InkTextButton(
                                         { choosing = false },
                                     ) { Text(stringResource(Res.string.migrate_sources_done)) }
                                 }
@@ -144,7 +146,7 @@ fun MigrateScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                TextButton(
+                                InkTextButton(
                                     { choosing = true },
                                 ) { Text(stringResource(Res.string.migrate_sources_change)) }
                             }

@@ -13,10 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,47 +70,7 @@ internal fun ThemeCard(
                     spec.shapes.card.toShape(),
                 ),
         ) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    Modifier
-                        .width(54.dp)
-                        .height(7.dp)
-                        .clip(CircleShape)
-                        .background(scheme.onSurface),
-                )
-                Box(
-                    Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(5.dp)
-                        .clip(CircleShape)
-                        .background(scheme.outline),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        Modifier
-                            .width(34.dp)
-                            .height(20.dp)
-                            .clip(CircleShape)
-                            .background(scheme.primary),
-                    )
-                    Box(
-                        Modifier
-                            .width(26.dp)
-                            .height(20.dp)
-                            .clip(spec.shapes.chip.toShape())
-                            .background(scheme.primaryContainer),
-                    )
-                    Box(Modifier.size(20.dp).clip(spec.shapes.iconTile.toShape()).background(scheme.tertiary))
-                }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(22.dp)
-                        .clip(spec.shapes.item.toShape())
-                        .background(scheme.surfaceContainerHigh)
-                        .border(spec.shapes.borderWidth.dp, scheme.outlineVariant, spec.shapes.item.toShape()),
-                )
-            }
+            MiniPage(spec, scheme)
             if (selected) {
                 Icon(
                     Icons.Filled.CheckCircle,
@@ -155,6 +116,86 @@ private fun CardMenu(actions: List<CardAction>) {
                     open = false
                     action.run()
                 })
+            }
+        }
+    }
+}
+
+// The drawing on a theme card: a title with a cover beside it, a row with a button in the corners of the theme and a strip of its colors. Plain lines and blocks, so only the theme's own corners show.
+@Composable
+private fun MiniPage(spec: AppThemeSpec, scheme: ColorScheme) {
+    // The corners are cut down with the drawing, so a small piece keeps the look of the big one.
+    val item = spec.shapes.item
+        .scaled(0.5f)
+        .toShape()
+    val line = RoundedCornerShape(2.dp)
+    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(22.dp, 30.dp)
+                    .clip(
+                        spec.shapes.cover
+                            .scaled(0.4f)
+                            .toShape(),
+                    ).background(scheme.primaryContainer),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(
+                    Modifier
+                        .width(56.dp)
+                        .height(6.dp)
+                        .clip(line)
+                        .background(scheme.onSurface),
+                )
+                Box(
+                    Modifier
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(line)
+                        .background(scheme.outline),
+                )
+                Box(
+                    Modifier
+                        .width(48.dp)
+                        .height(4.dp)
+                        .clip(line)
+                        .background(scheme.outline.copy(alpha = 0.6f)),
+                )
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .clip(item)
+                .background(scheme.surfaceContainerHigh)
+                .border(spec.shapes.borderWidth.dp, scheme.outlineVariant, item)
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .padding(end = 10.dp)
+                    .height(4.dp)
+                    .clip(line)
+                    .background(scheme.onSurfaceVariant),
+            )
+            Box(
+                Modifier
+                    .width(26.dp)
+                    .height(13.dp)
+                    .clip(
+                        spec.shapes.button
+                            .scaled(0.4f)
+                            .toShape(),
+                    ).background(scheme.primary),
+            )
+        }
+        Row(Modifier.fillMaxWidth().height(6.dp).clip(line)) {
+            for (color in listOf(scheme.primary, scheme.secondary, scheme.tertiary)) {
+                Box(Modifier.weight(1f).height(6.dp).background(color))
             }
         }
     }

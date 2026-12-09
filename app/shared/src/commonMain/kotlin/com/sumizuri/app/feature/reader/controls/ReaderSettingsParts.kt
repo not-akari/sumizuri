@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.reader.controls
 
 import androidx.compose.runtime.Composable
+import com.sumizuri.app.core.DeviceFeatures
 import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderBackground
 import com.sumizuri.app.data.model.reader.ReaderControls
@@ -152,26 +153,33 @@ internal fun ControlsPart(
             )
         }
     }
+    // The settings a device cannot do are left out on it.
     SettingsSection(Res.string.reading_group_screen) {
-        padded {
-            SwitchSetting(
-                Res.string.reader_keep_on,
-                settings.keepScreenOn,
-                { onSettings(settings.copy(keepScreenOn = it)) },
-            )
+        if (DeviceFeatures.keepAwake) {
+            padded {
+                SwitchSetting(
+                    Res.string.reader_keep_on,
+                    settings.keepScreenOn,
+                    { onSettings(settings.copy(keepScreenOn = it)) },
+                )
+            }
         }
-        padded {
-            SwitchSetting(
-                Res.string.reader_hide_bars,
-                settings.hideSystemBars,
-                { onSettings(settings.copy(hideSystemBars = it)) },
-            )
+        if (DeviceFeatures.systemBars) {
+            padded {
+                SwitchSetting(
+                    Res.string.reader_hide_bars,
+                    settings.hideSystemBars,
+                    { onSettings(settings.copy(hideSystemBars = it)) },
+                )
+            }
         }
-        padded {
-            ChoiceSetting(Res.string.reader_orientation, ReaderOrientation.entries, settings.orientation, {
-                stringResource(it.label)
-            }) {
-                onSettings(settings.copy(orientation = it))
+        if (DeviceFeatures.screenTurn) {
+            padded {
+                ChoiceSetting(Res.string.reader_orientation, ReaderOrientation.entries, settings.orientation, {
+                    stringResource(it.label)
+                }) {
+                    onSettings(settings.copy(orientation = it))
+                }
             }
         }
         padded {

@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,11 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -97,12 +102,21 @@ fun <T> PartTabs(
                     tween(motionMs(AppMotion.Fast)),
                     label = "tab ink",
                 )
+                // An option under the mouse gets a faint wash, so the row reads as buttons before one is picked.
+                val press = remember { MutableInteractionSource() }
+                val hovered by press.collectIsHoveredAsState()
+                val wash by animateColorAsState(
+                    if (hovered && !on) colors.onSurface.copy(alpha = 0.07f) else Color.Transparent,
+                    tween(motionMs(AppMotion.Fast)),
+                    label = "tab hover",
+                )
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(MarkShape)
-                        .selectable(on, role = Role.Tab) { onSelect(part) },
+                        .background(wash)
+                        .selectable(on, press, ripple(), role = Role.Tab) { onSelect(part) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(

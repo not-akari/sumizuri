@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.editor_color_hex
 import com.sumizuri.app.shared.resources.editor_color_reset
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.theme.hsvOf
 import com.sumizuri.app.ui.theme.spec.toColor
@@ -136,7 +136,7 @@ internal fun ColorPicker(
                 prefix = { Text("#") },
                 singleLine = true,
             )
-            TextButton(onUsual) { Text(stringResource(usualLabel)) }
+            InkTextButton(onUsual) { Text(stringResource(usualLabel)) }
         }
     }
 }

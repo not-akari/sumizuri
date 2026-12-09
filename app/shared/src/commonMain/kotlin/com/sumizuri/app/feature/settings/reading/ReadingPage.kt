@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sumizuri.app.core.DeviceFeatures
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.reader.ReaderBackground
 import com.sumizuri.app.data.model.reader.ReaderControls
@@ -70,6 +71,7 @@ import com.sumizuri.app.shared.resources.reader_zoom_start
 import com.sumizuri.app.shared.resources.reading_group_screen
 import com.sumizuri.app.shared.resources.reading_group_scroll
 import com.sumizuri.app.shared.resources.reading_group_speed
+import com.sumizuri.app.shared.resources.reading_group_turning
 import com.sumizuri.app.shared.resources.settings_reading
 import com.sumizuri.app.shared.resources.settings_reading_hint
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
@@ -116,26 +118,8 @@ private fun GeneralPart(settings: ReaderSettings, model: GlobalReaderViewModel) 
             }) { value -> model.update { it.copy(mode = value) } }
         }
     }
-    SettingsSection(Res.string.reading_group_screen) {
-        padded {
-            SwitchSetting(
-                Res.string.reader_keep_on,
-                settings.keepScreenOn,
-                { on -> model.update { it.copy(keepScreenOn = on) } },
-            )
-        }
-        padded {
-            SwitchSetting(Res.string.reader_hide_bars, settings.hideSystemBars, { on ->
-                model.update {
-                    it.copy(hideSystemBars = on)
-                }
-            })
-        }
-        padded {
-            ChoiceSetting(Res.string.reader_orientation, ReaderOrientation.entries, settings.orientation, {
-                stringResource(it.label)
-            }) { value -> model.update { it.copy(orientation = value) } }
-        }
+    // How a page turns and what moves on to the next one.
+    SettingsSection(Res.string.reading_group_turning) {
         padded {
             PageTurnSetting(settings) { next ->
                 model.update {
@@ -144,20 +128,23 @@ private fun GeneralPart(settings: ReaderSettings, model: GlobalReaderViewModel) 
             }
         }
         padded {
-            SwitchSetting(Res.string.reader_panel_zoom, settings.panelZoom, { on ->
-                model.update { it.copy(panelZoom = on) }
-            }, Res.string.reader_panel_zoom_hint)
-        }
-        // Brightness is the opposite of how much the screen is dimmed, as the slider in the reader shows it.
-        padded {
-            SliderSetting(Res.string.reader_brightness, 1f - settings.dim, 0f..1f, {
-                percentText(it)
-            }) { value -> model.update { it.copy(dim = 1f - value) } }
+            SwitchSetting(
+                Res.string.reader_invert_taps,
+                settings.invertTaps,
+                { on -> model.update { it.copy(invertTaps = on) } },
+            )
         }
         padded {
-            SliderSetting(Res.string.reader_warmth, settings.warmth, 0f..1f, {
-                percentText(it)
-            }) { value -> model.update { it.copy(warmth = value) } }
+            SwitchSetting(
+                Res.string.reader_inline_next,
+                settings.inlineNext,
+                { on -> model.update { it.copy(inlineNext = on) } },
+            )
+        }
+        padded {
+            SliderSetting(Res.string.reader_auto_speed, settings.autoSpeed.toFloat(), 20f..600f, {
+                it.roundToInt().toString()
+            }) { value -> model.update { it.copy(autoSpeed = value.roundToInt()) } }
         }
     }
     SettingsSection(Res.string.reading_group_scroll) {
@@ -185,24 +172,48 @@ private fun GeneralPart(settings: ReaderSettings, model: GlobalReaderViewModel) 
                 model.update { it.copy(controlShade = value) }
             }
         }
+    }
+    // The screen around the pages. The settings a device cannot do are left out on it.
+    SettingsSection(Res.string.reading_group_screen) {
+        if (DeviceFeatures.keepAwake) {
+            padded {
+                SwitchSetting(
+                    Res.string.reader_keep_on,
+                    settings.keepScreenOn,
+                    { on -> model.update { it.copy(keepScreenOn = on) } },
+                )
+            }
+        }
+        if (DeviceFeatures.systemBars) {
+            padded {
+                SwitchSetting(Res.string.reader_hide_bars, settings.hideSystemBars, { on ->
+                    model.update { it.copy(hideSystemBars = on) }
+                })
+            }
+        }
+        if (DeviceFeatures.screenTurn) {
+            padded {
+                ChoiceSetting(Res.string.reader_orientation, ReaderOrientation.entries, settings.orientation, {
+                    stringResource(it.label)
+                }) { value -> model.update { it.copy(orientation = value) } }
+            }
+        }
+        // Manga and novels share one background.
         padded {
-            SwitchSetting(
-                Res.string.reader_inline_next,
-                settings.inlineNext,
-                { on -> model.update { it.copy(inlineNext = on) } },
-            )
+            ChoiceSetting(Res.string.reader_background, ReaderBackground.entries, settings.background, {
+                stringResource(it.label)
+            }) { value -> model.update { it.copy(background = value) } }
+        }
+        // Brightness is the opposite of how much the screen is dimmed, as the slider in the reader shows it.
+        padded {
+            SliderSetting(Res.string.reader_brightness, 1f - settings.dim, 0f..1f, {
+                percentText(it)
+            }) { value -> model.update { it.copy(dim = 1f - value) } }
         }
         padded {
-            SwitchSetting(
-                Res.string.reader_invert_taps,
-                settings.invertTaps,
-                { on -> model.update { it.copy(invertTaps = on) } },
-            )
-        }
-        padded {
-            SliderSetting(Res.string.reader_auto_speed, settings.autoSpeed.toFloat(), 20f..600f, {
-                it.roundToInt().toString()
-            }) { value -> model.update { it.copy(autoSpeed = value.roundToInt()) } }
+            SliderSetting(Res.string.reader_warmth, settings.warmth, 0f..1f, {
+                percentText(it)
+            }) { value -> model.update { it.copy(warmth = value) } }
         }
     }
     BedtimeSection(settings, model)
@@ -210,6 +221,7 @@ private fun GeneralPart(settings: ReaderSettings, model: GlobalReaderViewModel) 
 
 @Composable
 private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
+    // How the pages are sized and laid out.
     SettingsSection(Res.string.manga_group_pages) {
         padded {
             ChoiceSetting(Res.string.reader_scale, ReaderScale.entries, settings.scale, {
@@ -227,28 +239,27 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             }) { value -> model.update { it.copy(gap = value) } }
         }
         stripWidth(settings) { changed -> model.update { changed } }
-    }
-    SettingsSection(Res.string.manga_group_appearance) {
-        padded {
-            ChoiceSetting(Res.string.reader_background, ReaderBackground.entries, settings.background, {
-                stringResource(it.label)
-            }) { value -> model.update { it.copy(background = value) } }
-        }
-        padded {
-            ChoiceSetting(Res.string.reader_quality, ReaderQuality.entries, settings.quality, {
-                stringResource(it.label)
-            }) { value -> model.update { it.copy(quality = value) } }
-        }
         padded {
             ChoiceSetting(Res.string.reader_zoom_start, ReaderZoomStart.entries, settings.zoomStart, {
                 stringResource(it.label)
             }) { value -> model.update { it.copy(zoomStart = value) } }
         }
         padded {
+            SwitchSetting(Res.string.reader_panel_zoom, settings.panelZoom, { on ->
+                model.update { it.copy(panelZoom = on) }
+            }, Res.string.reader_panel_zoom_hint)
+        }
+    }
+    // How the pictures themselves look.
+    SettingsSection(Res.string.manga_group_appearance) {
+        padded {
+            ChoiceSetting(Res.string.reader_quality, ReaderQuality.entries, settings.quality, {
+                stringResource(it.label)
+            }) { value -> model.update { it.copy(quality = value) } }
+        }
+        padded {
             SwitchSetting(Res.string.reader_crop_borders, settings.cropBorders, { on ->
-                model.update {
-                    it.copy(cropBorders = on)
-                }
+                model.update { it.copy(cropBorders = on) }
             }, Res.string.reader_crop_borders_hint)
         }
         padded {
@@ -260,9 +271,7 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
         }
         padded {
             SwitchSetting(Res.string.reader_invert_colors, settings.invertColors, { on ->
-                model.update {
-                    it.copy(invertColors = on)
-                }
+                model.update { it.copy(invertColors = on) }
             })
         }
         padded { PageColorFilters(settings, model) }
@@ -278,19 +287,14 @@ private fun NovelPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             }) { value -> model.update { it.copy(font = value) } }
         }
         padded {
-            ChoiceSetting(Res.string.reader_text_align, ReaderTextAlign.entries, settings.textAlign, {
-                stringResource(it.label)
-            }) { value -> model.update { it.copy(textAlign = value) } }
-        }
-        padded {
             SliderSetting(Res.string.reader_text_size, settings.fontSize.toFloat(), 12f..40f, {
                 it.roundToInt().toString()
             }) { value -> model.update { it.copy(fontSize = value.roundToInt()) } }
         }
         padded {
-            ChoiceSetting(Res.string.reader_background, ReaderBackground.entries, settings.background, {
+            ChoiceSetting(Res.string.reader_text_align, ReaderTextAlign.entries, settings.textAlign, {
                 stringResource(it.label)
-            }) { value -> model.update { it.copy(background = value) } }
+            }) { value -> model.update { it.copy(textAlign = value) } }
         }
         padded {
             ChoiceSetting(Res.string.reader_lookup, ReaderLookup.entries, settings.lookup, {
@@ -301,10 +305,7 @@ private fun NovelPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
     SettingsSection(Res.string.novel_group_spacing) {
         padded {
             SliderSetting(Res.string.reader_line_height, settings.lineHeight, 1f..3f, {
-                (
-                    (it * 10).roundToInt() /
-                        10f
-                    ).toString()
+                ((it * 10).roundToInt() / 10f).toString()
             }) { value -> model.update { it.copy(lineHeight = value) } }
         }
         padded {

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +45,7 @@ import com.sumizuri.app.shared.resources.tracker_tools_none
 import com.sumizuri.app.shared.resources.tracker_track_hint
 import com.sumizuri.app.shared.resources.tracker_unlinked_empty
 import com.sumizuri.app.shared.resources.trackers_title
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.badge.PickBadge
 import com.sumizuri.app.ui.kit.sync.ListStep
@@ -140,7 +140,10 @@ private fun GridCell(item: GridItem, modifier: Modifier) {
             overflow = TextOverflow.Ellipsis,
         )
         item.action?.let { (label, act) ->
-            TextButton(act, enabled = item.picked == null) { Text(label, style = MaterialTheme.typography.labelMedium) }
+            InkTextButton(
+                act,
+                enabled = item.picked == null,
+            ) { Text(label, style = MaterialTheme.typography.labelMedium) }
         }
     }
 }

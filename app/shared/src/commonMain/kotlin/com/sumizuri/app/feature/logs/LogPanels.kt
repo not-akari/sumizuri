@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.logs
 
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -192,8 +192,8 @@ internal fun CrashReportCard(crash: CrashCard, modifier: Modifier = Modifier) {
                 Text(it, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 3)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(crash.onDismiss) { Text(stringResource(Res.string.logs_crash_dismiss)) }
-                TextButton(crash.onCopy) { Text(stringResource(Res.string.logs_crash_copy)) }
+                InkTextButton(crash.onDismiss) { Text(stringResource(Res.string.logs_crash_dismiss)) }
+                InkTextButton(crash.onCopy) { Text(stringResource(Res.string.logs_crash_copy)) }
             }
         }
     }

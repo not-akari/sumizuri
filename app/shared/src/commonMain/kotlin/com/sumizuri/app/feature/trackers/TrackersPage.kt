@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.trackers
 
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -161,6 +161,6 @@ internal fun SignedInRow(account: TrackerAccount, onSignOut: () -> Unit) {
                 SettingIcon(Icons.Outlined.AccountCircle)
             }
         },
-        trailing = { TextButton(onSignOut) { Text(stringResource(Res.string.tracker_sign_out)) } },
+        trailing = { InkTextButton(onSignOut) { Text(stringResource(Res.string.tracker_sign_out)) } },
     )
 }

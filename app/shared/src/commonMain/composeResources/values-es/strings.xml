@@ -2018,7 +2018,6 @@
     <string name="storage_megabytes">%1$d MB</string>
     <string name="storage_gigabytes">%1$d GB</string>
     <string name="storage_minutes">%1$d min</string>
-    <string name="layout_group_lists">Listas</string>
     <string name="layout_group_navigation">Navegación</string>
     <string name="layout_group_motion">Movimiento</string>
     <string name="reading_group_screen">Pantalla y brillo</string>

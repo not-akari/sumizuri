@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +47,7 @@ import com.sumizuri.app.shared.resources.mig_problem_exists
 import com.sumizuri.app.shared.resources.mig_problem_source
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.menu.AppMenu
@@ -171,7 +171,7 @@ internal fun ResultCard(
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (item.status == MigrationStatus.Moved) {
                         item.movedTo?.let {
-                            TextButton(
+                            InkTextButton(
                                 { onOpenTitle(it) },
                             ) { Text(stringResource(Res.string.mig_action_open)) }
                         }
@@ -179,12 +179,12 @@ internal fun ResultCard(
                         if (item.status == MigrationStatus.Found &&
                             item.options.size > 1
                         ) {
-                            TextButton({ all = !all }) { Text(stringResource(Res.string.mig_action_change)) }
+                            InkTextButton({ all = !all }) { Text(stringResource(Res.string.mig_action_change)) }
                         }
                         if (item.status == MigrationStatus.Found &&
                             item.chosen != null
                         ) {
-                            TextButton(
+                            InkTextButton(
                                 { session.moveOne(item.id) },
                                 enabled = !busy,
                             ) { Text(stringResource(Res.string.mig_action_move)) }
@@ -192,14 +192,14 @@ internal fun ResultCard(
                         if (item.status == MigrationStatus.Found ||
                             item.status == MigrationStatus.Review
                         ) {
-                            TextButton(
+                            InkTextButton(
                                 { session.reject(item.id) },
                             ) { Text(stringResource(Res.string.mig_action_reject)) }
                         }
                         if (item.status == MigrationStatus.Failed ||
                             item.status == MigrationStatus.NotFound
                         ) {
-                            TextButton(
+                            InkTextButton(
                                 { session.requeue(setOf(item.id)) },
                             ) { Text(stringResource(Res.string.mig_action_retry)) }
                         }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import com.sumizuri.app.shared.resources.mig_group_lost
 import com.sumizuri.app.shared.resources.mig_unread
 import com.sumizuri.app.ui.kit.card.softPress
 import com.sumizuri.app.ui.kit.cover.CoverArt
+import com.sumizuri.app.ui.kit.input.AppCheck
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.motion.AppMotion
@@ -169,7 +169,7 @@ private fun TitleRow(item: MigrationItem, modifier: Modifier, onToggle: () -> Un
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Checkbox(item.included, null, Modifier.padding(start = 4.dp))
+        AppCheck(item.included, Modifier.padding(start = 12.dp, end = 8.dp))
         CoverArt(item.title, Modifier.width(30.dp).padding(vertical = 6.dp), letterSize = 11)
         Column(Modifier.weight(1f)) {
             Text(
