@@ -7,9 +7,21 @@ import com.sumizuri.app.data.text.localOffsetMillis
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
-// The blocks of the profile page in the order they are laid out.
+// The blocks of the profile page in the order they are laid out, and how the top of the page looks, by the name of a ProfileTop. A layout saved before there was a choice has none.
 @Serializable
-data class BlockLayout(val version: Int = 2, val blocks: List<ProfileBlock> = emptyList())
+data class BlockLayout(val version: Int = 2, val blocks: List<ProfileBlock> = emptyList(), val top: String? = null)
+
+// How the top of the profile page looks: a card with the picture and the name, the two on the page with no card, or a banner of covers behind them.
+enum class ProfileTop {
+    Card,
+    Plain,
+    Banner,
+    ;
+
+    companion object {
+        fun of(name: String?): ProfileTop? = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    }
+}
 
 // One block of the profile page: its script, which is JSON with formulas in it, and its size. It is w columns of four wide, and h rows high, where 0 lets it take the height of what it shows. A block saved by the first version of blocks held a graph of nodes in place of a script, which is only read to bring it over.
 @Serializable

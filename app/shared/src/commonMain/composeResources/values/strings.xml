@@ -2015,9 +2015,9 @@
     <string name="blocks_layouts">Layouts</string>
     <string name="blocks_most_read">Most read</string>
     <string name="preset_classic">Classic</string>
-    <string name="preset_classic_about">The page as it came: key figures, a year of reading, continue reading and statistics.</string>
-    <string name="preset_overview">Overview</string>
-    <string name="preset_overview_about">Streak, today, this week and pace up top, then what to read next, your reading days and genres.</string>
+    <string name="preset_classic_about">The page from before blocks: key figures, a year of reading, continue reading and statistics.</string>
+    <string name="preset_standard">Standard</string>
+    <string name="preset_standard_about">The page as it comes: streak, chapters read, half a year of reading, continue reading, finished titles, pace and top genres.</string>
     <string name="preset_reader">Reader</string>
     <string name="preset_reader_about">Made for reading: what comes next, recent covers, your most read and your reading days.</string>
     <string name="preset_minimal">Minimal</string>
@@ -2048,8 +2048,11 @@
     <string name="settings_experimental_hint">Features still being tried out. They may be slow, look rough or change.</string>
     <string name="experimental_show">Show the experimental page</string>
     <string name="experimental_show_hint">Adds a page to the settings with features still being tried out.</string>
-    <string name="experimental_profile_banner">Cover banner on the profile</string>
-    <string name="experimental_profile_banner_hint">A soft band of your recent covers behind your picture.</string>
+    <string name="experimental_empty">Nothing is being tried out right now.</string>
+    <string name="profile_top">Top of the page</string>
+    <string name="profile_top_card">Card</string>
+    <string name="profile_top_plain">Plain</string>
+    <string name="profile_top_banner">Banner</string>
     <string name="preset_preview">Preview with your reading</string>
     <string name="preset_use">Use layout</string>
     <string name="guide_chart_options">Chart options: color for the chart, colors for each point in turn, values and labels to show or hide, height in dp, max for the top of the scale, and smooth for a curved line.</string>
@@ -3428,12 +3431,11 @@
     <string name="reader_translate_off">Show the original text</string>
     <string name="lists_title">Lists</string>
     <string name="lists_hint">Lists hold titles by name, to keep or to share. Opening a title finds it in your library or your sources.</string>
-    <string name="lists_row_hint">Make lists of titles to keep or share</string>
     <string name="lists_new">New list</string>
     <string name="lists_empty">No lists yet. Make one above.</string>
-    <plurals name="lists_count">
-        <item quantity="one">%1$d list</item>
-        <item quantity="other">%1$d lists</item>
+    <plurals name="profiles_count">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
     </plurals>
     <string name="list_empty">This list is empty. Add titles here, from a title page or from the library.</string>
     <string name="list_edit">Edit list</string>
@@ -3810,7 +3812,6 @@
     <string name="mouse_wheel_down">Wheel down</string>
     <string name="nearby_title">Nearby devices</string>
     <string name="nearby_hint">Sync with your other devices on the same network, with no server.</string>
-    <string name="nearby_tile_hint">Sync with a phone or computer on your network</string>
     <string name="nearby_unsupported">Not on this device yet</string>
     <string name="nearby_no_network">No home network</string>
     <string name="nearby_looking">Looking for devices</string>
@@ -3877,10 +3878,6 @@
     <string name="nearby_forget_message">This device stops syncing with %1$s. To sync again, pair them again.</string>
     <string name="nearby_from_sync">Sync with a nearby device</string>
     <string name="nearby_from_sync_hint">No server needed, for devices on the same network</string>
-    <plurals name="nearby_paired_count">
-        <item quantity="one">%1$d device paired</item>
-        <item quantity="other">%1$d devices paired</item>
-    </plurals>
     <plurals name="nearby_with_here">
         <item quantity="one">%1$d paired device here</item>
         <item quantity="other">%1$d paired devices here</item>

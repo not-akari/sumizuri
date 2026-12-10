@@ -10,8 +10,10 @@ object SettingKey {
     const val PerfOverlayLevel = "debug.perfOverlayLevel"
     const val PerfOverlayAt = "debug.perfOverlayAt"
 
-    // Whether the page of features still being tried out shows in the settings, and the features on it. All are off at first.
+    // Whether the page of features still being tried out shows in the settings. It is off at first.
     const val ShowExperimental = "debug.showExperimental"
+
+    // The banner of covers on the profile was tried out behind this switch. A layout saved before the page had tops shows the banner when it was on.
     const val ProfileBanner = "experimental.profileBanner"
 
     // Whether a site opens in a page of the app or in the person's own browser.

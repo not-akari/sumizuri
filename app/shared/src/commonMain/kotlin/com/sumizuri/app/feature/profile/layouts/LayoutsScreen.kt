@@ -28,9 +28,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.blocks.ProfilePreset
+import com.sumizuri.app.data.blocks.ProfileTop
+import com.sumizuri.app.feature.profile.ProfileHeader
 import com.sumizuri.app.feature.profile.blocks.BlockEnv
 import com.sumizuri.app.feature.profile.blocks.BlockGrid
 import com.sumizuri.app.shared.resources.Res
@@ -38,6 +41,10 @@ import com.sumizuri.app.shared.resources.blocks_layouts
 import com.sumizuri.app.shared.resources.preset_confirm_message
 import com.sumizuri.app.shared.resources.preset_preview
 import com.sumizuri.app.shared.resources.preset_use
+import com.sumizuri.app.shared.resources.profile_top
+import com.sumizuri.app.shared.resources.profile_top_banner
+import com.sumizuri.app.shared.resources.profile_top_card
+import com.sumizuri.app.shared.resources.profile_top_plain
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.card.CardButton
@@ -50,24 +57,28 @@ import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.pageScroll
+import com.sumizuri.app.ui.kit.setting.PartTabs
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // The widest the page grows before it is centered, and the width of the list of layouts beside the preview.
 private val PageWidth = 1100.dp
 private val ListWidth = 320.dp
 
-// The layouts of the profile, each drawn with the person's own reading. A wide window lists them beside a big preview of the chosen one, and a phone picks with pills above it. The button in the bar puts the chosen one in place of the blocks.
+// The layouts of the profile, each drawn with the person's own reading and with the top of the page it suits, which can be changed. A wide window lists them beside a big preview of the chosen one, and a phone picks with pills above it. The button in the bar puts the chosen one in place of the blocks.
 @Composable
-internal fun LayoutsScreen(state: LayoutsState, onUse: (ProfilePreset) -> Unit, onBack: () -> Unit) {
-    var chosen by rememberSaveable { mutableStateOf(ProfilePreset.Overview) }
+internal fun LayoutsScreen(state: LayoutsState, onUse: (ProfilePreset, ProfileTop) -> Unit, onBack: () -> Unit) {
+    var chosen by rememberSaveable { mutableStateOf(ProfilePreset.Standard) }
+    var top by rememberSaveable(chosen) { mutableStateOf(chosen.top) }
+    val tops = ProfileTop.entries
     HidingBarFrame(top = {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.widthIn(max = PageWidth).fillMaxWidth()) {
                 PageTopBar(stringResource(Res.string.blocks_layouts), onBack = onBack) {
                     InkButton(
-                        { onUse(chosen) },
+                        { onUse(chosen, top) },
                         Modifier.padding(end = 8.dp),
                     ) { Text(stringResource(Res.string.preset_use)) }
                 }
@@ -97,8 +108,10 @@ internal fun LayoutsScreen(state: LayoutsState, onUse: (ProfilePreset) -> Unit, 
                             .fillMaxSize()
                             .pageScroll()
                             .padding(top = 8.dp, bottom = bottom),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Preview(state, chosen)
+                        TopPicker(tops, top) { top = it }
+                        Preview(state, chosen, top)
                     }
                 }
             } else {
@@ -116,7 +129,8 @@ internal fun LayoutsScreen(state: LayoutsState, onUse: (ProfilePreset) -> Unit, 
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Preview(state, chosen)
+                    TopPicker(tops, top) { top = it }
+                    Preview(state, chosen, top)
                     Note()
                 }
             }
@@ -147,28 +161,67 @@ private fun PresetCard(preset: ProfilePreset, chosen: Boolean, onClick: () -> Un
     }
 }
 
-// The chosen layout as the profile would show it, with the person's own figures and covers. It fades from one layout to the next, and takes no taps.
+// The looks the top of the page can take, on the same tabs the parts of a page use.
 @Composable
-private fun Preview(state: LayoutsState, chosen: ProfilePreset) {
+private fun TopPicker(tops: List<ProfileTop>, top: ProfileTop, onPick: (ProfileTop) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AppSectionLabel(stringResource(Res.string.profile_top), Modifier.padding(top = 0.dp))
+        PartTabs(
+            tops,
+            top,
+            label = { stringResource(it.label) },
+            Modifier.fillMaxWidth(),
+            accent = true,
+            onSelect = onPick,
+        )
+    }
+}
+
+private val ProfileTop.label: StringResource
+    get() = when (this) {
+        ProfileTop.Card -> Res.string.profile_top_card
+        ProfileTop.Plain -> Res.string.profile_top_plain
+        ProfileTop.Banner -> Res.string.profile_top_banner
+    }
+
+// The chosen layout as the profile would show it, its top over its blocks, with the person's own name, figures and covers. It fades from one layout to the next, and takes no taps.
+@Composable
+private fun Preview(state: LayoutsState, chosen: ProfilePreset, top: ProfileTop) {
     val ms = motionMs(AppMotion.Medium)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AppSectionLabel(stringResource(Res.string.preset_preview), Modifier.padding(top = 0.dp))
-        AnimatedContent(chosen, transitionSpec = {
+        AnimatedContent(chosen to top, transitionSpec = {
             fadeIn(tween(ms)) togetherWith fadeOut(tween(ms))
-        }, label = "layout") { preset ->
+        }, label = "layout") { (preset, shownTop) ->
             val blocks = state.previews[preset]
             Box(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(
                         min = 200.dp,
-                    ).softCard(shape = MaterialTheme.shapes.large)
+                    ).clip(MaterialTheme.shapes.large)
+                    .softCard(shape = MaterialTheme.shapes.large)
                     .padding(14.dp),
             ) {
-                if (blocks == null) {
+                val active = state.active
+                if (blocks == null || active == null) {
                     LoadStatus(true, null, {})
                 } else {
-                    BlockGrid(blocks, BlockEnv(state.stats, state.recent, wide = false, onOpenTitle = {}), onAdd = {})
+                    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        ProfileHeader(
+                            active,
+                            state.profileCount,
+                            state.covers,
+                            shownTop,
+                            onSwitch = {},
+                            onEdit = {},
+                        )
+                        BlockGrid(
+                            blocks,
+                            BlockEnv(state.stats, state.recent, wide = false, onOpenTitle = {}),
+                            onAdd = {},
+                        )
+                    }
                 }
                 Box(Modifier.matchParentSize().clickable(remember { MutableInteractionSource() }, indication = null) {})
             }

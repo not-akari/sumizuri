@@ -24,10 +24,10 @@ import com.sumizuri.app.shared.resources.preset_insights
 import com.sumizuri.app.shared.resources.preset_insights_about
 import com.sumizuri.app.shared.resources.preset_minimal
 import com.sumizuri.app.shared.resources.preset_minimal_about
-import com.sumizuri.app.shared.resources.preset_overview
-import com.sumizuri.app.shared.resources.preset_overview_about
 import com.sumizuri.app.shared.resources.preset_reader
 import com.sumizuri.app.shared.resources.preset_reader_about
+import com.sumizuri.app.shared.resources.preset_standard
+import com.sumizuri.app.shared.resources.preset_standard_about
 import com.sumizuri.app.shared.resources.stats_longest_streak
 import com.sumizuri.app.shared.resources.stats_today
 import org.jetbrains.compose.resources.StringResource
@@ -43,23 +43,16 @@ private fun part(template: BlockTemplate, w: Int = 4, h: Int = 0) = PresetPart(w
 private fun simple(label: StringResource, w: Int = 4, h: Int = 0, block: (String) -> SimpleBlock) =
     PresetPart(w, h) { block(getString(label)).script() }
 
-// Whole profile pages to start from. Classic is the page as it came. Choosing one replaces the blocks of the page.
-enum class ProfilePreset(val label: StringResource, val about: StringResource, val parts: List<PresetPart>) {
-    Classic(Res.string.preset_classic, Res.string.preset_classic_about, emptyList()),
+// Whole profile pages to start from, each with the top it suits. Standard is the page as it comes, and Classic the page from before blocks. Choosing one replaces the blocks of the page.
+enum class ProfilePreset(
+    val label: StringResource,
+    val about: StringResource,
+    val parts: List<PresetPart>,
+    val top: ProfileTop = ProfileTop.Card,
+) {
+    Standard(Res.string.preset_standard, Res.string.preset_standard_about, emptyList()),
 
-    Overview(
-        Res.string.preset_overview,
-        Res.string.preset_overview_about,
-        listOf(
-            part(BlockTemplate.Streak, 2, 1),
-            simple(Res.string.stats_today, 2, 1) { SimpleBlock(value = "stats.today", label = it) },
-            simple(Res.string.block_label_week, 2, 1) { SimpleBlock(value = "stats.week", label = it) },
-            part(BlockTemplate.Pace, 2, 1),
-            part(BlockTemplate.Continue),
-            part(BlockTemplate.Heatmap),
-            part(BlockTemplate.Genres),
-        ),
-    ),
+    Classic(Res.string.preset_classic, Res.string.preset_classic_about, emptyList(), ProfileTop.Plain),
 
     Reader(
         Res.string.preset_reader,
@@ -80,6 +73,7 @@ enum class ProfilePreset(val label: StringResource, val about: StringResource, v
             part(BlockTemplate.Streak, 2, 1),
             part(BlockTemplate.Finished, 2, 1),
         ),
+        ProfileTop.Plain,
     ),
 
     Goals(
@@ -153,10 +147,10 @@ enum class ProfilePreset(val label: StringResource, val about: StringResource, v
     ),
     ;
 
-    // The page of the preset. Classic gives the page as it came, with the blocks it always had.
-    suspend fun layout(): BlockLayout = if (this == Classic) {
-        defaultLayout()
-    } else {
-        BlockLayout(blocks = parts.map { ProfileBlock(newBlockId(), it.w, it.h, it.script()) })
-    }
+    // The page of the preset with the top it suits. Standard and Classic have fixed blocks of their own.
+    suspend fun layout(): BlockLayout = when (this) {
+        Standard -> defaultLayout()
+        Classic -> classicLayout()
+        else -> BlockLayout(blocks = parts.map { ProfileBlock(newBlockId(), it.w, it.h, it.script()) })
+    }.copy(top = top.name)
 }

@@ -9,11 +9,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.blocks.ProfileBlocksRepository
 import com.sumizuri.app.data.blocks.ProfilePreset
+import com.sumizuri.app.data.blocks.ProfileTop
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.StatisticsRepository
 import com.sumizuri.app.data.model.FeedItem
+import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.stats.ReadingStats
+import com.sumizuri.app.data.profile.LocalProfiles
+import com.sumizuri.app.data.profile.Profile
+import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.feature.profile.ShownBlock
+import com.sumizuri.app.feature.profile.bannerCovers
 import com.sumizuri.app.feature.profile.showBlocks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,25 +36,38 @@ class LayoutsState(
     val previews: Map<ProfilePreset, List<ShownBlock>> = emptyMap(),
     val stats: ReadingStats = ReadingStats(),
     val recent: List<FeedItem> = emptyList(),
+    // The open profile and how many there are, for the top of the preview.
+    val active: Profile? = null,
+    val profileCount: Int = 0,
+    // The titles read lately that have a cover, for the banner of the preview.
+    val covers: List<Title> = emptyList(),
 )
 
 class LayoutsViewModel(
+    host: ProfileHost,
     private val blocks: ProfileBlocksRepository,
     statistics: StatisticsRepository,
     library: LibraryRepository,
 ) : ViewModel() {
-    val state: StateFlow<LayoutsState> = combine(statistics.reading, library.history) { reading, history ->
+    val state: StateFlow<LayoutsState> = combine(
+        host.state,
+        statistics.reading,
+        library.history,
+    ) { registry, reading, history ->
         LayoutsState(
             ProfilePreset.entries.associateWith { showBlocks(it.layout(), reading) },
             reading.stats,
             history.distinctBy { it.title.id }.take(RecentCount),
+            registry.active,
+            registry.profiles.size,
+            bannerCovers(history),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), LayoutsState())
 
-    // Puts the layout in place of the blocks, then closes the page. Classic forgets the saved blocks, so the page is the one it came with.
-    fun onUse(preset: ProfilePreset, done: () -> Unit) {
+    // Puts the layout with the chosen top in place of the blocks, then closes the page.
+    fun onUse(preset: ProfilePreset, top: ProfileTop, done: () -> Unit) {
         viewModelScope.launch {
-            if (preset == ProfilePreset.Classic) blocks.reset() else blocks.save(preset.layout())
+            blocks.save(preset.layout().copy(top = top.name))
             done()
         }
     }
@@ -61,7 +80,8 @@ class LayoutsViewModel(
 @Composable
 fun LayoutsRoute(onBack: () -> Unit) {
     val container = LocalAppContainer.current
-    val viewModel = viewModel { LayoutsViewModel(container.blocks, container.statistics, container.library) }
+    val profiles = LocalProfiles.current
+    val viewModel = viewModel { LayoutsViewModel(profiles, container.blocks, container.statistics, container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LayoutsScreen(state, onUse = { viewModel.onUse(it, onBack) }, onBack = onBack)
+    LayoutsScreen(state, onUse = { preset, top -> viewModel.onUse(preset, top, onBack) }, onBack = onBack)
 }

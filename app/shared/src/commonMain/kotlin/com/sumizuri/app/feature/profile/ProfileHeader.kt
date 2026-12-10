@@ -1,5 +1,7 @@
 package com.sumizuri.app.feature.profile
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,186 +42,164 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.sumizuri.app.data.model.FeedItem
-import com.sumizuri.app.data.model.stats.ReadingStats
+import com.sumizuri.app.data.blocks.ProfileTop
+import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.profile.Profile
 import com.sumizuri.app.data.text.monthYearText
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.block_label_library
-import com.sumizuri.app.shared.resources.profile_chapters_read
 import com.sumizuri.app.shared.resources.profile_edit_short
 import com.sumizuri.app.shared.resources.profile_reading_since
 import com.sumizuri.app.shared.resources.profile_switch
-import com.sumizuri.app.shared.resources.stats_current_streak
+import com.sumizuri.app.shared.resources.profiles_count
+import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
-import com.sumizuri.app.ui.kit.cover.SoftCover
-import com.sumizuri.app.ui.kit.cover.focus.focusAlignment
-import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
+import com.sumizuri.app.ui.kit.cover.WindowCover
+import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFrame
+import com.sumizuri.app.ui.kit.cover.focus.window
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed
-import com.sumizuri.app.ui.kit.text.Figure
-import com.sumizuri.app.ui.text.compactCount
+import com.sumizuri.app.ui.motion.AppMotion
+import com.sumizuri.app.ui.motion.motionMs
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// How tall the banner of covers is, how big the picture is, and how far the picture reaches into the banner.
-private val BannerHeight = 150.dp
+// The picture in the card, and the bigger one of the plain top, which reaches halfway into a banner.
+private val CardAvatar = 56.dp
+private val PlainAvatar = 96.dp
+private val AvatarOverlap = 48.dp
 
-// The extra height the banner takes when the bar of the page sits on its top.
-private val BarRoom = 56.dp
-private val AvatarSize = 104.dp
-private val AvatarOverlap = 52.dp
+// The top a layout shows. A layout saved before there was a choice shows the banner when it was turned on back when it was being tried out, and the card when not.
+internal fun shownTop(saved: String?, hadBanner: Boolean): ProfileTop =
+    ProfileTop.of(saved) ?: if (hadBanner) ProfileTop.Banner else ProfileTop.Card
 
-// How far each cover of the banner reaches under the one before it, as a share of its place.
-private const val Overlap = 0.6f
-
-// The top of the profile: when turned on in the experimental settings a banner of the covers read lately with the picture in a ring over its lower edge, or else the picture alone, the name set large with since when the reader has read, three figures of the reading, and the ways to switch or edit.
+// The top of the profile in the look the layout chose. The card holds the picture in a ring, the name, since when the reader has read and how many profiles there are, and a tap on it switches the profile. The plain top sets the same on the page with the ways to switch and edit under them. The banner puts the covers read lately behind the plain top, with the picture over its lower edge, so the two melt into one.
 @Composable
 internal fun ProfileHeader(
     profile: Profile,
-    stats: ReadingStats,
-    recent: List<FeedItem>,
+    profileCount: Int,
+    // The titles read lately, for the covers of the banner.
+    covers: List<Title>,
+    top: ProfileTop,
     onSwitch: () -> Unit,
     onEdit: () -> Unit,
-    banner: Boolean,
     modifier: Modifier = Modifier,
     // The bar of the page, drawn on the top of the banner so there is no gap above it.
     bar: (@Composable () -> Unit)? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth()) {
-        if (banner) Banner(recent, bar)
+        when (top) {
+            ProfileTop.Card -> ProfileCard(profile, profileCount, onSwitch, onEdit)
+
+            ProfileTop.Plain -> PlainTop(profile, profileCount, onSwitch, onEdit, overlap = false)
+
+            ProfileTop.Banner -> {
+                Banner(covers, bar)
+                PlainTop(profile, profileCount, onSwitch, onEdit, overlap = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileCard(profile: Profile, profileCount: Int, onSwitch: () -> Unit, onEdit: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    AppCard(Modifier.fillMaxWidth(), onClick = onSwitch) {
         Row(
-            Modifier.padding(start = 20.dp, end = 8.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             ProfileAvatar(
                 profile.name,
                 profile.avatar,
-                AvatarSize,
+                CardAvatar,
+                Modifier.border(2.5.dp, colors.primary, CircleShape).padding(4.dp).clip(CircleShape),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    profile.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Since(profile, profileCount)
+            }
+            IconButton(onEdit) {
+                Icon(Icons.Outlined.Edit, stringResource(Res.string.profile_edit_short), Modifier.size(20.dp))
+            }
+            Icon(
+                Icons.Outlined.UnfoldMore,
+                stringResource(Res.string.profile_switch),
+                Modifier.padding(end = 8.dp),
+                tint = colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlainTop(profile: Profile, profileCount: Int, onSwitch: () -> Unit, onEdit: () -> Unit, overlap: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().then(if (overlap) Modifier.offsetUp(AvatarOverlap) else Modifier)) {
+        Row(
+            Modifier.padding(start = 4.dp, end = 8.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            ProfileAvatar(
+                profile.name,
+                profile.avatar,
+                PlainAvatar,
                 Modifier
-                    .then(if (banner) Modifier.offsetUp(AvatarOverlap) else Modifier)
                     .background(colors.background, CircleShape)
                     .border(3.dp, colors.primary, CircleShape)
                     .padding(5.dp)
                     .clip(CircleShape)
                     .clickable(onClick = onEdit),
             )
-            Column(Modifier.weight(1f).padding(top = 10.dp)) {
+            Column(Modifier.weight(1f).padding(bottom = 6.dp)) {
                 Text(
                     profile.name,
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontSize = 30.sp,
+                    style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    stringResource(Res.string.profile_reading_since, monthYearText(profile.createdAt)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
+                Since(profile, profileCount)
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(28.dp),
-        ) {
-            Figure(compactCount(stats.libraryTitles), stringResource(Res.string.block_label_library))
-            Figure(compactCount(stats.chaptersRead), stringResource(Res.string.profile_chapters_read))
-            Figure(compactCount(stats.currentStreak), stringResource(Res.string.stats_current_streak))
-        }
-        Row(
-            Modifier.padding(horizontal = 20.dp).padding(top = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SoftActionChip(onSwitch, { Text(stringResource(Res.string.profile_switch)) }, leadingIcon = {
-                Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(18.dp))
-            })
-            SoftActionChip(onEdit, { Text(stringResource(Res.string.profile_edit_short)) }, leadingIcon = {
-                Icon(Icons.Outlined.Edit, null, Modifier.size(16.dp))
-            })
-        }
+        Actions(onSwitch, onEdit, Modifier.padding(top = 12.dp))
     }
 }
 
-// The covers read lately side by side and blurred, or a soft wash of the accent before anything was read. It has no edges of its own: it turns see-through toward the bottom and the sides, so it melts into whatever background the theme draws.
+// The ways to switch the profile and to edit it.
 @Composable
-private fun Banner(recent: List<FeedItem>, bar: (@Composable () -> Unit)?) {
-    val height = if (bar != null) BannerHeight + BarRoom else BannerHeight
-    // It reaches past the side room of the page, so it runs edge to edge with the bar on it.
-    Box(Modifier.bleed(PageGutter).fillMaxWidth().height(height)) {
-        Covers(recent, height)
-        bar?.invoke()
+private fun Actions(onSwitch: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SoftActionChip(onSwitch, { Text(stringResource(Res.string.profile_switch)) }, leadingIcon = {
+            Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(18.dp))
+        })
+        SoftActionChip(onEdit, { Text(stringResource(Res.string.profile_edit_short)) }, leadingIcon = {
+            Icon(Icons.Outlined.Edit, null, Modifier.size(16.dp))
+        })
     }
 }
 
+// Since when the reader has read, and how many profiles there are when there is more than one.
 @Composable
-private fun Covers(recent: List<FeedItem>, height: Dp) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(height)
-            .meltIntoPage()
-            .background(softFill(strong = true)),
-    ) {
-        val titles = recent.map { it.title }.filter { !it.coverUrl.isNullOrBlank() }.take(6)
-        if (titles.isNotEmpty()) {
-            BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight()) {
-                // Each cover after the first reaches under the one before it and fades in from its left, so they melt into one band with no seams.
-                val slot = maxWidth / titles.size
-                val reach = slot * Overlap
-                titles.forEachIndexed { index, title ->
-                    val first = index == 0
-                    val width = if (first) slot else slot + reach
-                    val url = title.coverUrl.orEmpty()
-                    val focus by rememberCoverFocus(url)
-                    SoftCover(
-                        url,
-                        title.sourceId,
-                        Modifier
-                            .offset(x = slot * index - if (first) 0.dp else reach)
-                            .width(width)
-                            .fillMaxHeight()
-                            .then(if (first) Modifier else Modifier.fadeIn(Overlap / (1f + Overlap))),
-                        // The crop keeps the face of the cover in sight, as the backdrop of a title does.
-                        // A light blur, so the covers can still be told apart.
-                        width = 200,
-                        height = 300,
-                        alignment = focusAlignment(focus, width.value, height.value),
-                        passes = 2,
-                    )
-                }
-            }
-        }
-    }
+private fun Since(profile: Profile, profileCount: Int) {
+    val since = stringResource(Res.string.profile_reading_since, monthYearText(profile.createdAt))
+    val count = pluralStringResource(Res.plurals.profiles_count, profileCount, profileCount)
+    Text(
+        if (profileCount > 1) "$since · $count" else since,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
-
-// Lets what is drawn fade out to nothing at the bottom, and a little at the top and at each side.
-private fun Modifier.meltIntoPage(): Modifier =
-    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
-        drawContent()
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                0.18f to Color.Black,
-                0.45f to Color.Black,
-                1f to Color.Transparent,
-            ),
-            blendMode = BlendMode.DstIn,
-        )
-        drawRect(
-            Brush.horizontalGradient(
-                0f to Color.Transparent,
-                0.08f to Color.Black,
-                0.92f to Color.Black,
-                1f to Color.Transparent,
-            ),
-            blendMode = BlendMode.DstIn,
-        )
-    }
 
 // Draws a part higher by the given room and gives back that room below it, so it reaches over what is above.
 private fun Modifier.offsetUp(by: Dp): Modifier = layout { measurable, constraints ->
@@ -225,10 +207,3 @@ private fun Modifier.offsetUp(by: Dp): Modifier = layout { measurable, constrain
     val up = by.roundToPx()
     layout(placeable.width, (placeable.height - up).coerceAtLeast(0)) { placeable.place(0, -up) }
 }
-
-// Fades a part in from its left edge over the given share of its width.
-private fun Modifier.fadeIn(share: Float): Modifier =
-    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
-        drawContent()
-        drawRect(Brush.horizontalGradient(0f to Color.Transparent, share to Color.Black), blendMode = BlendMode.DstIn)
-    }

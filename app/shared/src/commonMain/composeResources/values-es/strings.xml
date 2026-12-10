@@ -3160,8 +3160,6 @@
     <string name="title_menu_group">Este título</string>
     <string name="local_hint_files_manga">También puedes poner archivos, o una carpeta de imágenes por título, en la app Archivos, en En mi iPhone, Sumizuri, Local, Manga.</string>
     <string name="local_hint_files_novels">También puedes poner archivos en la app Archivos, en En mi iPhone, Sumizuri, Local, Novels.</string>
-    <string name="preset_overview">Resumen</string>
-    <string name="preset_overview_about">Racha, hoy, esta semana y ritmo arriba; luego qué leer después, tus días de lectura y géneros.</string>
     <string name="preset_goals">Metas</string>
     <string name="preset_goals_about">Anillos de hoy y de esta semana, una barra del mes, tus rachas y tus mejores días de la semana.</string>
     <string name="preset_insights">Análisis</string>
@@ -3187,8 +3185,6 @@
     <string name="settings_experimental_hint">Funciones que todavía se están probando. Pueden ir lentas, verse sin pulir o cambiar.</string>
     <string name="experimental_show">Mostrar la página experimental</string>
     <string name="experimental_show_hint">Agrega a los ajustes una página con funciones que todavía se están probando.</string>
-    <string name="experimental_profile_banner">Franja de portadas en el perfil</string>
-    <string name="experimental_profile_banner_hint">Una franja suave con tus portadas recientes detrás de tu foto.</string>
     <string name="preset_preview">Vista previa con tu lectura</string>
     <string name="hide_age_rated">Ocultar títulos +18</string>
     <string name="player_landscape_hold">Mantener la pantalla en horizontal</string>
@@ -3460,14 +3456,8 @@
     <string name="sync_tile_admin_hint">Personas, invitaciones, ajustes y el registro del servidor</string>
     <string name="lists_title">Listas</string>
     <string name="lists_hint">Las listas guardan títulos por nombre, para conservarlos o compartirlos. Al abrir un título, se busca en tu biblioteca o en tus fuentes.</string>
-    <string name="lists_row_hint">Haz listas de títulos para guardar o compartir</string>
     <string name="lists_new">Nueva lista</string>
     <string name="lists_empty">Todavía no hay listas. Crea una arriba.</string>
-    <plurals name="lists_count">
-        <item quantity="one">%1$d lista</item>
-        <item quantity="many">%1$d listas</item>
-        <item quantity="other">%1$d listas</item>
-    </plurals>
     <string name="list_empty">Esta lista está vacía. Agrega títulos desde la página de un título o desde la biblioteca.</string>
     <string name="list_edit">Editar lista</string>
     <string name="list_about">Acerca de esta lista</string>
@@ -3852,7 +3842,6 @@
     <string name="mouse_wheel_down">Rueda hacia abajo</string>
     <string name="nearby_title">Dispositivos cercanos</string>
     <string name="nearby_hint">Sincroniza con tus otros dispositivos en la misma red, sin servidor.</string>
-    <string name="nearby_tile_hint">Sincroniza con un celular o una computadora de tu red</string>
     <string name="nearby_unsupported">Todavía no está disponible en este dispositivo</string>
     <string name="nearby_no_network">Sin red de casa</string>
     <string name="nearby_looking">Buscando dispositivos</string>
@@ -3919,11 +3908,6 @@
     <string name="nearby_forget_message">Este dispositivo deja de sincronizarse con %1$s. Para volver a sincronizar, vincúlalos otra vez.</string>
     <string name="nearby_from_sync">Sincronizar con un dispositivo cercano</string>
     <string name="nearby_from_sync_hint">Sin servidor, para dispositivos en la misma red</string>
-    <plurals name="nearby_paired_count">
-        <item quantity="one">%1$d dispositivo vinculado</item>
-        <item quantity="many">%1$d dispositivos vinculados</item>
-        <item quantity="other">%1$d dispositivos vinculados</item>
-    </plurals>
     <plurals name="nearby_with_here">
         <item quantity="one">%1$d dispositivo vinculado cerca</item>
         <item quantity="many">%1$d dispositivos vinculados cerca</item>
