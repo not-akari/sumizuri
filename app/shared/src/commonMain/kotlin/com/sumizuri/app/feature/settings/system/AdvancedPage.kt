@@ -153,10 +153,12 @@ fun AdvancedRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
         // How the app is doing: a live box over the window, and a page of measurements.
         SettingsSection(Res.string.advanced_group_developer) {
             // Features still being tried out live on a page of their own, which shows in the settings once this is on.
-            padded {
-                SwitchSetting(Res.string.experimental_show, experimental, { on ->
-                    scope.launch { settings.setFlag(SettingKey.ShowExperimental, on) }
-                }, Res.string.experimental_show_hint)
+            if (HasExperiments) {
+                padded {
+                    SwitchSetting(Res.string.experimental_show, experimental, { on ->
+                        scope.launch { settings.setFlag(SettingKey.ShowExperimental, on) }
+                    }, Res.string.experimental_show_hint)
+                }
             }
             padded {
                 SwitchSetting(Res.string.perf_overlay, overlay, { on ->
@@ -205,7 +207,7 @@ fun AdvancedRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                 )
             }
             // The page of features still being tried out, once its switch above is on.
-            if (experimental) {
+            if (HasExperiments && experimental) {
                 row {
                     SettingRow(
                         stringResource(Res.string.settings_experimental),
