@@ -54,8 +54,8 @@ fun ChapterListRoute(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val skipRead by remember(prefs) { prefs.flag(SettingKey.ReaderSkipRead, false) }.collectAsStateWithLifecycle(false)
     val skipFiltered by remember(prefs) {
-        prefs.flag(SettingKey.ReaderSkipFiltered, false)
-    }.collectAsStateWithLifecycle(false)
+        prefs.flag(SettingKey.ReaderSkipFiltered, true)
+    }.collectAsStateWithLifecycle(true)
     SettingsPageFrame(
         Res.string.chapter_settings_title,
         onBack,

@@ -257,7 +257,7 @@ class TitleSync(
             .map { it.id }
             .toSet()
         val keys = library.libraryKeys()
-        val skipCompleted = settings.flag(SettingKey.UpdateSkipCompleted, false).first()
+        val skipCompleted = settings.flag(SettingKey.UpdateSkipCompleted, true).first()
         val skipNotStarted = settings.flag(SettingKey.UpdateSkipNotStarted, false).first()
         val skipUnread = settings.flag(SettingKey.UpdateSkipUnread, false).first()
         val smart = settings.flag(SettingKey.UpdateSmart, true).first()
