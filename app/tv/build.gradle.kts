@@ -113,17 +113,19 @@ android.sourceSets.getByName("main") {
     manifest.srcFile("src/main/AndroidManifest.xml")
     kotlin.directories.add(phone.resolve("main/kotlin").path)
     res.directories.add(phone.resolve("main/res").path)
-    // wireproxy comes from the app for phones, which fetches it.
-    jniLibs.directories.add(
-        project(":app:android")
-            .layout.buildDirectory
-            .dir("wireproxy-libs")
-            .get()
-            .asFile.path,
-    )
+    // wireproxy and the AVIF reader come from the app for phones, which makes them.
+    for (folder in listOf("wireproxy-libs", "avif-libs")) {
+        jniLibs.directories.add(
+            project(":app:android")
+                .layout.buildDirectory
+                .dir(folder)
+                .get()
+                .asFile.path,
+        )
+    }
 }
 android.sourceSets.getByName("debug") {
     manifest.srcFile(phone.resolve("debug/AndroidManifest.xml"))
     res.directories.add(phone.resolve("debug/res").path)
 }
-tasks.named("preBuild") { dependsOn(":app:android:fetchWireproxy") }
+tasks.named("preBuild") { dependsOn(":app:android:fetchWireproxy", ":app:android:buildAvifAndroid") }

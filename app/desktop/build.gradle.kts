@@ -28,6 +28,7 @@ dependencies {
 apply(from = "signatures.gradle.kts")
 apply(from = "natives.gradle.kts")
 apply(from = "webhelper/helper.gradle.kts")
+apply(from = rootProject.file("app/avif/desktop.gradle.kts"))
 apply(from = "debugjava/debug.gradle.kts")
 
 // Where the files that go with the app are put, by system, as the installers want them.
