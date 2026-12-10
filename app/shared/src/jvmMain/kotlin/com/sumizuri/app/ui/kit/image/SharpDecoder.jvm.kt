@@ -24,6 +24,7 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedOrigin
 import org.jetbrains.skia.IRect
@@ -47,7 +48,7 @@ private class SharpDecoder(private val inner: Decoder, private val file: ImageSo
     override suspend fun decode(): DecodeResult? = FullDecodes.withPermit { decodeAndShrink() }
 
     private suspend fun decodeAndShrink(): DecodeResult? {
-        val decoded = fromFile() ?: inner.decode() ?: return null
+        val decoded = fromAvif() ?: fromFile() ?: inner.decode() ?: return null
         val wantedWidth = (options.size.width as? Dimension.Pixels)?.px
         val wantedHeight = (options.size.height as? Dimension.Pixels)?.px
         if (wantedWidth == null && wantedHeight == null) return decoded
@@ -86,6 +87,20 @@ private class SharpDecoder(private val inner: Decoder, private val file: ImageSo
         source.close()
         // Marked as cut down, so the memory keeps it for this size and not for every size.
         return DecodeResult(smaller.asImage(), isSampled = true)
+    }
+
+    // Skia on a computer has no AVIF reader, so an AVIF picture goes to our own.
+    private fun fromAvif(): DecodeResult? {
+        if (!file.isAvif()) return null
+        val pixels = AvifNative.read(file.source().readByteArray()) ?: return null
+        val info = ImageInfo(pixels.width, pixels.height, ColorType.RGBA_8888, ColorAlphaType.PREMUL)
+        val bitmap = Bitmap()
+        if (!bitmap.installPixels(info, pixels.rgba, pixels.width * 4)) {
+            bitmap.close()
+            return null
+        }
+        bitmap.setImmutable()
+        return DecodeResult(bitmap.asImage(), isSampled = false)
     }
 
     // A picture in a file on the device, as the disk cache keeps every picture it fetched, is read by Skia from the file itself. The library reads the whole file into the Java heap first, which for a long page is a block of megabytes the collector must handle on its own. A picture that moves, or that the file says to turn, is left to the library.

@@ -13,7 +13,10 @@ import coil3.toBitmap
 import com.sumizuri.app.source.model.Descramble
 import kotlin.math.min
 
-actual fun ComponentRegistry.Builder.addSharpDecoder() = Unit
+// Android cuts pictures down well by itself, so only the AVIF reader for older phones is added.
+actual fun ComponentRegistry.Builder.addSharpDecoder() {
+    add(AvifDecoder.Factory())
+}
 
 // Hardware bitmaps came with Android 8.
 private const val FirstHardware = 26

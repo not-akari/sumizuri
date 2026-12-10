@@ -96,8 +96,11 @@ jobs:
         shell: msys2 {0}
         run: bash scripts/libmpv/build.sh build/libmpv
       # The setup file starts with a small launcher of our own written in Rust. The machine of GitHub brings Rust and the MSVC tools of Visual Studio, which give the setup file its icon and version.
+      # The Android apps also carry our own AVIF reader, built from Rust for each kind of processor.
       - name: Set up Rust
-        run: rustup toolchain install stable --profile minimal
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
       # Signed with the key kept in the GitHub secrets, the same key as on the computer of the developer, so every build installs over the one before it.
       - name: Put the key in a file
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sumizuri-release.jks"
@@ -169,6 +172,9 @@ jobs:
       # A machine of GitHub starts empty, so the Gradle files come from the cache of GitHub.
       - uses: gradle/actions/setup-gradle@v5
       # The Debian package is made with fakeroot, so the files in it belong to root.
+      # The app carries our own AVIF reader, built from Rust.
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal
       - name: Set up fakeroot
         run: command -v fakeroot || { sudo apt-get update && sudo apt-get install -y fakeroot; }
       # The player uses the libmpv of the system, from a package such as libmpv2, so nothing of mpv goes in.
@@ -225,6 +231,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           cache-disabled: true
+      # The app carries our own AVIF reader, built from Rust.
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal
       - name: Build the disk image
         run: ./gradlew :app:desktop:packageReleaseDmg ${{ steps.version.outputs.args }}
         env:

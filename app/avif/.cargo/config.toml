@@ -1,0 +1,3 @@
+# The reader carries the C runtime of Windows inside it, so it never needs one installed on the computer.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

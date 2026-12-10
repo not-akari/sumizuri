@@ -1,0 +1,22 @@
+[package]
+name = "sumizuri-avif"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "sumizuri_avif"
+crate-type = ["cdylib"]
+
+[dependencies]
+avif-parse = "2.1"
+jni-sys = "0.3"
+# The plain Rust build, so no assembler is needed on any computer that builds it.
+rav1d = { version = "1.1", default-features = false, features = ["bitdepth_8", "bitdepth_16"] }
+yuv = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
