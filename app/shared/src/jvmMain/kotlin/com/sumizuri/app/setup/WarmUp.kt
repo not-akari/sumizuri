@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.ui.theme.SumizuriTheme
 import com.sumizuri.app.ui.theme.ThemeMode
 import com.sumizuri.app.ui.theme.spec.ThemePresets
@@ -34,8 +35,8 @@ private val Skipped = listOf(
 
 // A hidden run that loads the classes of the app with no window and ends, so Java can list them for the archive of classes.
 fun warmUp(): Nothing {
-    runCatching { drawOnce() }
-    runCatching { loadClasses() }
+    quietly { drawOnce() }
+    quietly { loadClasses() }
     exitProcess(0)
 }
 
@@ -70,7 +71,7 @@ private fun loadClasses() {
         .map(::File)
     for (jar in jars) {
         if (!jar.isFile || Skipped.any { jar.name.startsWith(it) }) continue
-        runCatching {
+        quietly {
             ZipFile(jar).use { zip ->
                 for (entry in zip.entries()) {
                     val name = entry.name
@@ -79,7 +80,7 @@ private fun loadClasses() {
                     ) {
                         continue
                     }
-                    runCatching { Class.forName(name.removeSuffix(".class").replace('/', '.'), false, loader) }
+                    quietly { Class.forName(name.removeSuffix(".class").replace('/', '.'), false, loader) }
                 }
             }
         }

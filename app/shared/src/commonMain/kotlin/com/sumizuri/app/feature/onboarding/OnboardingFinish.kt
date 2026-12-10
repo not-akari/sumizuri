@@ -43,24 +43,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.settings.SettingKey
-import com.sumizuri.app.data.sync.UpdatePlatform
 import com.sumizuri.app.feature.settings.SettingsViewModel
-import com.sumizuri.app.feature.settings.library.UpdateIntervals
-import com.sumizuri.app.feature.settings.library.updateIntervalLabel
+import com.sumizuri.app.feature.settings.library.updateScheduleRows
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.onboarding_done_sources
 import com.sumizuri.app.shared.resources.onboarding_done_text
 import com.sumizuri.app.shared.resources.onboarding_done_title
 import com.sumizuri.app.shared.resources.onboarding_updates_text
 import com.sumizuri.app.shared.resources.onboarding_updates_title
-import com.sumizuri.app.shared.resources.update_background
-import com.sumizuri.app.shared.resources.update_background_hint
-import com.sumizuri.app.shared.resources.update_interval
 import com.sumizuri.app.shared.resources.update_notify
 import com.sumizuri.app.shared.resources.update_notify_hint
 import com.sumizuri.app.ui.kit.art.DrawnCheck
 import com.sumizuri.app.ui.kit.art.rise
-import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import kotlinx.coroutines.launch
@@ -87,21 +81,7 @@ internal fun UpdatesStep() {
     Box(Modifier.fillMaxWidth().rise(2), contentAlignment = Alignment.Center) { RingingBell(notify) }
     Box(Modifier.rise(3)) {
         SettingsSection {
-            padded {
-                ChoiceSetting(Res.string.update_interval, UpdateIntervals, hours, {
-                    updateIntervalLabel(it)
-                }) { settings.onUpdateHours(it) }
-            }
-            // Only where the system can run a check while the app is closed, and only with an interval to run on.
-            if (UpdatePlatform.runsInBackground && hours > 0) {
-                padded {
-                    SwitchSetting(Res.string.update_background, background, { on ->
-                        scope.launch {
-                            prefs.setFlag(SettingKey.UpdateInBackground, on)
-                        }
-                    }, Res.string.update_background_hint)
-                }
-            }
+            updateScheduleRows(settings, prefs, scope, hours, background)
             padded {
                 SwitchSetting(Res.string.update_notify, notify, { on ->
                     scope.launch {

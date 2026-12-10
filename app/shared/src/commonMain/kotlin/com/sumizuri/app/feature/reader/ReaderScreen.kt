@@ -21,7 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -68,7 +68,7 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
     // Words can be shown in the language of the app in place of those of the source. Once turned on, the chapters after open translated too.
     val translator = remember { NovelTranslator() }
     DisposableEffect(translator) { onDispose { translator.close() } }
-    val language = Locale.current.language
+    val language = LocalLocale.current.language
     LaunchedEffect(translator.active, state.pages, language) {
         if (translator.active && state.isText && state.pages.isNotEmpty()) translator.translate(state.pages, language)
     }

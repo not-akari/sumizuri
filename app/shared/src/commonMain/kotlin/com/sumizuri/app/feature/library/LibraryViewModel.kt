@@ -14,7 +14,6 @@ import com.sumizuri.app.data.model.library.Category
 import com.sumizuri.app.data.model.library.LibraryEntry
 import com.sumizuri.app.data.model.library.LibraryPrefs
 import com.sumizuri.app.data.model.library.LibrarySection
-import com.sumizuri.app.data.model.library.QuickFilter
 import com.sumizuri.app.data.model.library.SortRule
 import com.sumizuri.app.data.model.library.SourceBrief
 import com.sumizuri.app.data.model.library.shelf.forKind

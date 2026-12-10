@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.net.siteNameOf
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.web_back
@@ -67,7 +68,7 @@ fun WebPage(url: String, onBack: () -> Unit) {
                 IconButton({ state.reload() }) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.web_reload)) }
             }
             IconButton({
-                runCatching {
+                quietly {
                     uri.openUri(state.url)
                 }
             }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(Res.string.web_open_outside)) }

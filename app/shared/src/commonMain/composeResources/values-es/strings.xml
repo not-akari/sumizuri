@@ -249,9 +249,6 @@
     <string name="logs_info">Info</string>
     <string name="logs_problems">Problemas</string>
     <string name="logs_copy">Copiar todo</string>
-    <string name="browse_tab_sources">Fuentes</string>
-    <string name="browse_tab_extensions">Repositorios</string>
-    <string name="section_count">%1$s, %2$d</string>
     <string name="lang_local">Local</string>
     <string name="lang_multi">Varios idiomas</string>
     <string name="lang_en">Inglés</string>
@@ -3607,7 +3604,6 @@
     <string name="browse_open_source">Abrir %1$s</string>
     <string name="browse_all">Todas las fuentes</string>
     <string name="browse_feed_end">Eso es todo por ahora.</string>
-    <string name="browse_top">Top 20</string>
     <string name="browse_more">Más para explorar</string>
     <string name="browse_popular_on">Popular en %1$s</string>
     <string name="browse_edit">Editar Explorar</string>

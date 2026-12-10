@@ -2,11 +2,12 @@ package com.sumizuri.app.data.backup
 
 import androidx.room3.withWriteTransaction
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.plainName
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.library.ChapterCarry
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.Title
-import com.sumizuri.app.data.net.siteNameOf
+import com.sumizuri.app.data.net.siteNameOrNull
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.work.BusyKind
 import com.sumizuri.app.data.work.BusyWork
@@ -192,7 +193,7 @@ class SourceMatcher(
 
     // The installed sources that are the source the title came from: those on its site, then those of the name the backup gave.
     private fun sourcesFor(candidate: SourceCandidate, installed: List<InstalledSource>): List<InstalledSource> {
-        val host = hostOf(candidate.url)
+        val host = siteNameOrNull(candidate.url)
         val usable = installed.filter { it.kind == candidate.kind }
         // The same source installed from another repo, such as after the repo it first came from was removed, is tried first.
         val sameOrigin = candidate.originId?.let { origin -> usable.filter { it.originId == origin } }.orEmpty()
@@ -201,7 +202,7 @@ class SourceMatcher(
         ) {
             emptyList()
         } else {
-            usable.filter { it !in sameOrigin && hostOf(it.baseUrl) == host }
+            usable.filter { it !in sameOrigin && siteNameOrNull(it.baseUrl) == host }
         }
         // Apps write the same source in different ways, such as Asura Scans and AsuraScans, so only the letters and numbers are compared.
         val wanted = candidate.sourceName?.let(::plainName)?.takeIf { it.isNotEmpty() }
@@ -211,10 +212,6 @@ class SourceMatcher(
         }
         return sameOrigin + byHost + byName
     }
-
-    private fun plainName(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }
-
-    private fun hostOf(url: String): String? = if ("://" in url) siteNameOf(url).ifEmpty { null } else null
 }
 
 // How a look for sources is going: how far it got while it runs, and how many titles found a source once it ended.

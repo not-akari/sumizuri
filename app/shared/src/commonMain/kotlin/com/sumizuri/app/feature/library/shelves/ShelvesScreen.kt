@@ -22,7 +22,6 @@ import com.sumizuri.app.data.model.library.Category
 import com.sumizuri.app.data.model.library.shelf.forKind
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.all
 import com.sumizuri.app.shared.resources.shelves_add
 import com.sumizuri.app.shared.resources.shelves_empty
 import com.sumizuri.app.shared.resources.shelves_hint
@@ -34,6 +33,7 @@ import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.KindChips
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.scroll.DragReorderColumn
+import com.sumizuri.app.ui.kit.scroll.withShownOrder
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.motion.entrance
 import org.jetbrains.compose.resources.stringResource
@@ -89,23 +89,11 @@ internal fun ShelvesScreen(categories: List<Category>?, onBack: () -> Unit, call
                 it.id
             }, { ordered ->
                 calls.onReorder(
-                    withOrder(
-                        categories.orEmpty(),
-                        ordered.map {
-                            it.id
-                        },
-                    ),
+                    categories.orEmpty().map { it.id }.withShownOrder(ordered.map { it.id }),
                 )
             }) { shelf, lifted, handle, rowModifier ->
                 ShelfCard(shelf, lifted, handle, onEdit = { calls.onEdit(shelf.id) }, modifier = rowModifier)
             }
         }
     }
-}
-
-// The order of every shelf when the ones that are shown are put in the order given, which takes the places the shown ones had and leaves the others where they are.
-private fun withOrder(all: List<Category>, shown: List<Long>): List<Long> {
-    val places = shown.toMutableList()
-    val here = shown.toSet()
-    return all.map { if (it.id in here) places.removeAt(0) else it.id }
 }

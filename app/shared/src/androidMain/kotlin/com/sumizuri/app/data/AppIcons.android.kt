@@ -16,6 +16,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.sumizuri.app.AndroidApp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.ui.kit.art.drawIconArt
 
 // How big the picture of a pinned shortcut is drawn, which is the full grid of an adaptive icon.
@@ -79,7 +80,7 @@ actual object AppIcons {
 
     actual fun refreshPin(design: IconDesign) {
         val context = AndroidApp.context
-        runCatching {
+        quietly {
             val pinned =
                 ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED).firstOrNull {
                     it.id ==

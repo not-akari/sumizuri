@@ -4,13 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import coil3.PlatformContext
-import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
-import coil3.request.SuccessResult
-import coil3.size.Dimension
-import coil3.size.Size
+import com.sumizuri.app.core.putFirst
 import com.sumizuri.app.ui.kit.cover.CoverMemo
-import com.sumizuri.app.ui.kit.image.buildImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -37,13 +33,7 @@ suspend fun findCoverFocus(context: PlatformContext, url: String, level: FaceLev
         ?.let { (x, y, aspect) ->
             return CoverFocus(x, y, aspect).also { found[key] = it }
         }
-    val request = buildImageRequest(context, url)
-        .newBuilder()
-        .size(Size(Dimension(ReadWidth), Dimension.Undefined))
-        .cpuReadable()
-        .build()
-    val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image ?: return null
-    val pixels = withContext(Dispatchers.Default) { image.argbPixels() } ?: return null
+    val pixels = readCoverPixels(context, url, ReadWidth) ?: return null
     val focus = withContext(Dispatchers.Default) { focusOfCover(pixels, level) }
     found[key] = focus
     CoverMemo.put("focus:$key", "${focus.x},${focus.y},${focus.aspect}")
@@ -63,5 +53,5 @@ fun rememberCoverFocus(url: String?): State<CoverFocus?> {
 // Takes in a face found in an earlier run, under the same key the finder uses, so the backdrop has its place on the first frame.
 internal fun keepFocus(key: String, saved: String) {
     val parts = saved.split(",").mapNotNull { it.toFloatOrNull() }
-    if (parts.size == 3) found.getOrPut(key) { CoverFocus(parts[0], parts[1], parts[2]) }
+    if (parts.size == 3) found.putFirst(key) { CoverFocus(parts[0], parts[1], parts[2]) }
 }

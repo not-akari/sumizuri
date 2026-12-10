@@ -3,6 +3,7 @@ package com.sumizuri.app.data.profile
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.account.LibrarySyncer
 import com.sumizuri.app.data.settings.SettingKey
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ suspend fun cloneWithoutLibrary(from: Path, to: Path, system: FileSystem = FileS
             }
         } catch (error: Throwable) {
             // A half made file is no use to anyone.
-            runCatching { system.delete(to) }
+            quietly { system.delete(to) }
             throw error
         }
     }

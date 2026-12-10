@@ -24,8 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.net.Connection
 import com.sumizuri.app.data.net.FieldKind
@@ -234,7 +232,8 @@ private fun LineField(
         supportingText = hint?.let { { Text(it) } },
         isError = value.isNotEmpty() && !ready,
         singleLine = true,
-        visualTransformation = if (secret && !shown) PasswordVisualTransformation() else VisualTransformation.None,
+        secret = secret,
+        shown = shown,
         keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboard),
         trailingIcon = if (secret) {
             {

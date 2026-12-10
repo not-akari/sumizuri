@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sumizuri.app.core.AppBuild
+import com.sumizuri.app.core.quietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -113,7 +114,7 @@ object AppIconShown {
         scope.launch {
             wanted.filterNotNull().collectLatest { chosen ->
                 delay(SettleMs.milliseconds)
-                runCatching {
+                quietly {
                     AppIcons.saveDesign(chosen.encode())
                     AppIcons.choose(chosen.closest())
                     AppIcons.refreshPin(chosen)
@@ -136,7 +137,7 @@ object AppIconShown {
     internal fun resetSoon() {
         if (resetDone) return
         resetDone = true
-        scope.launch { runCatching { if (AppIcons.current() != AppIcon.Usual) AppIcons.choose(AppIcon.Usual) } }
+        scope.launch { quietly { if (AppIcons.current() != AppIcon.Usual) AppIcons.choose(AppIcon.Usual) } }
     }
 }
 

@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
@@ -22,6 +23,7 @@ kotlin {
     jvm()
 
     // The desktop and Android both run on Java, so what uses the networking of Java is written once in jvmSharedMain.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("jvmShared") {
@@ -49,9 +51,17 @@ kotlin {
 
     android {
         namespace = "com.sumizuri.app.shared"
-        compileSdk = libs.versions.android.compileSdk
-            .get()
-            .toInt()
+        compileSdk {
+            version = release(
+                libs.versions.android.compileSdk
+                    .get()
+                    .toInt(),
+            ) {
+                minorApiLevel = libs.versions.android.compileSdkMinor
+                    .get()
+                    .toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk
             .get()
             .toInt()
@@ -72,8 +82,6 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.kotlinx.coroutinesAndroid)
-            implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.uiTooling)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.webkit)
             implementation(libs.androidx.work)
@@ -128,7 +136,6 @@ kotlin {
 }
 
 dependencies {
-    androidRuntimeClasspath(libs.compose.uiTooling)
     add("kspAndroid", libs.androidx.room3.compiler)
     add("kspJvm", libs.androidx.room3.compiler)
     add("kspIosArm64", libs.androidx.room3.compiler)

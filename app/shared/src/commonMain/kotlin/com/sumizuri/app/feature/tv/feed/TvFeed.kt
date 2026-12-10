@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.library.ChapterLock
 import com.sumizuri.app.data.library.chapterLock
 import com.sumizuri.app.data.model.Kind
@@ -78,7 +79,7 @@ internal fun TvFeedPage(
     LaunchedEffect(days.isEmpty()) {
         repeat(4) {
             delay(150.milliseconds)
-            runCatching { first.requestFocus() }
+            quietly { first.requestFocus() }
         }
     }
     val start = Modifier.focusRequester(first)

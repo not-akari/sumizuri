@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
-import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.settings.IconTile
 import com.sumizuri.app.feature.settings.PageRefresh
@@ -33,6 +32,7 @@ import com.sumizuri.app.feature.sync.Problem
 import com.sumizuri.app.feature.sync.Working
 import com.sumizuri.app.feature.sync.account.SignedIn
 import com.sumizuri.app.feature.sync.account.rememberSyncHome
+import com.sumizuri.app.feature.sync.account.signedAccount
 import com.sumizuri.app.feature.sync.admin.AdminTab
 import com.sumizuri.app.feature.sync.data.HistoryData
 import com.sumizuri.app.feature.sync.data.LibraryData
@@ -77,8 +77,7 @@ private val DataTabs = listOf(SyncTab.Library, SyncTab.Updates, SyncTab.History)
 // What is on the server for this profile: its library, the updates of it and its history, as plain tabs. Pulling the page down fetches it again.
 @Composable
 internal fun SyncServerRoute(onBack: () -> Unit) {
-    val account by LocalProfiles.current.syncAccounts.account
-        .collectAsStateWithLifecycle()
+    val account = signedAccount()
     val model = account?.let { rememberSyncHome(it) }
     val home = model?.home?.collectAsStateWithLifecycle()?.value
     SettingsPageFrame(

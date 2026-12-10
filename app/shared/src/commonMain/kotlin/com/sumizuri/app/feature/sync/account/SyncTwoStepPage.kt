@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sumizuri.app.data.profile.LocalProfiles
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.sync.Field
 import com.sumizuri.app.feature.sync.Form
@@ -58,9 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SyncTwoStepRoute(onBack: () -> Unit) {
     SettingsPageFrame(Res.string.sync_two_step, onBack, subtitle = Res.string.sync_two_step_hint) {
-        val account by LocalProfiles.current.syncAccounts.account
-            .collectAsStateWithLifecycle()
-        val signed = account ?: return@SettingsPageFrame
+        val signed = signedAccount() ?: return@SettingsPageFrame
         val model = rememberSyncHome(signed)
         val home by model.home.collectAsStateWithLifecycle()
         var password by remember { mutableStateOf("") }
@@ -174,7 +172,7 @@ private fun SetupSteps(
                     InkOutlinedButton({ copy(secret.secret) }) { Text(stringResource(Res.string.sync_recovery_copy)) }
                     // On a phone with an authenticator app, the link opens it with the account filled in.
                     InkOutlinedButton({
-                        runCatching { uri.openUri(secret.link) }
+                        quietly { uri.openUri(secret.link) }
                     }) { Text(stringResource(Res.string.sync_two_step_open_app)) }
                 }
             }

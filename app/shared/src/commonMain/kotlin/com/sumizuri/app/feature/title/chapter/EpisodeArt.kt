@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.core.plainName
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.library.EpisodeStill
 import com.sumizuri.app.data.library.EpisodeStills
@@ -83,9 +84,6 @@ private fun stillsOf(
             still?.let { episode.number to it }
         }.toMap()
 }
-
-// A name with only its letters and digits, in small letters, so the same name written two ways matches.
-private fun plainName(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }
 
 // How the number of an episode reads at the start of its name, for taking it off.
 private fun numberedName(number: Double): String =

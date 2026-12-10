@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppIconShown
 import com.sumizuri.app.data.IconDesign
 import com.sumizuri.app.data.appIconsShown
@@ -26,7 +27,7 @@ internal fun DockIcon(icon: Painter) {
     val picked = appIconsShown && AppIconShown.now() != IconDesign.Usual
     LaunchedEffect(icon, picked) {
         if (!picked && !changed) return@LaunchedEffect
-        runCatching {
+        quietly {
             val image = icon.toAwtImage(Density(1f), LayoutDirection.Ltr, Size(DockSize, DockSize))
             Taskbar.getTaskbar().iconImage = image
             changed = true

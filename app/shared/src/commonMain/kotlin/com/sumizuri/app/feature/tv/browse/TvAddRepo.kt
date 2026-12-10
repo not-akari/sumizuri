@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.tv.browse
 
+import com.sumizuri.app.core.quietly
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -75,7 +76,7 @@ internal fun TvAddRepo(onCheck: suspend (String) -> SourceResult<RepoIndex>, onA
     LaunchedEffect(Unit) {
         repeat(4) {
             delay(150.milliseconds)
-            runCatching { first.requestFocus() }
+            quietly { first.requestFocus() }
         }
     }
     val notAddress = stringResource(Res.string.tv_repo_not_address)

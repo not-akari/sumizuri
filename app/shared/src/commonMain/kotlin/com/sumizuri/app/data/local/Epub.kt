@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.local
 
 import com.fleeksoft.ksoup.nodes.Entities
+import com.sumizuri.app.core.putFirst
 import io.ktor.http.decodeURLPart
 
 private val Spanning = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
@@ -99,7 +100,7 @@ class Epub(private val path: String) {
             NavLink.findAll(text(nav)).forEach { link ->
                 val label = plainText(link.groupValues[2]).trim()
                 if (label.isNotEmpty()) {
-                    found.getOrPut(
+                    found.putFirst(
                         resolve(folder, link.groupValues[1].substringBefore('#')),
                     ) { label }
                 }
@@ -111,7 +112,7 @@ class Epub(private val path: String) {
             NcxPoint.findAll(text(ncx)).forEach { point ->
                 val label = plainText(point.groupValues[1]).trim()
                 if (label.isNotEmpty()) {
-                    found.getOrPut(
+                    found.putFirst(
                         resolve(folder, point.groupValues[2].substringBefore('#')),
                     ) { label }
                 }

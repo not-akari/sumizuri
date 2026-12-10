@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.sumizuri.app.core.quietly
 import okio.Path
 import java.io.File
 
@@ -18,7 +19,7 @@ actual fun rememberFileSharer(): (name: String, file: Path) -> Unit {
     val context = LocalContext.current
     return remember(context) {
         { name, file ->
-            runCatching {
+            quietly {
                 val folder = File(context.cacheDir, SharedFolder).apply { mkdirs() }
                 val copy = File(folder, name)
                 File(file.toString()).copyTo(copy, overwrite = true)

@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.sumizuri.app.AndroidApp
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.sync.noticeIcon
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.busy_channel
@@ -69,7 +70,7 @@ class BusyService : Service() {
                 while (true) {
                     val tasks = BusyWork.tasks.value
                     if (tasks.isEmpty()) break
-                    runCatching { NotificationManagerCompat.from(this@BusyService).notify(Notice, notice(tasks)) }
+                    quietly { NotificationManagerCompat.from(this@BusyService).notify(Notice, notice(tasks)) }
                     delay(ShowEveryMs.milliseconds)
                 }
                 ServiceCompat.stopForeground(this@BusyService, ServiceCompat.STOP_FOREGROUND_REMOVE)

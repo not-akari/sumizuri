@@ -2,6 +2,7 @@ package com.sumizuri.app.setup
 
 import com.sumizuri.app.BuildInfo
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -54,7 +55,7 @@ object ClassArchive {
     fun makeNow() {
         val appDir = System.getProperty("compose.application.resources.dir")?.let { File(it).parentFile } ?: return
         val java = javaOf(appDir) ?: return
-        runCatching {
+        quietly {
             make(
                 appDir,
                 java,
@@ -147,7 +148,7 @@ object ClassArchive {
 
     // Gives a process the idle priority of Windows, so it only runs when nothing else wants the processor.
     private fun lowest(pid: Long) {
-        runCatching {
+        quietly {
             val kernel = Native.load("kernel32", Kernel32Priority::class.java)
             val process = kernel.OpenProcess(SetInformation, false, pid.toInt()) ?: return
             kernel.SetPriorityClass(process, IdlePriority)

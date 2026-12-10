@@ -2,6 +2,7 @@ package com.sumizuri.app.data.backup
 
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.AutoCopyName
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.profile.AvatarsFolder
 import com.sumizuri.app.data.profile.ProfilesFolder
 import com.sumizuri.app.data.storage.visibleFolder
@@ -37,7 +38,7 @@ private fun pruneRescueCopies(folder: Path) {
         .filter { it.name.startsWith("${RescuePrefix}_") && it.name != AutoCopyName && !it.name.endsWith(".part") }
         .sortedBy { it.name }
         .dropLast(KeptRescueCopies)
-        .forEach { old -> runCatching { fs.deleteRecursively(old) } }
+        .forEach { old -> quietly { fs.deleteRecursively(old) } }
 }
 
 // The size of a copy, all its files together.

@@ -1,5 +1,6 @@
 package com.sumizuri.app.core.perf
 
+import com.sumizuri.app.core.quietly
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -84,5 +85,5 @@ actual fun processMemoryMb(): Int? {
 
 // Asks Windows to take back the pages of memory the app is not touching now. They come back quickly once the app uses them again, so the app looks small while it sits in the back. Other systems have nothing to do.
 fun trimWorkingSet() {
-    psapi?.let { calls -> runCatching { calls.EmptyWorkingSet(currentProcess) } }
+    psapi?.let { calls -> quietly { calls.EmptyWorkingSet(currentProcess) } }
 }

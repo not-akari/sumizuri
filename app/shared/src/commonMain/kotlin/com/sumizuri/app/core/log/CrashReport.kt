@@ -1,5 +1,6 @@
 package com.sumizuri.app.core.log
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.BuildInfo
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,7 +59,7 @@ object CrashReport {
         // Leaving the app on purpose shows its start went well.
         if (!on) StartGuard.settled()
         val at = (folder ?: return) / InUseName
-        runCatching {
+        quietly {
             if (on) FileSystem.SYSTEM.write(at) { writeUtf8(nowMillis().toString()) } else FileSystem.SYSTEM.delete(at)
         }
     }
@@ -91,7 +92,7 @@ object CrashReport {
 
     fun dismiss() {
         mutableLast.value = null
-        folder?.let { runCatching { FileSystem.SYSTEM.delete(it / KeptName) } }
+        folder?.let { quietly { FileSystem.SYSTEM.delete(it / KeptName) } }
     }
 
     private fun write(error: Throwable) {
@@ -105,7 +106,7 @@ object CrashReport {
             appendLine("The last lines of the log:")
             append(AppLog.text(ReportLines))
         }.redacted()
-        runCatching { FileSystem.SYSTEM.write(folder / FreshName) { writeUtf8(report) } }
+        quietly { FileSystem.SYSTEM.write(folder / FreshName) { writeUtf8(report) } }
     }
 }
 

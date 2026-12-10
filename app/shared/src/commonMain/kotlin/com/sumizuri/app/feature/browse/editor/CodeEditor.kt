@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -37,6 +42,9 @@ import androidx.compose.ui.unit.sp
 // How far in a step of indent goes.
 private const val Indent = "  "
 
+// The values handed out that the page has not given back yet are kept up to this many.
+private const val WaitingMost = 64
+
 // A field for code: the numbers of the lines at the side, the words colored by what they are, and lines that do not wrap, so a long one scrolls to the side and the numbers stay beside their lines. Tab steps in, and a new line starts as far in as the one before it.
 @Composable
 fun CodeEditor(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, modifier: Modifier = Modifier) {
@@ -50,6 +58,7 @@ fun CodeEditor(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, modifie
             comment = scheme.outline,
         )
     val highlight = remember(colors) { CodeHighlight(colors) }
+    val state = rememberCodeState(value, onValue)
     val style =
         TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp, color = scheme.onSurface)
     val lines = remember(value.text) { value.text.count { it == '\n' } + 1 }
@@ -67,8 +76,7 @@ fun CodeEditor(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, modifie
                 BoxWithConstraints(Modifier.weight(1f)) {
                     val width = maxWidth
                     BasicTextField(
-                        value = value,
-                        onValueChange = { onValue(indentNewLine(value, it)) },
+                        state,
                         modifier = Modifier
                             .horizontalScroll(rememberScrollState())
                             .widthIn(min = width)
@@ -80,12 +88,13 @@ fun CodeEditor(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, modifie
                                 ) {
                                     return@onPreviewKeyEvent false
                                 }
-                                onValue(if (event.isShiftPressed) stepOut(value) else typed(value, Indent))
+                                val now = state.value()
+                                state.put(if (event.isShiftPressed) stepOut(now) else typed(now, Indent))
                                 true
                             },
                         textStyle = style,
                         cursorBrush = SolidColor(scheme.primary),
-                        visualTransformation = highlight,
+                        outputTransformation = highlight,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
                             autoCorrectEnabled = false,
@@ -96,6 +105,48 @@ fun CodeEditor(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, modifie
             }
         }
     }
+}
+
+// The typing state of the editor, kept in step with the value its page holds. What is typed goes out at once, with a new line started as far in as the one before it. The page gives each value back a moment later, so one of those handed out never undoes the keys typed since, and any other was set by the page, such as an undo or a piece put in, and replaces the text.
+@Composable
+private fun rememberCodeState(value: TextFieldValue, onValue: (TextFieldValue) -> Unit): TextFieldState {
+    val state = remember { TextFieldState(value.text, value.selection) }
+    val given by rememberUpdatedState(value)
+    val latest by rememberUpdatedState(onValue)
+    val waiting = remember { ArrayDeque<TextFieldValue>() }
+    LaunchedEffect(state) {
+        var before = state.value()
+        snapshotFlow { state.value() }.collect { now ->
+            if (now == before) return@collect
+            val shaped = indentNewLine(before, now)
+            before = shaped
+            if (shaped != now) state.put(shaped)
+            if (shaped != given) {
+                waiting.addLast(shaped)
+                if (waiting.size > WaitingMost) waiting.removeFirst()
+                latest(shaped)
+            }
+        }
+    }
+    LaunchedEffect(value) {
+        val own = waiting.indexOf(value)
+        if (own >= 0) {
+            repeat(own + 1) { waiting.removeFirst() }
+        } else if (value != state.value()) {
+            state.put(value)
+            waiting.clear()
+        }
+    }
+    return state
+}
+
+// The text and the cursor the field holds now.
+private fun TextFieldState.value() = TextFieldValue(text.toString(), selection)
+
+// Puts a whole text and its cursor in the field.
+private fun TextFieldState.put(value: TextFieldValue) = edit {
+    replace(0, length, value.text)
+    selection = value.selection
 }
 
 // The text with words typed in place of the selection.

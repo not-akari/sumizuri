@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.sync.admin
 
+import com.sumizuri.app.feature.sync.account.signedAccount
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -11,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.sync.Form
 import com.sumizuri.app.feature.sync.Problem
@@ -53,9 +53,7 @@ import com.sumizuri.app.ui.kit.input.AppTextField
 @Composable
 internal fun SyncAdminSettingsRoute(onBack: () -> Unit) {
     SettingsPageFrame(Res.string.sync_server_settings, onBack, subtitle = Res.string.sync_server_settings_hint) {
-        val account by LocalProfiles.current.syncAccounts.account
-            .collectAsStateWithLifecycle()
-        val signed = account?.takeIf { it.role == Role.Owner || it.role == Role.Admin } ?: return@SettingsPageFrame
+        val signed = signedAccount()?.takeIf { it.role == Role.Owner || it.role == Role.Admin } ?: return@SettingsPageFrame
         val model = rememberSyncHome(signed)
         val home by model.home.collectAsStateWithLifecycle()
         for (entry in home.serverSettings.orEmpty()) {

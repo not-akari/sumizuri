@@ -9,7 +9,6 @@ import com.sumizuri.app.data.db.download.DownloadState
 import com.sumizuri.app.data.db.download.status
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.local.LocalSources
-import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.PlayerPrefsRepository
 import com.sumizuri.app.data.settings.SettingKey
@@ -19,19 +18,14 @@ import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.work.BusyHandle
 import com.sumizuri.app.data.work.BusyKind
 import com.sumizuri.app.data.work.BusyWork
-import com.sumizuri.app.feature.player.VideoChoice
-import com.sumizuri.app.playback.hls.expandHlsMasters
-import com.sumizuri.app.playback.hls.isHls
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.download_err_kind
 import com.sumizuri.app.shared.resources.download_err_no_pages
-import com.sumizuri.app.shared.resources.download_err_no_video
 import com.sumizuri.app.shared.resources.download_err_page
 import com.sumizuri.app.shared.resources.download_err_source
 import com.sumizuri.app.shared.resources.download_save_failed
 import com.sumizuri.app.shared.resources.download_saved_quality
 import com.sumizuri.app.shared.resources.download_saved_sound
-import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.model.PictureHeaders

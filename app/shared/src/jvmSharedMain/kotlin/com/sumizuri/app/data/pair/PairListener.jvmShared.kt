@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.pair
 
+import com.sumizuri.app.core.quietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
@@ -32,7 +33,7 @@ private class SocketListener(private val server: ServerSocket, override val addr
     }
 
     override fun close() {
-        runCatching { server.close() }
+        quietly { server.close() }
     }
 }
 

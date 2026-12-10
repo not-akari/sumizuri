@@ -1,5 +1,6 @@
 package com.sumizuri.app
 
+import com.sumizuri.app.core.quietly
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.core.tween
@@ -297,7 +298,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
 
             // Every button that opens a site opens it the way the person chose, in a page of the app or in their own browser.
             val uriHandler = LocalUriHandler.current
-            val openSite: (String) -> Unit = { address -> if (webInApp) navigation.push(Page.Web(address)) else runCatching { uriHandler.openUri(address) } }
+            val openSite: (String) -> Unit = { address -> if (webInApp) navigation.push(Page.Web(address)) else quietly { uriHandler.openUri(address) } }
             // A cover tapped in the library flies to its place on the page of the title.
             val flight = remember { CoverFlight() }
             CompositionLocalProvider(LocalOpenSite provides openSite, LocalSearchSources provides { words: String, kind: Kind? -> navigation.push(Page.GlobalSearch(words, kind?.code)) }, LocalPageMotion provides pageMotion, LocalStagger provides stagger, LocalCoverFlight provides flight, LocalNavTabs provides navTabs) {

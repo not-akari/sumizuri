@@ -28,6 +28,7 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.FileLogSink
 import com.sumizuri.app.core.log.StartGuard
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.profile.ProfileHost
@@ -306,7 +307,7 @@ private fun quit(runtime: DesktopBrowserRuntime) {
         Runtime.getRuntime().halt(0)
     }
     val closer =
-        thread(isDaemon = true, name = "browser-shutdown") { runBlocking { runCatching { runtime.dispose() } } }
+        thread(isDaemon = true, name = "browser-shutdown") { runBlocking { quietly { runtime.dispose() } } }
     closer.join(3_000)
     exitProcess(0)
 }

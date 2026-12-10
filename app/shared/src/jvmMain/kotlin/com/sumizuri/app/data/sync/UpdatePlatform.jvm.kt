@@ -2,6 +2,7 @@ package com.sumizuri.app.data.sync
 
 import androidx.compose.runtime.Composable
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.shared.resources.Res
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,7 @@ internal suspend fun showTrayNotice(head: String, text: String, onClick: () -> U
         } catch (error: Exception) {
             AppLog.warn("updates", "the notice could not be shown, ${error.message}")
         } finally {
-            runCatching { tray.remove(icon) }
+            quietly { tray.remove(icon) }
         }
     }
 }

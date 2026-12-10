@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.profile
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -150,12 +151,12 @@ class ProfileRegistry(
     fun deleteAvatar(path: String?) {
         if (path == null) return
         val target = path.toPath()
-        if (target.parent == avatarsFolder) runCatching { system.delete(target) }
+        if (target.parent == avatarsFolder) quietly { system.delete(target) }
     }
 
     // Removes the file of a profile, with the journal beside it. The first profile has the file the app had before profiles.
     fun deleteFiles(profile: Profile) {
         val file = fileOf(profile)
-        for (suffix in listOf("", "-wal", "-shm")) runCatching { system.delete(file.parent!! / (file.name + suffix)) }
+        for (suffix in listOf("", "-wal", "-shm")) quietly { system.delete(file.parent!! / (file.name + suffix)) }
     }
 }

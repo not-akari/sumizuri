@@ -1,6 +1,7 @@
 package com.sumizuri.app.setup
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import java.io.File
 import java.lang.management.ManagementFactory
 
@@ -29,7 +30,7 @@ object BuildLinks {
             Runtime.getRuntime().addShutdownHook(
                 Thread {
                     if (before != null && WinRegistry.text(CommandKey, "") == ours) {
-                        runCatching { WinRegistry.write(CommandKey, texts = mapOf("" to before), numbers = emptyMap()) }
+                        quietly { WinRegistry.write(CommandKey, texts = mapOf("" to before), numbers = emptyMap()) }
                     }
                 },
             )

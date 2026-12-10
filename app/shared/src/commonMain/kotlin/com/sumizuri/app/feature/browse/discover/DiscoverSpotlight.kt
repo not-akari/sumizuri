@@ -62,14 +62,8 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_popular
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.ui.kit.cover.CoverArt
-import com.sumizuri.app.ui.kit.cover.CoverBlock
 import com.sumizuri.app.ui.kit.cover.CoverPlace
-import com.sumizuri.app.ui.kit.cover.PlaceBlock
-import com.sumizuri.app.ui.kit.cover.PlaceGroup
-import com.sumizuri.app.ui.kit.cover.PlaceLine
-import com.sumizuri.app.ui.kit.cover.TilePlace
 import com.sumizuri.app.ui.kit.cover.focus.rememberSoftCover
-import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import com.sumizuri.app.ui.kit.image.imageRequest
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed

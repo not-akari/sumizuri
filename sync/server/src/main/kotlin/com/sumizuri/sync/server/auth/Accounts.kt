@@ -5,8 +5,6 @@ import com.sumizuri.sync.core.DeviceInfo
 import com.sumizuri.sync.core.ErrorCodes
 import com.sumizuri.sync.core.Kdf
 import com.sumizuri.sync.core.Limits
-import com.sumizuri.sync.core.NewAccount
-import com.sumizuri.sync.core.NewPassword
 import com.sumizuri.sync.core.PasswordChange
 import com.sumizuri.sync.core.RecoverRequest
 import com.sumizuri.sync.core.RecoveryChange
@@ -19,19 +17,15 @@ import com.sumizuri.sync.core.SignedIn
 import com.sumizuri.sync.core.SigninRequest
 import com.sumizuri.sync.core.SignupMode
 import com.sumizuri.sync.core.SignupRequest
-import com.sumizuri.sync.core.TwoStepConfirm
-import com.sumizuri.sync.core.TwoStepOff
-import com.sumizuri.sync.core.TwoStepSecret
-import com.sumizuri.sync.core.TwoStepStart
 import com.sumizuri.sync.core.UsernameChange
 import com.sumizuri.sync.server.ApiException
 import com.sumizuri.sync.server.ChangeLog
 import com.sumizuri.sync.server.Setup
 import com.sumizuri.sync.server.admin.softDelete
-import com.sumizuri.sync.server.badRequest
 import com.sumizuri.sync.server.db.Devices
 import com.sumizuri.sync.server.db.Invites
 import com.sumizuri.sync.server.db.Users
+import com.sumizuri.sync.server.db.roleOf
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -362,6 +356,4 @@ class Accounts(val db: Database, private val setup: Setup) {
     }
 
     private fun findIn(key: String): ResultRow? = Users.selectAll().where { Users.usernameKey eq key }.singleOrNull()
-
-    private fun roleOf(row: ResultRow): Role = Role.entries.first { it.name.equals(row[Users.role], ignoreCase = true) }
 }

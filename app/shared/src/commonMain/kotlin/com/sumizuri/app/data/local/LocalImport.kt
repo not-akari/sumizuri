@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.local
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.text.safeFileName
 import okio.FileSystem
 import okio.Path
@@ -15,7 +16,7 @@ fun importLocalFiles(root: Path, sourceId: String, files: List<LocalImport>, fs:
     for (file in files) {
         val ext = file.name.substringAfterLast('.', "").lowercase()
         if (ext !in readable) {
-            if (file.temporary) runCatching { fs.delete(file.path) }
+            if (file.temporary) quietly { fs.delete(file.path) }
             continue
         }
         val target =

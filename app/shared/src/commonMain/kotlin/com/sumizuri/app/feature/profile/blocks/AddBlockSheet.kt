@@ -17,9 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +42,6 @@ import com.sumizuri.app.data.share.ShareKind
 import com.sumizuri.app.data.share.readSharedFile
 import com.sumizuri.app.feature.profile.BlockCalls
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.add
 import com.sumizuri.app.shared.resources.blocks_add
 import com.sumizuri.app.shared.resources.blocks_add_ready
 import com.sumizuri.app.shared.resources.blocks_add_tab_import

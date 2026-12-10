@@ -3,6 +3,7 @@ package com.sumizuri.app.ui.kit.image
 import coil3.PlatformContext
 import coil3.request.SuccessResult
 import coil3.size.Size
+import com.sumizuri.app.core.quietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -22,7 +23,7 @@ object PageSnapshots {
 
     fun useFolder(path: Path) {
         folder = path
-        runCatching { FileSystem.SYSTEM.createDirectories(path) }
+        quietly { FileSystem.SYSTEM.createDirectories(path) }
     }
 
     // The picture of a title, or null when none was kept.

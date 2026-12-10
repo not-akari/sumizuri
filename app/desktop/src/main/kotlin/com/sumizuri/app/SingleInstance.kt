@@ -1,6 +1,7 @@
 package com.sumizuri.app
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -51,16 +52,16 @@ internal object SingleInstance {
         }
         val secret = UUID.randomUUID().toString()
         val target = file(folder, name)
-        runCatching { target.writeText("${server.localPort} $secret") }
+        quietly { target.writeText("${server.localPort} $secret") }
         Runtime.getRuntime().addShutdownHook(
             Thread {
-                runCatching { if (target.readText().startsWith("${server.localPort} ")) target.delete() }
+                quietly { if (target.readText().startsWith("${server.localPort} ")) target.delete() }
             },
         )
         thread(isDaemon = true, name = "later-starts") {
             while (true) {
                 val socket = runCatching { server.accept() }.getOrNull() ?: break
-                runCatching {
+                quietly {
                     socket.use {
                         it.soTimeout = AnswerMs
                         val line = it

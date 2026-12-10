@@ -103,25 +103,11 @@ fun NetworkRoute(onBack: () -> Unit) {
             isNew = setting.connection(connection.id) == null,
             problem = (states[connection.id] as? LinkState.Failed)?.message,
             onSave = { saved ->
-                val at = setting.connections.indexOfFirst { it.id == saved.id }
-                val list = if (at <
-                    0
-                ) {
-                    setting.connections + saved
-                } else {
-                    setting.connections.toMutableList().also { it[at] = saved }
-                }
-                Network.save(setting.copy(connections = list))
+                Network.save(setting.withConnection(saved))
                 editing = null
             },
             onDelete = {
-                Network.save(
-                    setting.copy(
-                        connections = setting.connections.filterNot { it.id == connection.id },
-                        routes = setting.routes.filterValues { it != connection.id },
-                        sourceRoutes = setting.sourceRoutes.filterValues { it != connection.id },
-                    ),
-                )
+                Network.save(setting.withoutConnection(connection.id))
                 editing = null
             },
             onDismiss = { editing = null },

@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
+import com.sumizuri.app.core.quietly
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -49,7 +50,7 @@ internal object StartLook {
             dark -> R.style.Theme_Sumizuri_Start_Dark
             else -> R.style.Theme_Sumizuri_Start_Light
         }
-        runCatching { activity.splashScreen.setSplashScreenTheme(theme) }
+        quietly { activity.splashScreen.setSplashScreenTheme(theme) }
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(Prefs, Context.MODE_PRIVATE)

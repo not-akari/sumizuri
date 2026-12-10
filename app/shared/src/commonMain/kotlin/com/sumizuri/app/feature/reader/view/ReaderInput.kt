@@ -42,6 +42,11 @@ fun Modifier.readerInput(
     val controls by rememberUpdatedState(LocalReaderControls.current)
     val binds by rememberUpdatedState(LocalKeyBinds.current)
     val act by rememberUpdatedState(onAction)
+
+    // Runs an action where it does not matter whether the reader did it.
+    fun perform(action: ReaderAction, tap: Boolean) {
+        val _ = act(action, tap, null)
+    }
     LaunchedEffect(Unit) { focus.requestFocus() }
     return this
         .mouseChords { chord -> runBind(binds.find(KeyPlace.Reader, chord), act) }
@@ -52,7 +57,7 @@ fun Modifier.readerInput(
             if (controls.volumeKeys && (event.key == Key.VolumeDown || event.key == Key.VolumeUp)) {
                 if (event.type == KeyEventType.KeyDown) {
                     val forward = (event.key == Key.VolumeDown) != controls.volumeInverted
-                    act(if (forward) ReaderAction.NextPage else ReaderAction.PreviousPage, false, null)
+                    perform(if (forward) ReaderAction.NextPage else ReaderAction.PreviousPage, false)
                 }
                 return@onPreviewKeyEvent true
             }
@@ -65,16 +70,16 @@ fun Modifier.readerInput(
                 var pending: Job? = null
                 detectTapGestures(
                     onPress = { pending?.cancel() },
-                    onLongPress = { if (controls.longTapMenu) act(ReaderAction.PageMenu, true, null) },
+                    onLongPress = { if (controls.longTapMenu) perform(ReaderAction.PageMenu, true) },
                     onTap = { at ->
                         val action = controls.actionForTap(layout, at.x / size.width, at.y / size.height)
                         if (action == ReaderAction.ToggleControls) {
                             pending = launch {
                                 delay(viewConfiguration.doubleTapTimeoutMillis.milliseconds)
-                                act(action, true, null)
+                                perform(action, true)
                             }
                         } else if (action != null) {
-                            act(action, true, null)
+                            perform(action, true)
                         }
                     },
                 )

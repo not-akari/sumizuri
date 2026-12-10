@@ -30,13 +30,11 @@ import com.sumizuri.app.shared.resources.repo_obsolete
 import com.sumizuri.app.shared.resources.repo_obsolete_hint
 import com.sumizuri.app.shared.resources.repo_search_hint
 import com.sumizuri.app.shared.resources.repo_show_nsfw
-import com.sumizuri.app.shared.resources.section_count
 import com.sumizuri.app.ui.kit.card.SoftGap
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.ChoiceChip
 import com.sumizuri.app.ui.kit.chips.ToggleChip
-import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGrid

@@ -1,7 +1,9 @@
 package com.sumizuri.app.data.sources
 
+import com.sumizuri.app.core.plainName
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.model.Repo
+import com.sumizuri.app.data.net.siteNameOrNull
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.InstalledSource
@@ -45,7 +47,10 @@ class RepoMigration(
                 it.kind == source.kind && siteOf(it.baseUrl) != null &&
                     siteOf(it.baseUrl) == siteOf(source.baseUrl)
             }
-            val byName = index.sources.firstOrNull { it.kind == source.kind && nameOf(it.name) == nameOf(source.name) }
+            val byName = index.sources.firstOrNull {
+                it.kind == source.kind &&
+                    plainName(it.name) == plainName(source.name)
+            }
             val (match, how) = when {
                 byId != null -> byId to RepoMatch.SameId
                 bySite != null -> bySite to RepoMatch.SameSite
@@ -88,17 +93,4 @@ class RepoMigration(
 }
 
 // The host of a site without its www, so two sources of the same site match however their addresses were written.
-private fun siteOf(address: String): String? {
-    val host = address
-        .substringAfter(
-            "://",
-            "",
-        ).substringBefore('/')
-        .substringBefore(':')
-        .lowercase()
-        .removePrefix("www.")
-    return host.takeIf { it.contains('.') }
-}
-
-// A name with only its letters and digits, so Asura Scans and AsuraScans match.
-private fun nameOf(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }
+private fun siteOf(address: String): String? = siteNameOrNull(address)?.takeIf { '.' in it }

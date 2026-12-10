@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.account.SyncProblem
 import com.sumizuri.app.feature.sync.home.SyncHomeModel
@@ -140,7 +138,8 @@ internal fun Field(
         enabled = LocalFormOpen.current,
         label = { Text(stringResource(label)) },
         singleLine = true,
-        visualTransformation = if (secret && !shown) PasswordVisualTransformation() else VisualTransformation.None,
+        secret = secret,
+        shown = shown,
         trailingIcon = if (!secret) {
             null
         } else {
@@ -158,7 +157,7 @@ internal fun Field(
             keyboardType = if (secret) KeyboardType.Password else keyboard,
             imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next,
         ),
-        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+        keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
     )
 }
 

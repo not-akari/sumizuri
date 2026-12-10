@@ -1,5 +1,6 @@
 package com.sumizuri.app.setup
 
+import com.sumizuri.app.core.quietly
 import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
@@ -26,7 +27,7 @@ private const val FrameMs = 16L
 object LaunchSplash {
     // Closes it at once, for the runs that show a window of their own or none.
     fun close() {
-        runCatching { SplashScreen.getSplashScreen()?.close() }
+        quietly { SplashScreen.getSplashScreen()?.close() }
     }
 
     // Glides a small bar under its line until the window of the app takes its place.
@@ -42,7 +43,7 @@ object LaunchSplash {
         val bar = if (dark) Color(0xE9, 0xDF, 0xAE) else Color(0x8A, 0x7A, 0x3A)
         thread(isDaemon = true, name = "splash") {
             val started = System.nanoTime()
-            runCatching {
+            quietly {
                 while (splash.isVisible) {
                     val time = (System.nanoTime() - started) / 1_000_000.0
                     val g = splash.createGraphics()
@@ -80,7 +81,7 @@ object LaunchSplash {
             val from = File(resources, "splash-$look$size.png")
             val to = File(resources, "splash$size.png")
             if (!from.isFile) continue
-            runCatching {
+            quietly {
                 if (!to.isFile ||
                     !to.readBytes().contentEquals(from.readBytes())
                 ) {

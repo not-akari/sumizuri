@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
@@ -116,7 +115,7 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
                             password = it
                         }, Modifier.fillMaxWidth(), singleLine = true, label = {
                             Text(stringResource(Res.string.backup_password_label))
-                        }, visualTransformation = PasswordVisualTransformation())
+                        }, secret = true)
                         if (state.wrong) {
                             Text(
                                 stringResource(Res.string.backup_problem_password),

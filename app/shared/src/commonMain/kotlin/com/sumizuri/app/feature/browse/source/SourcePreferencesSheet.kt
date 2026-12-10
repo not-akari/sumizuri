@@ -18,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_home_network
@@ -83,7 +81,6 @@ private fun PreferenceRow(preference: SourcePreference, value: Any?, onChange: (
             var text by remember(preference.key) { mutableStateOf(value?.toString().orEmpty()) }
             // A password or a key stays hidden until the person asks to see it.
             var shown by remember(preference.key) { mutableStateOf(false) }
-            val hidden = preference.secure && !shown
             AppTextField(
                 text,
                 {
@@ -94,7 +91,8 @@ private fun PreferenceRow(preference: SourcePreference, value: Any?, onChange: (
                 label = { Text(preference.title) },
                 supportingText = preference.summary?.let { summary -> { Text(summary) } },
                 singleLine = true,
-                visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
+                secret = preference.secure,
+                shown = shown,
                 keyboardOptions = if (preference.secure) {
                     KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
                 } else {

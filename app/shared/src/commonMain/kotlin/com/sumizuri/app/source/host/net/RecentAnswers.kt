@@ -22,7 +22,7 @@ internal class RecentAnswers {
     private val kept = LinkedHashMap<String, Pair<JsonElement, TimeSource.Monotonic.ValueTimeMark>>()
 
     suspend fun get(arguments: JsonObject): JsonElement? {
-        val key = keyOf(arguments) ?: return null
+        val key = plainReadKey(arguments) ?: return null
         return lock.withLock {
             val found = kept[key] ?: return@withLock null
             if (found.second.elapsedNow() < KeepFor) found.first else null.also { kept.remove(key) }
@@ -30,7 +30,7 @@ internal class RecentAnswers {
     }
 
     suspend fun put(arguments: JsonObject, answer: JsonElement) {
-        val key = keyOf(arguments) ?: return
+        val key = plainReadKey(arguments) ?: return
         val reply = answer as? JsonObject ?: return
         val status = (reply["statusCode"] as? JsonPrimitive)?.int ?: return
         if (status !in 200..299) return
@@ -41,13 +41,5 @@ internal class RecentAnswers {
             kept[key] = answer to TimeSource.Monotonic.markNow()
             while (kept.size > MostAnswers) kept.remove(kept.keys.first())
         }
-    }
-
-    // Only a GET with no body is a plain read.
-    private fun keyOf(arguments: JsonObject): String? {
-        val options = arguments["options"] as? JsonObject
-        val method = (options?.get("method") as? JsonPrimitive)?.content?.uppercase() ?: "GET"
-        if (method != "GET" || options?.get("body") != null) return null
-        return arguments.toString()
     }
 }

@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.account
 
+import com.sumizuri.app.core.quietly
 import com.sun.jna.Library
 import com.sun.jna.Memory
 import com.sun.jna.Native
@@ -35,7 +36,7 @@ actual object DeviceSecret {
 
     actual fun keepPrivate(file: String) {
         val target = File(file)
-        runCatching {
+        quietly {
             target.setReadable(false, false)
             target.setReadable(true, true)
             target.setWritable(false, false)

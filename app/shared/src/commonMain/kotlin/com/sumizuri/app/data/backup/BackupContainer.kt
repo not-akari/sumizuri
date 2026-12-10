@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.backup
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.share.ShareKind
 import com.sumizuri.app.data.share.shareHead
 import dev.whyoleg.cryptography.random.CryptographyRandom
@@ -131,6 +132,6 @@ suspend fun unpackBackup(file: Path, target: Path, password: String?, system: Fi
         if (error is kotlinx.coroutines.CancellationException) throw error
         throw BackupUnreadable(BackupProblem.Damaged, error)
     } finally {
-        runCatching { input.close() }
+        quietly { input.close() }
     }
 }

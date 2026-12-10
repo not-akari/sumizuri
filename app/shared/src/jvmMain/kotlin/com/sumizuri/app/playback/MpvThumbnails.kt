@@ -2,7 +2,6 @@ package com.sumizuri.app.playback
 
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.sun.jna.Memory
-import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.PointerByReference
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,9 +96,7 @@ internal class MpvThumbnails(private val mpv: MpvApi, private val picture: Mutab
 
     // Draws each new frame small and hands it over with the time it was asked for.
     private fun draw(here: Pointer, drawn: Pointer) {
-        val size = Memory(8)
-        val stride = Memory(8)
-        val format = Mpv.text("bgr0")
+        val target = MpvFrameTarget()
         while (alive) {
             update.tryAcquire(300, TimeUnit.MILLISECONDS)
             synchronized(wake) {
@@ -112,16 +109,7 @@ internal class MpvThumbnails(private val mpv: MpvApi, private val picture: Mutab
                 val height = (sourceHeight.toLong() * width / sourceWidth).toInt().coerceAtLeast(1)
                 val rowBytes = width * 4L
                 val memory = Memory(rowBytes * height)
-                size.setInt(0, width)
-                size.setInt(4, height)
-                if (Native.SIZE_T_SIZE == 8) stride.setLong(0, rowBytes) else stride.setInt(0, rowBytes.toInt())
-                val params = Mpv.params(
-                    Mpv.ParamSwSize to size,
-                    Mpv.ParamSwFormat to format,
-                    Mpv.ParamSwStride to stride,
-                    Mpv.ParamSwPointer to memory,
-                )
-                if (mpv.mpv_render_context_render(drawn, params) < 0) return@synchronized
+                if (!target.render(mpv, drawn, memory, width, height)) return@synchronized
                 val bytes = memory.getByteArray(0, (rowBytes * height).toInt())
                 val image = Image.makeRaster(
                     ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE),

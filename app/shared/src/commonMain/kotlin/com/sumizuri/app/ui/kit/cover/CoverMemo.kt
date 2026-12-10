@@ -1,5 +1,6 @@
 package com.sumizuri.app.ui.kit.cover
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.ui.kit.cover.focus.keepFocus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,7 @@ object CoverMemo {
     private suspend fun flushSoon() {
         delay(FlushAfterMs.milliseconds)
         val batch = lock.withLock { HashMap(waiting).also { waiting.clear() } }
-        if (batch.isNotEmpty()) runCatching { write(batch) }
+        if (batch.isNotEmpty()) quietly { write(batch) }
     }
 
     private const val FlushAfterMs = 3_000L

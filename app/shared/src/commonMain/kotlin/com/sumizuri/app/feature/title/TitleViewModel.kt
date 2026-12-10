@@ -3,12 +3,10 @@ package com.sumizuri.app.feature.title
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.data.backup.ImportedSources
-import com.sumizuri.app.data.db.download.DownloadEntity
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.SeasonCovers
-import com.sumizuri.app.data.model.Chapter
 import com.sumizuri.app.data.model.ChapterFilter
 import com.sumizuri.app.data.model.ChapterSort
 import com.sumizuri.app.data.model.Facet

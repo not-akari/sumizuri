@@ -90,11 +90,18 @@ internal fun rememberSyncHome(account: SyncAccount): SyncHomeModel {
     }
 }
 
+// The sync account signed in now, or null while none is.
+@Composable
+internal fun signedAccount(): SyncAccount? {
+    val account by LocalProfiles.current.syncAccounts.account
+        .collectAsStateWithLifecycle()
+    return account
+}
+
 // A sync page needs a signed in account. Signed out, it says so and leaves the rest out.
 @Composable
 internal fun SignedIn(content: @Composable (SyncAccount) -> Unit) {
-    val account by LocalProfiles.current.syncAccounts.account
-        .collectAsStateWithLifecycle()
+    val account = signedAccount()
     account?.let { content(it) }
         ?: SettingsSection { padded { NoteText(stringResource(Res.string.sync_signed_out_note)) } }
 }

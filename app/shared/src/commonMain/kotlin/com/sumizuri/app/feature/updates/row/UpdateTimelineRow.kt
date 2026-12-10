@@ -1,11 +1,5 @@
 package com.sumizuri.app.feature.updates.row
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,9 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.feed.UpdateItem
 import com.sumizuri.app.ui.kit.cover.CoverArt
-import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
-import com.sumizuri.app.ui.motion.motionMs
 import com.sumizuri.app.ui.text.agoText
 import com.sumizuri.app.ui.text.displayName
 import com.sumizuri.app.ui.text.unitCount
@@ -54,16 +46,7 @@ internal fun UpdateTimelineRow(
     val ring = colors.background
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
-    val swell by animateFloatAsState(
-        if (hovered) 1.35f else 1f,
-        if (motionMs(AppMotion.Fast) == 0) snap() else spring(0.45f, Spring.StiffnessMedium),
-        label = "swell",
-    )
-    val glow by animateColorAsState(
-        colors.onSurface.copy(alpha = if (hovered) 0.05f else 0f),
-        tween(motionMs(AppMotion.Fast)),
-        label = "glow",
-    )
+    val (swell, glow) = rememberFeedHover(hovered, 1.35f)
     Row(
         Modifier
             .fillMaxWidth()

@@ -3,7 +3,6 @@ package com.sumizuri.app.feature.lists
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,12 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sumizuri.app.data.model.Status
-import com.sumizuri.app.data.model.Title
-import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.CoverTile
-import com.sumizuri.app.ui.kit.cover.badge.SavedBadge
-import com.sumizuri.app.ui.motion.entrance
 
 // One title of a list in the grid, drawn by the same cover tile as the library: the cover from the library, or a painted one with its first letter when it is not there, its name, and the note of the person under it.
 @Composable

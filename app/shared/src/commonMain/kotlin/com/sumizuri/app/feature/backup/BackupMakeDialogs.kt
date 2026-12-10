@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.backup.BackupCompression
 import com.sumizuri.app.data.backup.BackupPart
@@ -110,7 +109,7 @@ internal fun MakeBackupDialog(choices: MakeChoices, onMake: (MakeChoices, String
                     password = it
                 }, Modifier.fillMaxWidth(), singleLine = true, label = {
                     Text(stringResource(Res.string.backup_password_optional))
-                }, visualTransformation = PasswordVisualTransformation())
+                }, secret = true)
                 if (password.isNotEmpty()) {
                     AppTextField(
                         repeat,
@@ -118,7 +117,7 @@ internal fun MakeBackupDialog(choices: MakeChoices, onMake: (MakeChoices, String
                         Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text(stringResource(Res.string.backup_password_repeat)) },
-                        visualTransformation = PasswordVisualTransformation(),
+                        secret = true,
                         isError = repeat.isNotEmpty() && !matches,
                         supportingText = {
                             Text(

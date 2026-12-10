@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,13 +56,14 @@ fun InkSlider(
     val thickness by animateDpAsState(if (held) 8.dp else 6.dp)
     val colors = MaterialTheme.colorScheme
     val fill = if (enabled) colors.primary else colors.onSurface.copy(alpha = 0.38f)
+    // The state the slider moves, kept in step with the value the caller holds.
+    val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+    state.value = value
     Slider(
-        value = value,
+        state = state,
         onValueChange = onValueChange,
         modifier = modifier.hoverable(source, enabled),
         enabled = enabled,
-        valueRange = valueRange,
-        steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = source,
         thumb = {
@@ -78,9 +80,8 @@ fun InkSlider(
                 Box(Modifier.size(knob).background(fill, CircleShape).border(2.dp, colors.surface, CircleShape))
             }
         },
-        track = { state ->
-            val span = state.valueRange.endInclusive - state.valueRange.start
-            val share = if (span <= 0f) 0f else ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f)
+        track = { shown ->
+            val share = shown.coercedValueAsFraction
             Canvas(Modifier.fillMaxWidth().height(24.dp)) {
                 val middle = size.height / 2
                 val width = thickness.toPx()
@@ -92,9 +93,9 @@ fun InkSlider(
                     StrokeCap.Round,
                 )
                 drawLine(fill, Offset(0f, middle), Offset(size.width * share, middle), width, StrokeCap.Round)
-                if (state.steps in 1..40) {
-                    for (each in 0..state.steps + 1) {
-                        val at = each.toFloat() / (state.steps + 1)
+                if (shown.steps in 1..40) {
+                    for (each in 0..shown.steps + 1) {
+                        val at = each.toFloat() / (shown.steps + 1)
                         val dot = if (at <=
                             share
                         ) {

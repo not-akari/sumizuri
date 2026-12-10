@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.nearby
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.account.SyncChanges
 import com.sumizuri.app.data.account.SyncMerge
@@ -126,7 +127,7 @@ class NearbyExchange(private val container: AppContainer, private val profile: S
 
     // Lets go of what this profile agreed on with a device that was forgotten.
     fun forget(peerId: String) {
-        runCatching { FileSystem.SYSTEM.delete(basePath(peerId), mustExist = false) }
+        quietly { FileSystem.SYSTEM.delete(basePath(peerId), mustExist = false) }
     }
 
     private suspend fun <T> locked(block: suspend () -> T): T =

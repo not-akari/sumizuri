@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.db.tracker.TrackerLinkEntity
 import com.sumizuri.app.data.model.Kind
@@ -180,7 +181,7 @@ private fun LinkEditor(tracker: TrackerId, link: TrackerLinkEntity, onDismiss: (
     var removing by remember { mutableStateOf(false) }
     var removeProblem by remember { mutableStateOf<TrackerProblem?>(null) }
     var setting by remember { mutableStateOf(false) }
-    val change = { status: String, progress: Int, score: Int ->
+    val change: (String, Int, Int) -> Unit = { status, progress, score ->
         scope.launch {
             sync.change(link.titleId, tracker, status, progress, score)
         }
@@ -244,7 +245,7 @@ private fun LinkEditor(tracker: TrackerId, link: TrackerLinkEntity, onDismiss: (
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             link.remoteUrl?.let { address ->
                 InkTextButton({
-                    runCatching { uri.openUri(address) }
+                    quietly { uri.openUri(address) }
                 }) { Text(stringResource(Res.string.tracker_open, tracker.label)) }
             }
             InkTextButton({ removing = true }) {
@@ -294,7 +295,7 @@ private fun LinkEditor(tracker: TrackerId, link: TrackerLinkEntity, onDismiss: (
                 InkButton({
                     unlinking = false
                     scope.launch {
-                        runCatching { sync.unlink(link.titleId, tracker, removeThere) }
+                        quietly { sync.unlink(link.titleId, tracker, removeThere) }
                         onDismiss()
                     }
                 }) { Text(stringResource(Res.string.tracker_unlink)) }

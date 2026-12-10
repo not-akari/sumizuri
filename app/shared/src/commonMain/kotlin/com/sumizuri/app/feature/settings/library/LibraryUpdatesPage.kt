@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.sync.UpdatePlatform
 import com.sumizuri.app.data.sync.rememberNoticePermission
 import com.sumizuri.app.feature.settings.SettingsPageFrame
@@ -42,8 +43,10 @@ import com.sumizuri.app.ui.kit.card.ListChevron
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
+import com.sumizuri.app.ui.kit.setting.SettingsRows
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,20 +82,9 @@ fun LibraryUpdatesRoute(onBack: () -> Unit, onOpenShelves: () -> Unit) {
         onReset = { prefs.reset("library.update.", except = SettingKey.NoticeAsked) },
     ) {
         SettingsSection(Res.string.update_group_schedule) {
-            padded {
-                ChoiceSetting(Res.string.update_interval, UpdateIntervals, hours, {
-                    updateIntervalLabel(it)
-                }) { settings.onUpdateHours(it) }
-            }
-            // The check while the app is closed, only where the system can run one, and only with an interval to run on. Its conditions are greyed out while it is off.
+            updateScheduleRows(settings, prefs, scope, hours, background)
+            // The conditions of the check while the app is closed, greyed out while it is off.
             if (UpdatePlatform.runsInBackground && hours > 0) {
-                padded {
-                    SwitchSetting(Res.string.update_background, background, { on ->
-                        scope.launch {
-                            prefs.setFlag(SettingKey.UpdateInBackground, on)
-                        }
-                    }, Res.string.update_background_hint)
-                }
                 padded {
                     SwitchSetting(Res.string.update_wifi_only, wifiOnly, { on ->
                         scope.launch {
@@ -155,6 +147,28 @@ fun LibraryUpdatesRoute(onBack: () -> Unit, onOpenShelves: () -> Unit) {
                     onClick = onOpenShelves,
                 )
             }
+        }
+    }
+}
+
+// The interval of the update check, and where the system can run one while the app is closed and an interval is set, the switch for that check.
+internal fun SettingsRows.updateScheduleRows(
+    settings: SettingsViewModel,
+    prefs: SettingsRepository,
+    scope: CoroutineScope,
+    hours: Int,
+    background: Boolean,
+) {
+    padded {
+        ChoiceSetting(Res.string.update_interval, UpdateIntervals, hours, {
+            updateIntervalLabel(it)
+        }) { settings.onUpdateHours(it) }
+    }
+    if (UpdatePlatform.runsInBackground && hours > 0) {
+        padded {
+            SwitchSetting(Res.string.update_background, background, { on ->
+                scope.launch { prefs.setFlag(SettingKey.UpdateInBackground, on) }
+            }, Res.string.update_background_hint)
         }
     }
 }

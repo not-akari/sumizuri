@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.editor_copy_suffix
 import com.sumizuri.app.shared.resources.editor_discard
@@ -128,7 +129,7 @@ fun ThemeEditorRoute(themeId: String, onBack: () -> Unit) {
             true
     }
     val keys = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
+    LaunchedEffect(Unit) { quietly { keys.requestFocus() } }
     Box(
         Modifier.fillMaxSize().focusRequester(keys).focusable().onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

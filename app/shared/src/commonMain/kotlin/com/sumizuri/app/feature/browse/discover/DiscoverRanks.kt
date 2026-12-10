@@ -1,7 +1,6 @@
 package com.sumizuri.app.feature.browse.discover
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,12 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.CoverBlock
-import com.sumizuri.app.ui.kit.cover.CoverPlace
 import com.sumizuri.app.ui.kit.cover.PlaceBlock
 import com.sumizuri.app.ui.kit.cover.PlaceGroup
 import com.sumizuri.app.ui.kit.cover.PlaceLine
-import com.sumizuri.app.ui.kit.cover.TilePlace
-import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import com.sumizuri.app.ui.kit.page.EdgeRow
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed

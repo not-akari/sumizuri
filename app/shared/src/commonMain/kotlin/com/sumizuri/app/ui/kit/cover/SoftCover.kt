@@ -16,8 +16,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Precision
-import com.sumizuri.app.ui.kit.cover.focus.CoverPixels
 import com.sumizuri.app.ui.kit.cover.focus.argbPixels
+import com.sumizuri.app.ui.kit.cover.focus.blurred
 import com.sumizuri.app.ui.kit.cover.focus.cpuReadable
 import com.sumizuri.app.ui.kit.cover.focus.toImageBitmap
 import com.sumizuri.app.ui.kit.image.imageRequest
@@ -76,38 +76,6 @@ private suspend fun softPicture(context: PlatformContext, request: ImageRequest,
     val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image ?: return null
     return withContext(Dispatchers.Default) {
         val pixels = image.argbPixels() ?: return@withContext null
-        repeat(passes) { blurOnce(pixels) }
-        pixels.toImageBitmap()
+        pixels.blurred(BlurReach, passes).toImageBitmap()
     }
-}
-
-// Blurs the colors in place with a box across, then a box down, keeping the edges by repeating the last pixel.
-private fun blurOnce(pixels: CoverPixels) {
-    val w = pixels.width
-    val h = pixels.height
-    val from = pixels.argb
-    val across = IntArray(from.size)
-    for (y in 0 until h) {
-        for (x in 0 until w) across[y * w + x] = average(w, x) { from[y * w + it] }
-    }
-    for (x in 0 until w) {
-        for (y in 0 until h) from[y * w + x] = average(h, y) { across[it * w + x] }
-    }
-}
-
-// The average color of the pixels within reach of one place along a line of the given length.
-private inline fun average(length: Int, at: Int, pixel: (Int) -> Int): Int {
-    var a = 0
-    var r = 0
-    var g = 0
-    var b = 0
-    val count = BlurReach * 2 + 1
-    for (step in -BlurReach..BlurReach) {
-        val c = pixel((at + step).coerceIn(0, length - 1))
-        a += (c ushr 24) and 0xFF
-        r += (c shr 16) and 0xFF
-        g += (c shr 8) and 0xFF
-        b += c and 0xFF
-    }
-    return ((a / count) shl 24) or ((r / count) shl 16) or ((g / count) shl 8) or (b / count)
 }

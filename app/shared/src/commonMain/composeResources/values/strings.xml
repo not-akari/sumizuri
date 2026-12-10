@@ -339,9 +339,6 @@
     <string name="diagnostics_crash_test_hint">Closes the app now and on its next 3 starts, so the start after them opens safe mode. Only in builds for testing.</string>
 
     <!-- Browse hub -->
-    <string name="browse_tab_sources">Sources</string>
-    <string name="browse_tab_extensions">Repos</string>
-    <string name="section_count">%1$s, %2$d</string>
     <string name="lang_local">Local</string>
     <string name="lang_multi">Multiple languages</string>
     <string name="lang_en">English</string>
@@ -3564,7 +3561,6 @@
     <string name="browse_open_source">Open %1$s</string>
     <string name="browse_all">All sources</string>
     <string name="browse_feed_end">That is all for now.</string>
-    <string name="browse_top">Top 20</string>
     <string name="browse_more">More to explore</string>
     <string name="browse_popular_on">Popular on %1$s</string>
     <string name="browse_edit">Edit Browse</string>

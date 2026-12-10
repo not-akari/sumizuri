@@ -21,8 +21,6 @@ dependencies {
     implementation(libs.kotlinx.coroutinesSwing)
     // Lets the window bar move the window with calls of Windows, which follow a fast mouse where moves done once per frame lagged.
     implementation(libs.jna)
-
-    implementation(libs.compose.uiToolingPreview)
 }
 
 apply(from = "signatures.gradle.kts")

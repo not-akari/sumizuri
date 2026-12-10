@@ -29,6 +29,7 @@ import com.sumizuri.sync.server.db.ServerState
 import com.sumizuri.sync.server.db.Snapshots
 import com.sumizuri.sync.server.db.SyncRows
 import com.sumizuri.sync.server.db.Users
+import com.sumizuri.sync.server.db.roleOf
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -316,8 +317,6 @@ internal fun softDelete(id: Long) {
     Users.update({ Users.id eq id }) { it[deletedAt] = System.currentTimeMillis() }
     Devices.deleteWhere { userId eq id }
 }
-
-internal fun roleOf(row: ResultRow): Role = Role.entries.first { it.name.equals(row[Users.role], ignoreCase = true) }
 
 private fun notAllowed(message: String) = ApiException(HttpStatusCode.Forbidden, ErrorCodes.NotAllowed, message)
 

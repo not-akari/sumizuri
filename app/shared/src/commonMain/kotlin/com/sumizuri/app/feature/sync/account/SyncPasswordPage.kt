@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.sync.Field
 import com.sumizuri.app.feature.sync.Form
@@ -36,9 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SyncPasswordRoute(onBack: () -> Unit) {
     SettingsPageFrame(Res.string.sync_password_change, onBack, subtitle = Res.string.sync_password_change_hint) {
-        val account by LocalProfiles.current.syncAccounts.account
-            .collectAsStateWithLifecycle()
-        val signed = account ?: return@SettingsPageFrame
+        val signed = signedAccount() ?: return@SettingsPageFrame
         val model = rememberSyncHome(signed)
         val home by model.home.collectAsStateWithLifecycle()
         val minPassword = home.info?.minPassword ?: 10

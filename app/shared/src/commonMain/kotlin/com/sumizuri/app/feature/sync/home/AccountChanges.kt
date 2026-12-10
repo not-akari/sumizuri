@@ -1,38 +1,20 @@
 package com.sumizuri.app.feature.sync.home
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.sumizuri.app.data.account.LibrarySyncer
 import com.sumizuri.app.data.account.SyncAccount
 import com.sumizuri.app.data.account.SyncAccountStore
 import com.sumizuri.app.data.account.SyncClient
-import com.sumizuri.app.data.account.SyncProblem
-import com.sumizuri.app.data.account.SyncRun
-import com.sumizuri.app.data.settings.SettingKey
-import com.sumizuri.app.data.settings.SettingsRepository
-import com.sumizuri.app.feature.sync.data.ServerCopy
-import com.sumizuri.app.feature.sync.signin.SyncViewModel
 import com.sumizuri.sync.core.AccountDelete
 import com.sumizuri.sync.core.AccountKeys
-import com.sumizuri.sync.core.ErrorCodes
-import com.sumizuri.sync.core.LibraryKeys
-import com.sumizuri.sync.core.OpenLibrary
 import com.sumizuri.sync.core.PasswordChange
-import com.sumizuri.sync.core.Role
 import com.sumizuri.sync.core.SyncCrypto
 import com.sumizuri.sync.core.TwoStepConfirm
 import com.sumizuri.sync.core.TwoStepOff
 import com.sumizuri.sync.core.TwoStepSecret
 import com.sumizuri.sync.core.TwoStepStart
-import com.sumizuri.sync.core.UserChange
 import com.sumizuri.sync.core.UsernameChange
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // What a person changes about their own account from this device: the password, the name, the recovery key, two-step sign in, and deleting it. Each call proves the person with the password, and the page shows its progress and problems.

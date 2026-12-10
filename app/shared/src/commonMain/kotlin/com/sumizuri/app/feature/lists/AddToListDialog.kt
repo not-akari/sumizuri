@@ -1,9 +1,6 @@
 package com.sumizuri.app.feature.lists
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Add
@@ -11,7 +8,6 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,13 +25,11 @@ import com.sumizuri.app.data.lists.ListTitle
 import com.sumizuri.app.data.lists.MakeResult
 import com.sumizuri.app.data.lists.cleanLine
 import com.sumizuri.app.data.model.Kind
-import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.list_add_to
 import com.sumizuri.app.shared.resources.list_make
 import com.sumizuri.app.shared.resources.lists_find_or_new
 import com.sumizuri.app.shared.resources.lists_new
-import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.AppSheet
 import kotlinx.coroutines.Dispatchers

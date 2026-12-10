@@ -343,9 +343,7 @@ class MpvEngine(style: SubtitleStyle = SubtitleStyle()) : PlayerEngine {
 
     // Draws each frame mpv has ready into memory and makes an image of it for the screen.
     private fun draw(mpv: MpvApi, context: Pointer) {
-        val size = Memory(8)
-        val stride = Memory(8)
-        val format = Mpv.text("bgr0")
+        val target = MpvFrameTarget()
         while (alive) {
             frames.tryAcquire(200, TimeUnit.MILLISECONDS)
             synchronized(update) {
@@ -359,16 +357,7 @@ class MpvEngine(style: SubtitleStyle = SubtitleStyle()) : PlayerEngine {
                 val rowBytes = width * 4L
                 val memory =
                     buffer?.takeIf { it.size() == rowBytes * height } ?: Memory(rowBytes * height).also { buffer = it }
-                size.setInt(0, width)
-                size.setInt(4, height)
-                if (Native.SIZE_T_SIZE == 8) stride.setLong(0, rowBytes) else stride.setInt(0, rowBytes.toInt())
-                val params = Mpv.params(
-                    Mpv.ParamSwSize to size,
-                    Mpv.ParamSwFormat to format,
-                    Mpv.ParamSwStride to stride,
-                    Mpv.ParamSwPointer to memory,
-                )
-                if (mpv.mpv_render_context_render(context, params) >= 0) show(memory, width, height)
+                if (target.render(mpv, context, memory, width, height)) show(memory, width, height)
             }
         }
     }

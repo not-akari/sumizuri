@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.nearby
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.pair.VirtualNames
 import com.sumizuri.app.data.pair.homeAddress
 import kotlinx.coroutines.Dispatchers
@@ -123,15 +124,15 @@ private class SocketNet(
 
     override suspend fun announce(beacon: ByteArray, hosts: Collection<String>) = withContext(Dispatchers.IO) {
         for (target in (broadcastAddresses() + "255.255.255.255" + hosts).distinct()) {
-            runCatching {
+            quietly {
                 beacons.send(DatagramPacket(beacon, beacon.size, InetAddress.getByName(target), BeaconPort))
             }
         }
     }
 
     override fun close() {
-        runCatching { server.close() }
-        runCatching { beacons.close() }
+        quietly { server.close() }
+        quietly { beacons.close() }
     }
 }
 
@@ -192,7 +193,7 @@ private class SocketPipe(private val socket: Socket) : NearbyPipe {
     }
 
     override fun close() {
-        runCatching { socket.close() }
+        quietly { socket.close() }
     }
 }
 

@@ -1,8 +1,5 @@
 package com.sumizuri.app.playback
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE
 import androidx.compose.runtime.Composable
@@ -14,6 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.sumizuri.app.activity
 
 actual val touchPlayer: Boolean = true
 
@@ -59,13 +57,6 @@ actual fun PlayerSystemUi(keepOn: Boolean) {
         view.keepScreenOn = keepOn
         onDispose { view.keepScreenOn = false }
     }
-}
-
-// The activity that holds a view, which sits under any number of wrappers.
-private fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.activity()
-    else -> null
 }
 
 @Composable

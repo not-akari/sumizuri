@@ -1,7 +1,6 @@
 package com.sumizuri.app.data.tracker
 
 import com.sumizuri.app.BuildInfo
-import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.text.nowMillis
 import io.ktor.client.request.HttpRequestBuilder

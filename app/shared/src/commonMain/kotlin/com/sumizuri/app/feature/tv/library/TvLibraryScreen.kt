@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.shared.resources.Res
@@ -83,7 +84,7 @@ internal fun TvLibraryRoute(
         LaunchedEffect(Unit) {
             repeat(4) {
                 delay(150.milliseconds)
-                runCatching { start.requestFocus() }
+                quietly { start.requestFocus() }
             }
         }
         Column(
@@ -126,7 +127,7 @@ private fun TvLibraryScreen(
     LaunchedEffect(Unit) {
         repeat(4) {
             delay(150.milliseconds)
-            runCatching { first.requestFocus() }
+            quietly { first.requestFocus() }
         }
     }
     val open: (HeroItem) -> Unit = { item ->

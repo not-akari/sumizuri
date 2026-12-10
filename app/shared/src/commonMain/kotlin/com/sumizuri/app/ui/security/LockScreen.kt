@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
@@ -30,13 +33,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.security.AppLock
 import com.sumizuri.app.data.security.DeviceUnlock
 import com.sumizuri.app.data.security.LockPrefs
@@ -57,6 +60,11 @@ import org.jetbrains.compose.resources.stringResource
 
 // The longest a PIN may be.
 internal const val PinMaxLength = 12
+
+// What a PIN field lets in: digits only, up to the longest a PIN may be.
+internal val pinDigits = InputTransformation.maxLengthTrim(PinMaxLength).then {
+    if (!asCharSequence().all(Char::isDigit)) revertAllChanges()
+}
 
 // What guards the app over everything else: the screen hidden from screenshots when the person chose so, always or while reading incognito, and the lock.
 @Composable
@@ -148,7 +156,7 @@ private fun PinEntry(lock: AppLock) {
     var wrong by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { quietly { focus.requestFocus() } }
     val check = {
         val typed = pin
         scope.launch {
@@ -172,7 +180,8 @@ private fun PinEntry(lock: AppLock) {
         isError = wrong,
         supportingText = if (wrong) ({ Text(stringResource(Res.string.lock_pin_wrong)) }) else null,
         singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        secret = true,
+        allowed = pinDigits,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { check() }),
     )

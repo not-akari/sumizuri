@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.nearby
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.sync.core.DeviceType
 import com.sumizuri.sync.core.SyncCrypto
 
@@ -95,7 +96,7 @@ object NearbyHandshake {
 
     // Tells a device that asked why this one does not go on, and closes.
     suspend fun refuse(pipe: NearbyPipe, me: NearbySelf, mode: String) {
-        runCatching { pipe.sendPlain(NearbyHello.serializer(), hello(mode, me)) }
+        quietly { pipe.sendPlain(NearbyHello.serializer(), hello(mode, me)) }
         pipe.close()
     }
 
