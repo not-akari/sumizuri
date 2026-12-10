@@ -5,7 +5,6 @@ import okio.BufferedSink
 import okio.Deflater
 import okio.DeflaterSink
 import okio.FileSystem
-import okio.ForwardingSink
 import okio.Path
 import okio.Sink
 import okio.buffer
@@ -35,18 +34,18 @@ private const val ChunkSize = 64 * 1024
 private class Entry(val name: String, val offset: Long, val crc: Int, val packed: Long, val size: Long)
 
 // Counts the bytes that pass, so each part knows where in the file it starts.
-private class Counting(delegate: Sink) : ForwardingSink(delegate) {
+private class Counting(private val delegate: Sink) : Sink by delegate {
     var count = 0L
 
     override fun write(source: Buffer, byteCount: Long) {
         count += byteCount
-        super.write(source, byteCount)
+        delegate.write(source, byteCount)
     }
 }
 
 // Lets the packer close its own stream without closing the zip under it.
-private class Unclosing(delegate: Sink) : ForwardingSink(delegate) {
-    override fun close() = flush()
+private class Unclosing(private val delegate: Sink) : Sink by delegate {
+    override fun close() = delegate.flush()
 }
 
 // Packs a folder and all inside it into one zip file, so a copy can be saved as a single file the person can keep anywhere. Each file is read once as it is written, so a big library does not need to fit in memory.
