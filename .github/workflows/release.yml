@@ -49,14 +49,14 @@ jobs:
           script: |
             return await require("./scripts/release-assets.js").draft({ github, ...context.repo, tag: context.ref.replace("refs/tags/", "") })
 
-  windows-android:
-    name: Android and Windows
+  # The phone and TV apps build on a Linux machine of GitHub, which is faster than a Windows one and brings the Android SDK. They build beside the Windows installer, so a slow libmpv never holds them up.
+  android:
+    name: Android
     needs: start
     # A run by hand has no start job, so the builds still run when it is skipped.
     if: ${{ !failure() && !cancelled() }}
-    runs-on: windows-latest
-    # A machine of GitHub has fewer cores than the PC of the developer, and libmpv takes long when it is built from scratch.
-    timeout-minutes: 150
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -70,45 +70,20 @@ jobs:
           java-version: 21
       # A machine of GitHub starts empty, so the Gradle files come from the cache of GitHub.
       - uses: gradle/actions/setup-gradle@v5
-      # The two apps build side by side, which needs more memory than a build of one app. The machine has 16 GB, so Gradle and the Kotlin daemon share it. Only this copy of the repo is changed.
+      # The phone and TV apps build side by side. The machine has 16 GB, so Gradle and the Kotlin daemon share it. Only this copy of the repo is changed.
       - name: Let Gradle build in parallel
         run: |
           printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx3g\n' >> gradle.properties
-      # The installer ships a small libmpv built from source by our own script, kept in the cache of GitHub and built again only when the script changes or the cache was not used for a week.
-      - name: Find the built libmpv
-        id: libmpv
-        uses: actions/cache@v6
-        with:
-          path: build/libmpv/out/libmpv-2.dll
-          key: libmpv-windows-${{ hashFiles('scripts/libmpv/build.sh') }}
-      - name: Set up MSYS2 to build libmpv
-        if: steps.libmpv.outputs.cache-hit != 'true'
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-jinja
-            mingw-w64-ucrt-x86_64-dav1d mingw-w64-ucrt-x86_64-zlib make git diffutils tar xz
-      - name: Build libmpv
-        if: steps.libmpv.outputs.cache-hit != 'true'
-        shell: msys2 {0}
-        run: bash scripts/libmpv/build.sh build/libmpv
-      # The setup file starts with a small launcher of our own written in Rust. The machine of GitHub brings Rust and the MSVC tools of Visual Studio, which give the setup file its icon and version.
-      # The Android apps also carry our own AVIF reader, built from Rust for each kind of processor.
-      - name: Set up Rust
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+      # The apps carry our own AVIF reader for older phones, built from Rust for each kind of processor with the NDK the machine brings.
+      - name: Set up Rust for Android
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
       # Signed with the key kept in the GitHub secrets, the same key as on the computer of the developer, so every build installs over the one before it.
       - name: Put the key in a file
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sumizuri-release.jks"
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      # Both apps in one Gradle run, so the Android and the Windows build share the cores instead of taking turns. The installer holds the app with its own Java and the small libmpv, so nothing else needs to be installed first.
-      - name: Build the APKs and the installer
-        run: ./gradlew :app:android:assembleRelease :app:tv:assembleRelease :app:desktop:packageReleaseSetup -Pmpv.dll=build/libmpv/out/libmpv-2.dll ${{ steps.version.outputs.args }}
+      - name: Build the APKs
+        run: ./gradlew :app:android:assembleRelease :app:tv:assembleRelease ${{ steps.version.outputs.args }}
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/sumizuri-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -132,7 +107,6 @@ jobs:
             kind=$(basename "$apk" -release.apk)
             cp "$apk" "Sumizuri-TV-${kind#tv-}.apk"
           done
-          cp app/desktop/build/installer/*-setup.exe "Sumizuri-setup.exe"
           ls -l Sumizuri-*
       # On a version tag the files go straight on the draft release, so they never fill the storage of artifacts. A run by hand keeps them as files of the run.
       - name: Put the files on the release
@@ -146,7 +120,76 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
-          name: sumizuri-windows-android
+          name: sumizuri-android
+          path: Sumizuri-*
+          retention-days: 1
+
+  # The installer can only be made on Windows. It starts with a small launcher of our own written in Rust and ships a small libmpv built from source.
+  windows:
+    name: Windows
+    needs: start
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: windows-latest
+    # A machine of GitHub has fewer cores than the PC of the developer, and libmpv takes long when it is built from scratch.
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pick the version
+        id: version
+        run: bash scripts/release-version.sh
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Let Gradle build in parallel
+        run: |
+          printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx3g\n' >> gradle.properties
+      # The libmpv is kept in the cache of GitHub and built again only when the script changes or the cache was not used for a week.
+      - name: Find the built libmpv
+        id: libmpv
+        uses: actions/cache@v6
+        with:
+          path: build/libmpv/out/libmpv-2.dll
+          key: libmpv-windows-${{ hashFiles('scripts/libmpv/build.sh') }}
+      - name: Set up MSYS2 to build libmpv
+        if: steps.libmpv.outputs.cache-hit != 'true'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-jinja
+            mingw-w64-ucrt-x86_64-dav1d mingw-w64-ucrt-x86_64-zlib make git diffutils tar xz
+      - name: Build libmpv
+        if: steps.libmpv.outputs.cache-hit != 'true'
+        shell: msys2 {0}
+        run: bash scripts/libmpv/build.sh build/libmpv
+      # The machine of GitHub brings Rust and the MSVC tools of Visual Studio, which give the setup file its icon and version. The desktop app carries our own AVIF reader too.
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal
+      # The installer holds the app with its own Java and the small libmpv, so nothing else needs to be installed first.
+      - name: Build the installer
+        run: ./gradlew :app:desktop:packageReleaseSetup -Pmpv.dll=build/libmpv/out/libmpv-2.dll ${{ steps.version.outputs.args }}
+      - name: Name the file after the version
+        run: |
+          cp app/desktop/build/installer/*-setup.exe "Sumizuri-setup.exe"
+          ls -l Sumizuri-*
+      - name: Put the file on the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/github-script@v8
+        env:
+          ID: ${{ needs.start.outputs.release }}
+        with:
+          script: |
+            await require("./scripts/release-assets.js").upload({ github, ...context.repo, id: Number(process.env.ID), prefix: "Sumizuri-" })
+      - uses: actions/upload-artifact@v7
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        with:
+          name: sumizuri-windows
           path: Sumizuri-*
           retention-days: 1
 
@@ -418,9 +461,9 @@ jobs:
   # Shows the draft once every build put its files on it. When a build fails, the draft stays hidden, and a new run fills them again.
   publish:
     name: Publish the release
-    needs: [start, windows-android, linux, macos, ios, server-image]
+    needs: [start, android, windows, linux, macos, ios, server-image]
     # The Mac and the iPhone builds are waited for, but the release goes out when the others passed even if one of those two failed, so a problem on a Mac of GitHub never holds back the Android, Windows and Linux files. A failed one shows in the Actions page, and a new run of it adds its file to the same release.
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.start.result == 'success' && needs.windows-android.result == 'success' && needs.linux.result == 'success' && needs.server-image.result == 'success' }}
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.start.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.server-image.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

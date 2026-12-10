@@ -52,8 +52,9 @@ Some parts of the app need a key from an outside service, such as the client id 
 2. Keep one topic in each pull request.
 3. Say what changed and why. For a change you can see, add a screenshot or a short video.
 4. Open the pull request against `main`.
+5. Start the title with the kind of change and a colon, such as `Fix: The reader opens on the last page`. The kinds are New, Fix, Change, Speed, Clean, Text, Build and Docs.
 
-Two checks run on every pull request: **Repo rules** and **Build**. Both must pass before it can be merged. On your first pull requests, the checks wait until the maintainer lets them run, which is a safety rule of the repo.
+Each pull request runs only the checks its files need. A change of translations only checks the strings, and a change of docs only builds the website. **Repo rules** and **Build** must pass before it can be merged, and Build passes only when every check that ran passed. A change to the app also leaves test builds for Android and TV on the page of the run, to try it on a device before it is merged. On your first pull requests, the checks wait until the maintainer lets them run, which is a safety rule of the repo.
 
 ## License
 
