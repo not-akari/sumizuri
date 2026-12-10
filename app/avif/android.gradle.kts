@@ -83,6 +83,8 @@ val buildAvifAndroid = tasks.register("buildAvifAndroid") {
             build.environment()["CC_${rust.replace('-', '_')}"] = linker
             // Pages of 16 KB, which newer phones use and Google Play asks for.
             build.environment()["CARGO_TARGET_${key}_RUSTFLAGS"] = "-C link-arg=-Wl,-z,max-page-size=16384"
+            // On 32-bit ARM the AV1 reader asks for a part of Rust that is not stable yet. This lets the stable compiler build that one crate, for that one processor.
+            if (abi == "armeabi-v7a") build.environment()["RUSTC_BOOTSTRAP"] = "rav1d"
             val running = build.start()
             val said = running.inputStream.bufferedReader().readText()
             if (running.waitFor() != 0) throw GradleException("The AVIF reader did not build for $abi:\n$said")
