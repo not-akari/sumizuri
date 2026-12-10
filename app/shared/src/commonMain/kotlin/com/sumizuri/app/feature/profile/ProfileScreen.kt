@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.blocks.ProfileTop
 import com.sumizuri.app.data.profile.Profile
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.profile.blocks.BlockEnv
@@ -52,18 +53,21 @@ private sealed interface Window {
     data class Form(val profile: Profile?) : Window
 }
 
-// The profile page: the reader's picture and name, a word when titles have lost their source, and under them the blocks the reader laid out, each made by a short script of JSON and formulas. At the top right are the layouts to start from, the page where the blocks are put in order, sized, added and removed, and the settings.
+// The profile page: a card with the reader's picture and name, a word when titles have lost their source, then the blocks the reader laid out, each made by a short script of JSON and formulas. Under the blocks are the ways to sync. At the top right are the layouts to start from, the page where the blocks are put in order, sized, added and removed, and the settings.
 @Composable
 internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
     var window by remember { mutableStateOf<Window>(Window.None) }
-    // The banner of covers is still being tried out, so it shows only when turned on in the experimental settings.
+    // Whether the banner was turned on while it was being tried out, for a layout saved before the page had tops.
     val settings = LocalAppContainer.current.settings
     val banner by remember(
         settings,
     ) { settings.flag(SettingKey.ProfileBanner, false) }.collectAsStateWithLifecycle(false)
     val active = state.active
+    val top = shownTop(state.top, banner)
+    val barOnBanner = top == ProfileTop.Banner && active != null
+    // On the banner the bar keeps only its buttons, since the name of the profile shows right under it.
     val bar: @Composable () -> Unit = {
-        PageTopBar(stringResource(Res.string.profile_title)) {
+        PageTopBar(if (barOnBanner) "" else stringResource(Res.string.profile_title)) {
             IconButton(
                 calls.onLayouts,
             ) { Icon(Icons.Outlined.AutoAwesomeMosaic, stringResource(Res.string.blocks_layouts)) }
@@ -76,7 +80,6 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
         }
     }
     // With the banner on, the bar sits on its top and scrolls with it. Without it, the bar lies over the content and slides away as it scrolls.
-    val barOnBanner = banner && active != null
     HidingBarFrame(top = {
         if (!barOnBanner) {
             // Centered with the content on a wide window.
@@ -97,19 +100,23 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
                             .padding(top = if (barOnBanner) 0.dp else 4.dp, bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
-                        ProfileHeader(active, state.stats, state.recent, banner = banner, onSwitch = {
-                            window = Window.Switch
-                        }, onEdit = {
-                            window =
-                                Window.Form(active)
-                        }, bar = bar.takeIf { barOnBanner })
-                        SyncEntry(calls, wide)
+                        ProfileHeader(
+                            active,
+                            state.profiles.size,
+                            state.covers,
+                            top,
+                            onSwitch = { window = Window.Switch },
+                            onEdit = { window = Window.Form(active) },
+                            bar = bar.takeIf { barOnBanner },
+                        )
                         if (state.unreachable > 0) Missing(state.unreachable, calls.onOpenMissing)
                         BlockGrid(
                             state.blocks,
                             BlockEnv(state.stats, state.recent, wide, calls.onOpenTitle),
                             onAdd = calls.onArrange,
+                            alwaysAdd = true,
                         )
+                        SyncEntry(calls)
                     }
                 }
             }

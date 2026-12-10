@@ -49,6 +49,8 @@ class ProfileViewModel(
                 }.take(RecentCount),
             unreachable.sumOf { it.count },
             shown,
+            layout.top,
+            bannerCovers(history),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ProfileState())
 

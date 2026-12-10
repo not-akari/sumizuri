@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.InvertColors
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Panorama
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhonelinkErase
 import androidx.compose.material.icons.outlined.Replay
@@ -54,7 +53,6 @@ import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.experimental_profile_banner
 import com.sumizuri.app.shared.resources.experimental_show
 import com.sumizuri.app.shared.resources.long_tap_menu
 import com.sumizuri.app.shared.resources.mig_rule_allow_merge
@@ -168,7 +166,6 @@ internal fun rowSettingIconOf(title: StringResource): ImageVector? = when (title
     Res.string.tracker_rule_wifi -> Icons.Outlined.Wifi
     Res.string.update_smart -> Icons.Outlined.AutoAwesome
     Res.string.updates_side -> Icons.AutoMirrored.Outlined.ViewSidebar
-    Res.string.experimental_profile_banner -> Icons.Outlined.Panorama
     Res.string.experimental_show -> Icons.Outlined.Science
     else -> null
 }

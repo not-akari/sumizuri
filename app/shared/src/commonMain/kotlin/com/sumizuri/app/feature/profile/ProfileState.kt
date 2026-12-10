@@ -7,6 +7,7 @@ import com.sumizuri.app.data.blocks.BlockView
 import com.sumizuri.app.data.blocks.ProfileBlock
 import com.sumizuri.app.data.blocks.runScript
 import com.sumizuri.app.data.model.FeedItem
+import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.stats.ReadingStats
 import com.sumizuri.app.data.profile.Profile
 import kotlinx.serialization.json.JsonElement
@@ -20,6 +21,10 @@ data class ProfileState(
     // How many titles of the library have a source that is missing or off, so the profile can point to where that is mended.
     val unreachable: Int = 0,
     val blocks: List<ShownBlock> = emptyList(),
+    // The name of the top the layout chose, if it chose one.
+    val top: String? = null,
+    // The titles read lately that have a cover, for the banner to pick from.
+    val covers: List<Title> = emptyList(),
 )
 
 // A block with what its graph gave, and the title typed on its Block node.
@@ -31,7 +36,6 @@ class ProfileCalls(
     val onOpenSync: () -> Unit,
     val onOpenTrackers: () -> Unit,
     val onOpenLists: () -> Unit,
-    val onOpenNearby: () -> Unit,
     val onOpenMissing: () -> Unit,
     val onOpenTitle: (Long) -> Unit,
     val onSwitch: (Long) -> Unit,
@@ -63,3 +67,15 @@ fun showBlocks(layout: BlockLayout, reading: BlockContext): List<ShownBlock> = l
         ShownBlock(block, it.view, it.title)
     }
 }
+
+// How many of the titles read lately the banner picks its covers from.
+private const val BannerPool = 48
+
+// The titles read lately that have a cover, newest first, for the banner to pick from.
+internal fun bannerCovers(history: List<FeedItem>): List<Title> = history
+    .asSequence()
+    .map { it.title }
+    .filter { !it.coverUrl.isNullOrBlank() }
+    .distinctBy { it.id }
+    .take(BannerPool)
+    .toList()

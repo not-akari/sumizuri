@@ -61,9 +61,15 @@ internal fun placeInOrder(
     }
 }
 
-// The blocks of the profile on four columns, in order. No block is drawn smaller than what it shows needs. With no blocks, a tile adds one.
+// The blocks of the profile on four columns, in order. No block is drawn smaller than what it shows needs. With no blocks, or always when asked, a tile at the end adds one.
 @Composable
-internal fun BlockGrid(blocks: List<ShownBlock>, env: BlockEnv, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+internal fun BlockGrid(
+    blocks: List<ShownBlock>,
+    env: BlockEnv,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+    alwaysAdd: Boolean = false,
+) {
     val sizes = blocks.map { it.size }
     Layout(
         content = {
@@ -77,7 +83,7 @@ internal fun BlockGrid(blocks: List<ShownBlock>, env: BlockEnv, onAdd: () -> Uni
                     )
                 }
             }
-            if (blocks.isEmpty()) AddBlockTile(onAdd)
+            if (alwaysAdd || blocks.isEmpty()) AddBlockTile(onAdd)
         },
         modifier = modifier,
     ) { measurables, constraints ->

@@ -115,8 +115,21 @@ enum class BlockTemplate(val label: StringResource, val w: Int, val h: Int) {
     suspend fun block(): ProfileBlock = ProfileBlock(newBlockId(), w, h, script())
 }
 
+// The profile page as it comes: the streak and chapters read side by side, half a year of reading, what is being read, finished titles and pace side by side, and the top genres. The ids are fixed so the page stays the same until it is first changed.
+suspend fun defaultLayout(): BlockLayout = BlockLayout(
+    blocks = listOf(
+        "streak" to BlockTemplate.Streak,
+        "read" to BlockTemplate.Blank,
+        "heatmap" to BlockTemplate.Heatmap,
+        "continue" to BlockTemplate.Continue,
+        "finished" to BlockTemplate.Finished,
+        "pace" to BlockTemplate.Pace,
+        "genres" to BlockTemplate.Genres,
+    ).map { (id, template) -> ProfileBlock("start-$id", template.w, template.h, template.script()) },
+)
+
 // The profile as it was before blocks: the figures, the year of reading, what is being read and the statistics, each the whole width.
-fun defaultLayout(): BlockLayout = BlockLayout(
+fun classicLayout(): BlockLayout = BlockLayout(
     blocks = listOf("figures", "year", "continue", "statistics").map {
         ProfileBlock("classic-$it", 4, 0, sectionScript(it))
     },
