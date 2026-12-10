@@ -108,7 +108,7 @@ object SettingKey {
 
     // Hours between two checks of the library for new chapters, 0 for only when asked.
     const val UpdateHours = "library.update.hours"
-    const val DefaultUpdateHours = 1
+    const val DefaultUpdateHours = 12
     const val UpdateSkipCompleted = "library.update.skipCompleted"
     const val UpdateSkipNotStarted = "library.update.skipNotStarted"
     const val UpdateSkipUnread = "library.update.skipUnread"
