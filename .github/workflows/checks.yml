@@ -1,11 +1,12 @@
 name: Checks
 
-# Runs on every pull request to main and on every push to main. A pull request can be merged once both jobs pass: the repo rules, and the app building for desktop and Android. Both jobs run on the Linux machines of GitHub, which are free for a public repo. A pull request from anyone runs here, so they never run on a computer of the developer.
+# Runs on every pull request to main, on every push to main, and by hand. A pull request runs only the checks its files need, so a change of translations or docs skips the long app builds, while a push to main runs every check. The job named Build waits for all the others and fails if any of them did, so the repo rules can require just Repo rules and Build. Every job runs on the Linux machines of GitHub, free for a public repo, so a pull request from anyone never runs on a computer of the developer.
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 # A newer push to the same pull request stops the run of the one before it. Runs on main all finish, so every merge is checked even when two land close together.
 concurrency:
@@ -23,25 +24,100 @@ env:
   MANGABAKA_CLIENT_ID: ${{ secrets.MANGABAKA_CLIENT_ID || vars.MANGABAKA_CLIENT_ID }}
 
 jobs:
+  # Reads which files the change touches and picks the checks for them. On a pull request the checkout is the change merged into main, so its first parent is main as it is now.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.pick.outputs.android }}
+      desktop: ${{ steps.pick.outputs.desktop }}
+      ios: ${{ steps.pick.outputs.ios }}
+      server: ${{ steps.pick.outputs.server }}
+      strings: ${{ steps.pick.outputs.strings }}
+      rust: ${{ steps.pick.outputs.rust }}
+      website: ${{ steps.pick.outputs.website }}
+      workflows: ${{ steps.pick.outputs.workflows }}
+      format: ${{ steps.pick.outputs.format }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Pick the checks
+        id: pick
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          RUN_ALL: ${{ github.event_name != 'pull_request' }}
+        run: node scripts/ci/changes.js
+
   rules:
     name: Repo rules
+    needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Stray files, signing and file length
         run: bash scripts/check-repo.sh
+      # The workflows are read by actionlint, which finds wrong keys, bad expressions and jobs that need ones that do not exist. The checks of shell and Python inside steps are left off.
+      - name: Workflows
+        if: needs.changes.outputs.workflows == 'true'
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color -shellcheck= -pyflakes=
+      - uses: actions/setup-java@v6
+        if: needs.changes.outputs.format == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+        if: needs.changes.outputs.format == 'true'
+      # The code must be formatted as spotlessApply leaves it, so a pull request never mixes format changes into its own.
+      - name: Format
+        if: needs.changes.outputs.format == 'true'
+        run: ./gradlew spotlessCheck --console=plain
+
+  # Each translation must match the English file: the same names, the same placeholders, and plurals with an other form. The build tool then reads every strings file as the app build does, which finds anything the script missed.
+  strings:
+    name: Strings
+    needs: changes
+    if: needs.changes.outputs.strings == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Names, placeholders and plurals
+        run: node scripts/ci/check-strings.js
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      # The code must be formatted as spotlessApply leaves it, so a pull request never mixes format changes into its own.
-      - name: Format
-        run: ./gradlew spotlessCheck --console=plain
+      - name: Read every strings file
+        run: ./gradlew :app:shared:convertXmlValueResourcesForCommonMain --console=plain
 
-  build:
-    name: Build
+  desktop:
+    name: Desktop app
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      # Only this copy of the repo is changed. The machines of GitHub have 16 GB, so the build takes 6 of them.
+      - name: Let Gradle build in parallel
+        run: printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\n' >> gradle.properties
+      - name: Compile the desktop app
+        run: ./gradlew :app:desktop:compileKotlin --console=plain
+
+  # The phone and TV apps are built in full, which also checks their resources and manifests. They carry our own AVIF reader for older phones, built from Rust for each kind of processor with the NDK the machine brings.
+  android:
+    name: Android and TV apps
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -50,15 +126,124 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # The Gradle files are kept in the cache of GitHub between runs.
       - uses: gradle/actions/setup-gradle@v5
-      # Only this copy of the repo is changed. The machines of GitHub have 16 GB, so the build takes 6 of them. The build cache is kept with the other Gradle files, so a part of the app that did not change comes from the last run instead of being compiled again.
       - name: Let Gradle build in parallel
-        run: |
-          printf '\norg.gradle.parallel=true\norg.gradle.caching=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\n' >> gradle.properties
-      # The Linux machines of GitHub come with the Android SDK, set in ANDROID_HOME. The desktop code is compiled, and the Android app is built in full, which also checks its resources and its manifest.
-      # The Android apps carry our own AVIF reader for older phones, built from Rust for each kind of processor with the NDK the machine brings.
+        run: printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\n' >> gradle.properties
       - name: Set up Rust for Android
         run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
-      - name: Compile desktop and build Android
-        run: ./gradlew :app:desktop:compileKotlin :app:android:assembleDebug :app:tv:assembleDebug --console=plain
+      - name: Build the phone and TV apps
+        run: ./gradlew :app:android:assembleDebug :app:tv:assembleDebug --console=plain
+      # The test builds of a pull request can be put on a phone or TV from the page of the run, to try the change before it is merged.
+      - name: Keep the test builds
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-builds-pr${{ github.event.pull_request.number }}
+          path: |
+            app/android/build/outputs/apk/debug/android-arm64-v8a-debug.apk
+            app/android/build/outputs/apk/debug/android-universal-debug.apk
+            app/tv/build/outputs/apk/debug/tv-universal-debug.apk
+          compression-level: 0
+          if-no-files-found: warn
+
+  # The shared code is compiled for the iPhone simulator on Linux, which finds code that only works on the JVM without waiting for a Mac. The Swift of iosApp still needs the Apple checks run by hand.
+  ios:
+    name: iPhone code
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      # The Kotlin compiler for Apple targets is a large download, kept for as long as the versions stay the same.
+      - name: Keep the Kotlin native tools
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Let Gradle build in parallel
+        run: printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\n' >> gradle.properties
+      - name: Compile the shared code for the iPhone
+        run: ./gradlew :app:shared:compileKotlinIosSimulatorArm64 --console=plain
+
+  # The server is built as its release image is, so a broken image shows before a release tag.
+  server:
+    name: Sync server
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build the server
+        run: ./gradlew :sync:server:installDist --console=plain
+      - name: Build the server image
+        run: docker build --tag sumizuri-sync:check sync/server
+
+  # The Rust parts of the desktop app are built for Windows, the system they ship for, and the AVIF reader with them.
+  rust:
+    name: Rust parts
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check every crate
+        run: |
+          for crate in app/avif app/desktop/launcher app/desktop/webhelper app/desktop/debugjava; do
+            echo "::group::$crate"
+            (cd "$crate" && cargo check --locked)
+            echo "::endgroup::"
+          done
+
+  # The site is made as it is put online, which finds a broken link or page.
+  website:
+    name: Website
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the site
+        run: |
+          npm ci
+          npm run build
+
+  # The one check the repo rules require besides Repo rules. It passes when every check that ran passed, and a skipped check counts as passed.
+  build:
+    name: Build
+    needs: [changes, rules, strings, desktop, android, ios, server, rust, website]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look at every check
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e '
+            const results = JSON.parse(process.env.RESULTS);
+            const rows = Object.entries(results).map(([name, job]) => `| ${name} | ${job.result} |`);
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Checks\n\n| Check | Result |\n| --- | --- |\n${rows.join("\n")}\n`);
+            const bad = Object.entries(results).filter(([, job]) => job.result === "failure" || job.result === "cancelled");
+            for (const [name, job] of bad) console.log(`::error::${name} ${job.result === "failure" ? "failed" : "was stopped"}`);
+            process.exit(bad.length > 0 ? 1 : 0);
+          '

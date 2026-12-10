@@ -1,0 +1,108 @@
+name: Pull request
+
+# Labels each pull request by the parts of the app it changes and by its size, and checks that its title starts with one of the kinds the history uses. It runs from main and never runs the code of the pull request, so it may write labels on a pull request from a fork too.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+# A newer event of the same pull request stops the run of the one before it.
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The title is read from the event and never put into a command, so a title cannot run anything.
+  title:
+    name: Title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_KIND: ${{ github.event.pull_request.user.type }}
+        run: |
+          node -e '
+            const { TITLE: title, AUTHOR: author, AUTHOR_KIND: kind } = process.env;
+            // Translation and bot pull requests keep the titles their tools give them.
+            if (kind === "Bot" || /weblate/i.test(author) || /weblate/i.test(title)) {
+              console.log(`Left as it is: ${title}`);
+              process.exit(0);
+            }
+            const kinds = ["New", "Fix", "Change", "Speed", "Clean", "Text", "Build", "Docs"];
+            const match = /^(\w+): (\S.*)$/.exec(title);
+            if (match && kinds.includes(match[1]) && match[2].length >= 3) {
+              console.log(`Good title: ${title}`);
+              process.exit(0);
+            }
+            console.log(`::error::The title should start with a kind and a colon, such as "Fix: The reader opens on the last page". The kinds are ${kinds.join(", ")}.`);
+            process.exit(1);
+          '
+
+  labels:
+    name: Labels
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      # The rules of which files need which checks come from main, the same rules the checks use.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/ci
+      - name: Label by area and size
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { checksOf } = require("./scripts/ci/changes.js");
+            const { owner, repo } = context.repo;
+            const number = context.payload.pull_request.number;
+            const files = await github.paginate(github.rest.pulls.listFiles, { owner, repo, pull_number: number, per_page: 100 });
+            // The label of each part, with its color.
+            const areas = {
+              android: ["area: android", "3ddc84"],
+              desktop: ["area: desktop", "5b8def"],
+              ios: ["area: iphone", "a2aaad"],
+              server: ["area: sync server", "8957e5"],
+              strings: ["area: translations", "f9d0c4"],
+              rust: ["area: rust", "dea584"],
+              website: ["area: website and docs", "0e8a16"],
+              workflows: ["area: ci", "fbca04"],
+            };
+            const wanted = new Map();
+            for (const file of files) {
+              for (const check of checksOf(file.filename)) if (areas[check]) wanted.set(...areas[check]);
+            }
+            // The size is the number of lines added and taken away, with translations not counted, as a whole language can come in one pull request.
+            const lines = files
+              .filter((file) => !file.filename.includes("/composeResources/values-"))
+              .reduce((sum, file) => sum + file.additions + file.deletions, 0);
+            const sizes = [["size: XS", 10], ["size: S", 50], ["size: M", 250], ["size: L", 1000], ["size: XL", Infinity]];
+            const size = sizes.find(([, most]) => lines <= most)[0];
+            wanted.set(size, "ededed");
+            // A label that does not exist yet is made with its color first.
+            for (const [name, color] of wanted) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch {
+                await github.rest.issues.createLabel({ owner, repo, name, color });
+              }
+            }
+            // Labels of parts the pull request no longer changes, and an old size, are taken off.
+            const current = context.payload.pull_request.labels.map((label) => label.name);
+            for (const name of current) {
+              if ((name.startsWith("area: ") || name.startsWith("size: ")) && !wanted.has(name)) {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name });
+              }
+            }
+            const adding = [...wanted.keys()].filter((name) => !current.includes(name));
+            if (adding.length > 0) await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: adding });
+            core.info(`${lines} lines, labels: ${[...wanted.keys()].join(", ")}`);
