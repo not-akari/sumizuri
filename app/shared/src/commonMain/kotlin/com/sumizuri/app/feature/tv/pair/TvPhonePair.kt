@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.pair.PairLink
 import com.sumizuri.app.data.pair.PairPlace
@@ -108,7 +109,7 @@ internal fun TvPhonePair(onClose: (done: Boolean) -> Unit) {
     LaunchedEffect(stage is PairStage.Done) {
         repeat(4) {
             delay(150.milliseconds)
-            runCatching { first.requestFocus() }
+            quietly { first.requestFocus() }
         }
     }
     Row(

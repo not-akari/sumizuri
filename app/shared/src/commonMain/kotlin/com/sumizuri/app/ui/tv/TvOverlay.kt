@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import kotlinx.coroutines.delay
@@ -54,7 +55,7 @@ fun Modifier.keepsFocus(): Modifier {
     LaunchedEffect(Unit) {
         while (true) {
             delay(KeepCheckMs.milliseconds)
-            if (!inside) runCatching { keeper.requestFocus() }
+            if (!inside) quietly { keeper.requestFocus() }
         }
     }
     return onFocusChanged { inside = it.hasFocus }

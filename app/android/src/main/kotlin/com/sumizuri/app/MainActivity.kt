@@ -18,6 +18,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.StartGuard
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppIcons
 import com.sumizuri.app.data.db.legacyDatabaseFile
 import com.sumizuri.app.data.resetWhileHidden
@@ -118,7 +119,7 @@ class MainActivity : ComponentActivity() {
 
     fun enterPicture(aspect: Float) {
         val params = pictureParams(aspect) ?: return
-        runCatching { enterPictureInPictureMode(params) }
+        quietly { enterPictureInPictureMode(params) }
     }
 
     override fun onUserLeaveHint() {

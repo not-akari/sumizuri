@@ -260,7 +260,7 @@ internal fun ProfileFormSheet(profile: Profile?, isActive: Boolean, calls: Profi
                     confirming = false
                     deleting = true
                     scope.launch {
-                        calls.onDelete(profile.id)
+                        val _ = calls.onDelete(profile.id)
                         onDismiss()
                     }
                 }) { Text(stringResource(Res.string.profile_delete), color = MaterialTheme.colorScheme.error) }

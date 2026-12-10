@@ -1,5 +1,6 @@
 package com.sumizuri.app.data
 
+import com.sumizuri.app.core.quietly
 import java.util.prefs.Preferences
 
 // A computer keeps the icon its installer gave the shortcut, so the icon made is the one of the open window, the taskbar and the dock. The choice is kept in the preferences of the user.
@@ -19,7 +20,7 @@ actual object AppIcons {
     actual fun loadDesign(): String? = runCatching { store.get(DesignKey, null) }.getOrNull()
 
     actual fun saveDesign(text: String) {
-        runCatching {
+        quietly {
             store.put(DesignKey, text)
             store.flush()
         }

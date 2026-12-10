@@ -1,6 +1,6 @@
 package com.sumizuri.app.data.migration
 
-import com.sumizuri.app.data.net.siteNameOf
+import com.sumizuri.app.data.net.siteNameOrNull
 import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.model.SourceChapter
@@ -139,11 +139,9 @@ class MigrationSearch(
     }
 
     private fun sameSite(address: String, baseUrl: String): Boolean {
-        val a = hostOf(address)
-        return a != null && a == hostOf(baseUrl)
+        val a = siteNameOrNull(address)
+        return a != null && a == siteNameOrNull(baseUrl)
     }
-
-    private fun hostOf(url: String): String? = if ("://" in url) siteNameOf(url).ifEmpty { null } else null
 }
 
 // Where a name breaks into a shorter one, and a run of spaces.

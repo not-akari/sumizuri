@@ -1,6 +1,7 @@
 package com.sumizuri.app.core.log
 
 import com.sumizuri.app.core.Lock
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +92,7 @@ object AppLog {
             debugRing.clear()
         }
         publishNow()
-        (listOf(sink) + extraSinks.value).forEach { runCatching { it.clear() } }
+        (listOf(sink) + extraSinks.value).forEach { quietly { it.clear() } }
     }
 
     // The lines as text, only the last ones when a number is given. Each starts with the date and time it was written, as lines of earlier runs can be days apart.
@@ -112,8 +113,8 @@ object AppLog {
         schedulePublish()
         val line = entry.line(startedAt)
         // A sink that fails must never break the work that was being logged.
-        runCatching { sink.write(entry, line) }
-        for (extra in extraSinks.value) runCatching { extra.write(entry, line) }
+        quietly { sink.write(entry, line) }
+        for (extra in extraSinks.value) quietly { extra.write(entry, line) }
     }
 
     // The ring is only touched under the lock, since lines come from many threads. A thread that waits sleeps instead of spinning, and the thread that holds the lock may take it again, as a crash report does.

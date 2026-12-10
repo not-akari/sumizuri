@@ -1,5 +1,6 @@
 package com.sumizuri.app.source.engine
 
+import com.sumizuri.app.core.quietly
 import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.asyncFunction
 import com.sumizuri.app.shared.resources.Res
@@ -69,7 +70,7 @@ class ExtensionRuntime private constructor(private val quickJs: QuickJs, private
         calls.requests.close()
         CoroutineScope(Dispatchers.IO).launch {
             calls.failAll("the source was closed")
-            runCatching { quickJs.close() }
+            quietly { quickJs.close() }
         }
     }
 

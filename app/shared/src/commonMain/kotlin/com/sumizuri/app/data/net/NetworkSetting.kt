@@ -12,6 +12,27 @@ data class NetworkSetting(
 ) {
     fun connection(id: String?): Connection? = connections.firstOrNull { it.id == id }
 
+    // The setting with a connection kept, in place of the one with its id, or added at the end when it is new.
+    fun withConnection(saved: Connection): NetworkSetting {
+        val at = connections.indexOfFirst { it.id == saved.id }
+        return copy(
+            connections = if (at <
+                0
+            ) {
+                connections + saved
+            } else {
+                connections.toMutableList().also { it[at] = saved }
+            },
+        )
+    }
+
+    // The setting without a connection, and without the routes that went through it, which go straight again.
+    fun withoutConnection(id: String): NetworkSetting = copy(
+        connections = connections.filterNot { it.id == id },
+        routes = routes.filterValues { it != id },
+        sourceRoutes = sourceRoutes.filterValues { it != id },
+    )
+
     // The connection a kind of traffic takes, or null for straight. A connection that is not filled in yet is passed over.
     fun connectionFor(traffic: Traffic): Connection? = connection(routes[traffic])?.takeIf { it.ready }
 

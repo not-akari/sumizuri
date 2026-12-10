@@ -6,14 +6,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.sumizuri.app.activity
 
 @Composable
 internal actual fun UiRefreshRate() {
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(view, lifecycleOwner) {
-        val apply = {
-            view.context.findActivity()?.requestMaxRefreshRate()
+        val apply: () -> Unit = {
+            view.context.activity()?.requestMaxRefreshRate()
         }
         apply()
         view.post { apply() }

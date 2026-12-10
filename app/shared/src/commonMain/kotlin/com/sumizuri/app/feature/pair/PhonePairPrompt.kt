@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
@@ -165,7 +164,7 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
                             Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text(stringResource(Res.string.pair_password)) },
-                            visualTransformation = PasswordVisualTransformation(),
+                            secret = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         )
                         AppTextField(

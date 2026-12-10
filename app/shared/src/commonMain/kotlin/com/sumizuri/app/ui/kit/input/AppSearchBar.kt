@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -103,14 +105,13 @@ fun AppSearchBar(
             Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.outline)
                 BasicTextField(
-                    value = text,
-                    onValueChange = change,
+                    rememberTypedState(text, change),
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 10.dp)
                         .focusRequester(requester)
                         .onFocusChanged { focused = it.isFocused },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     // A field that keeps its searches keeps one at once when the search key is pressed.
@@ -121,8 +122,8 @@ fun AppSearchBar(
                     } else {
                         KeyboardOptions(imeAction = ImeAction.Search)
                     },
-                    keyboardActions = KeyboardActions(onSearch = { history?.keep(text) }),
-                    decorationBox = { field ->
+                    onKeyboardAction = history?.let { kept -> KeyboardActionHandler { kept.keep(text) } },
+                    decorator = TextFieldDecorator { field ->
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (text.isEmpty()) {
                                 Text(

@@ -41,10 +41,9 @@ import com.sumizuri.app.shared.resources.season_progress
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.focus.focusAlignment
 import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
+import com.sumizuri.app.ui.tv.takeFocusSoon
 import com.sumizuri.app.ui.tv.tvCard
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.milliseconds
 
 // How wide a season card is, the same as an episode card so the two rows line up.
 private val CardWidth = 216.dp
@@ -65,10 +64,7 @@ internal fun TvSeasonRow(
     LaunchedEffect(takeFocus) {
         if (start > 0) list.scrollToItem(start)
         if (!takeFocus) return@LaunchedEffect
-        repeat(10) {
-            delay(80.milliseconds)
-            if (runCatching { focus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
-        }
+        focus.takeFocusSoon()
     }
     LazyRow(
         state = list,

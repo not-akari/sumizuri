@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.net
 
+import com.sumizuri.app.core.quietly
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.IOException
@@ -15,7 +16,7 @@ private const val ConnectMs = 15_000
 // A two way stream to a site, however it was opened: straight, through a proxy or inside a tunnel.
 internal class Tube(val input: InputStream, val output: OutputStream, private val closer: () -> Unit) : Closeable {
     override fun close() {
-        runCatching(closer)
+        quietly(closer)
     }
 
     companion object {

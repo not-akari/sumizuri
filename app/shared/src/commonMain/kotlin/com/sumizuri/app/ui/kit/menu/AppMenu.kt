@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -74,30 +75,13 @@ fun AppMenuItem(
     enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    val press = remember { MutableInteractionSource() }
-    val hovered by press.collectIsHoveredAsState()
-    val fill by animateColorAsState(
-        if (hovered && enabled) softFill(lit = true) else Color.Transparent,
-        tween(motionMs(AppMotion.Fast)),
-        label = "menu row",
-    )
     val ink = when {
         !enabled -> colors.onSurface.copy(alpha = 0.38f)
         danger -> colors.error
         chosen -> colors.primary
         else -> colors.onSurface
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 42.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(fill)
-            .clickable(press, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    MenuRow(onClick, enabled) {
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             if (icon != null) {
                 Icon(
@@ -145,25 +129,8 @@ fun AppMenuItem(
     enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    val press = remember { MutableInteractionSource() }
-    val hovered by press.collectIsHoveredAsState()
-    val fill by animateColorAsState(
-        if (hovered && enabled) softFill(lit = true) else Color.Transparent,
-        tween(motionMs(AppMotion.Fast)),
-        label = "menu row",
-    )
     val faded = if (enabled) 1f else 0.38f
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 42.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(fill)
-            .clickable(press, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    MenuRow(onClick, enabled, modifier) {
         if (leadingIcon != null) {
             CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant.copy(alpha = faded)) {
                 Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { leadingIcon() }
@@ -198,4 +165,33 @@ fun AppMenuLabel(text: String) {
 @Composable
 fun AppMenuDivider() {
     Hairline(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), alpha = 1f)
+}
+
+// The frame of a row of a menu: a line at least as tall as a finger, lit while the pointer is over it, that runs the click.
+@Composable
+private fun MenuRow(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val press = remember { MutableInteractionSource() }
+    val hovered by press.collectIsHoveredAsState()
+    val fill by animateColorAsState(
+        if (hovered && enabled) softFill(lit = true) else Color.Transparent,
+        tween(motionMs(AppMotion.Fast)),
+        label = "menu row",
+    )
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 42.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(fill)
+            .clickable(press, indication = null, enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
 }

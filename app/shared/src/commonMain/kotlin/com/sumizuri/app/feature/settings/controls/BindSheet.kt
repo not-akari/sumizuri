@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.model.controls.BindCatalog
 import com.sumizuri.app.data.model.controls.KeyBind
 import com.sumizuri.app.data.model.controls.KeyBinds
@@ -140,12 +141,12 @@ private fun needsNoTyping(chord: KeyChord): Boolean =
 @Composable
 private fun KeyBox(chord: KeyChord?, onChord: (KeyChord) -> Unit) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { quietly { focus.requestFocus() } }
     Surface(
         Modifier
             .fillMaxWidth()
             .height(64.dp)
-            .clickable { runCatching { focus.requestFocus() } }
+            .clickable { quietly { focus.requestFocus() } }
             .mouseChords { pressed ->
                 onChord(pressed)
                 true

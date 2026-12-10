@@ -1,6 +1,7 @@
 package com.sumizuri.app.source.browser.page
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.net.Network
 import dev.datlag.kcef.KCEF
 import dev.datlag.kcef.KCEFBuilder
@@ -126,11 +127,11 @@ class DesktopBrowserRuntime(
         .joinToString("|") { System.getProperty(it).orEmpty() }
 
     private fun markStarting() {
-        runCatching { startMark.writeText(startSignature()) }
+        quietly { startMark.writeText(startSignature()) }
     }
 
     private fun clearStartMark() {
-        runCatching { startMark.delete() }
+        quietly { startMark.delete() }
     }
 
     private fun crashedBefore(): Boolean = runCatching { startMark.isFile && startMark.readText() == startSignature() }
@@ -148,7 +149,7 @@ class DesktopBrowserRuntime(
         val helper = listOf("jcef_helper.exe", "jcef_helper").any { File(installDir, it).exists() }
         if (helper) return
         AppLog.warn(TAG, "the browser folder holds an unfinished install, clearing it to install again")
-        parts.forEach { runCatching { it.deleteRecursively() } }
+        parts.forEach { quietly { it.deleteRecursively() } }
     }
 
     suspend fun dispose() = KCEF.dispose()

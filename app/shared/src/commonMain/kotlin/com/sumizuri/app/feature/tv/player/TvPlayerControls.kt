@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.player.SessionState
 import com.sumizuri.app.feature.player.formatTime
@@ -102,7 +103,7 @@ internal fun TvPlayerControls(
         if (controls == TvControls.Hidden || controls == TvControls.Bar) return@LaunchedEffect
         repeat(4) {
             delay(80.milliseconds)
-            runCatching { first.requestFocus() }
+            quietly { first.requestFocus() }
         }
     }
     Box(Modifier.fillMaxSize()) {

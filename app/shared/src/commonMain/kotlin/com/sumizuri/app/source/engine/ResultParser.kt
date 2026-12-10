@@ -83,7 +83,7 @@ internal object ResultParser {
             title = name,
             number =
             number(item, "number") ?: number(item, "chapNum")
-                ?: Regex("""(\d+(?:\.\d+)?)""").find(name)?.value?.toDoubleOrNull(),
+                ?: FirstNumber.find(name)?.value?.toDoubleOrNull(),
             volume = number(item, "volume"),
             scanlator = text(item, "group"),
             language = text(item, "language"),
@@ -91,7 +91,7 @@ internal object ResultParser {
             // A flag when the extension gives one, and otherwise a chapter whose name says it is locked.
             locked =
             label != null || flag(item, "isLocked") == true || flag(item, "locked") == true ||
-                Regex("""(^|[^a-z])locked([^a-z]|$)""", RegexOption.IGNORE_CASE).containsMatchIn(name),
+                LockedWord.containsMatchIn(name),
             unlocksAt = time(item["unlockAt"] ?: item["unlocksAt"]) ?: opensIn?.let { nowMillis() + it },
             season = text(item, "season"),
             seasonName = text(item, "seasonName"),
@@ -142,8 +142,7 @@ internal object ResultParser {
     }
 
     // Whether a page is a stand in that getPageData has to fill, as the few sources that hand pages out one at a time give.
-    fun needsData(page: JsonElement): Boolean =
-        pageAddress(page)?.let { !Regex("^(https?:|data:)", RegexOption.IGNORE_CASE).containsMatchIn(it) } ?: true
+    fun needsData(page: JsonElement): Boolean = pageAddress(page)?.let { !WebOrData.containsMatchIn(it) } ?: true
 
     // What getPageData gave, as an address the reader can open.
     fun pageData(element: JsonElement): String? {
@@ -218,10 +217,21 @@ internal object ResultParser {
     // The lock label of the format, such as (Locked, unlocks in 5h 3m), at the end of a chapter name.
     private val LockLabel = Regex("""\s*\(Locked, unlocks in ([^)]*)\)\s*$""", RegexOption.IGNORE_CASE)
 
+    // The patterns read for every chapter and page, made once.
+    private val FirstNumber = Regex("""(\d+(?:\.\d+)?)""")
+    private val LockedWord = Regex("""(^|[^a-z])locked([^a-z]|$)""", RegexOption.IGNORE_CASE)
+    private val WebOrData = Regex("^(https?:|data:)", RegexOption.IGNORE_CASE)
+    private val TimeParts = mapOf(
+        "d" to Regex("""(\d+)\s*d"""),
+        "h" to Regex("""(\d+)\s*h"""),
+        "m" to Regex("""(\d+)\s*m"""),
+    )
+
     // How long until a locked chapter opens, from the words of its label, in milliseconds.
     private fun untilOpen(words: String): Long? {
         if (words.trim().equals("moments", ignoreCase = true)) return 0
-        fun part(unit: String) = Regex("""(\d+)\s*$unit""")
+        fun part(unit: String) = TimeParts
+            .getValue(unit)
             .find(words)
             ?.groupValues
             ?.get(1)

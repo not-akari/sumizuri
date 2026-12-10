@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.nearby
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.account.SyncWhy
 import com.sumizuri.app.data.account.thisDevice
@@ -159,7 +160,7 @@ class NearbyHub(
             round = if (open && !wasOpen) 0 else round + 1
             wasOpen = open
             val sweep = open && round % SweepEvery == 0
-            runCatching { net.announce(beacon(net), if (sweep) knownHosts() + net.neighbors else knownHosts()) }
+            quietly { net.announce(beacon(net), if (sweep) knownHosts() + net.neighbors else knownHosts()) }
             // A page that opens or closes sends a beacon at once, so the other devices see the change.
             withTimeoutOrNull(if (open) OpenBeaconMs else QuietBeaconMs) { pages.first { (it > 0) != open } }
         }
@@ -202,7 +203,7 @@ class NearbyHub(
             ) { it.copy(address = address, name = if (it.renamed) it.name else beacon.name.take(64)) }
         }
         // A device heard for the first time gets a beacon straight back, so it sees this one at once, and a paired one syncs.
-        if (was == null || was.open != beacon.open) runCatching { net.announce(beacon(net), listOf(heard.host)) }
+        if (was == null || was.open != beacon.open) quietly { net.announce(beacon(net), listOf(heard.host)) }
         if (was == null && paired != null) autoSync(beacon.id, fresh = true)
     }
 
@@ -305,7 +306,7 @@ class NearbyHub(
         )
         // What came from the other device goes on to the server too.
         if (!result.here.empty && container.librarySync.ready()) {
-            scope.launch { runCatching { container.librarySync.syncAuto(SyncWhy.OtherDevice) } }
+            scope.launch { quietly { container.librarySync.syncAuto(SyncWhy.OtherDevice) } }
         }
     }
 

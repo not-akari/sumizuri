@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.core.plainName
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.shared.resources.Res
@@ -36,16 +37,13 @@ private class SameTitle(val id: Long, val name: String, val source: String)
 // A title waiting to be added while the person is asked about the ones of the same name.
 private class Waiting(val same: List<SameTitle>, val add: () -> Unit)
 
-// Names count as the same when only their capitals, spaces and marks differ.
-private fun String.plain(): String = lowercase().filter(Char::isLetterOrDigit)
-
 // The shortest main part a name may be matched by, so a word of two or three letters does not match everything.
 private const val LeastMain = 4
 
 // A name in plain form, and its main part before a subtitle when it has one, so "Name: The Subtitle" and "Name" are found as one title.
 private fun String.keys(): Set<String> {
-    val main = split(':', '(', '[').first().substringBefore(" - ").plain()
-    return setOfNotNull(plain().takeIf(String::isNotEmpty), main.takeIf { it.length >= LeastMain })
+    val main = plainName(split(':', '(', '[').first().substringBefore(" - "))
+    return setOfNotNull(plainName(this).takeIf(String::isNotEmpty), main.takeIf { it.length >= LeastMain })
 }
 
 // Asks before a title joins the library when one of the same name and kind is in it already, and adds it at once when none is. A title can be opened from the question when the page has a way to open one.

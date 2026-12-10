@@ -58,7 +58,7 @@ class RenderRequest(
         private fun pattern(json: JsonObject, key: String): String? {
             val value = text(json, key) ?: return null
             try {
-                Regex(value)
+                val _ = Regex(value)
             } catch (error: IllegalArgumentException) {
                 throw BridgeException("host.render: \"$key\" is not a valid pattern: ${error.message}")
             }

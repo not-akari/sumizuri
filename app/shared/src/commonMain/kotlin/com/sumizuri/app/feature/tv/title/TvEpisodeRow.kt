@@ -42,9 +42,8 @@ import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.focus.focusAlignment
 import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
 import com.sumizuri.app.ui.text.numberedUnit
+import com.sumizuri.app.ui.tv.takeFocusSoon
 import com.sumizuri.app.ui.tv.tvCard
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
 
 // How wide an episode card is.
 private val CardWidth = 216.dp
@@ -67,12 +66,7 @@ internal fun TvEpisodeRow(
     val start = episodes.indexOfFirst { it.id == next?.id }.coerceAtLeast(0)
     LaunchedEffect(episodes.firstOrNull()?.key) {
         if (start > 0) list.scrollToItem(start)
-        if (takeFocus) {
-            repeat(10) {
-                delay(80.milliseconds)
-                if (runCatching { focus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
-            }
-        }
+        if (takeFocus) focus.takeFocusSoon()
     }
     LazyRow(
         state = list,

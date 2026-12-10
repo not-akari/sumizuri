@@ -46,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
@@ -114,7 +115,7 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
         if (adding || pairing) return@LaunchedEffect
         repeat(4) {
             delay(150.milliseconds)
-            runCatching { first.requestFocus() }
+            quietly { first.requestFocus() }
         }
     }
     Box(Modifier.fillMaxSize()) {
@@ -315,7 +316,7 @@ private fun RepoPanel(
     LaunchedEffect(Unit) {
         repeat(4) {
             delay(120.milliseconds)
-            runCatching { first.requestFocus() }
+            quietly { first.requestFocus() }
         }
     }
     fun then(action: () -> Unit): () -> Unit = {

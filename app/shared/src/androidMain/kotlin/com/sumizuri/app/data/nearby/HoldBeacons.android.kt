@@ -3,6 +3,7 @@ package com.sumizuri.app.data.nearby
 import android.content.Context
 import android.net.wifi.WifiManager
 import com.sumizuri.app.AndroidApp
+import com.sumizuri.app.core.quietly
 
 // A phone drops broadcasts on wireless networks to save power unless an app holds this lock, so it is held only while nearby devices are looked for.
 actual fun holdBeacons(): () -> Unit {
@@ -13,5 +14,5 @@ actual fun holdBeacons(): () -> Unit {
             acquire()
         }
     }.getOrNull() ?: return {}
-    return { runCatching { lock.release() } }
+    return { quietly { lock.release() } }
 }

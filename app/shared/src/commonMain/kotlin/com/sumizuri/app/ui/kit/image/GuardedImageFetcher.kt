@@ -10,6 +10,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.network.HttpException
 import coil3.request.CachePolicy
 import coil3.request.Options
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.source.host.net.ImageException
 import com.sumizuri.app.source.host.net.ImageHost
@@ -92,7 +93,7 @@ class GuardedImageFetcher(
     }
 
     private fun dropCutShort(result: SourceFetchResult) {
-        runCatching { result.source.close() }
+        quietly { result.source.close() }
         loader.diskCache?.remove(diskKey())
     }
 
@@ -102,7 +103,7 @@ class GuardedImageFetcher(
         val source = ImageSource(snapshot.data, options.fileSystem, diskKey(), snapshot)
         // A picture kept cut short from before is fetched again.
         if (!source.looksWhole()) {
-            runCatching { source.close() }
+            quietly { source.close() }
             loader.diskCache?.remove(diskKey())
             return null
         }

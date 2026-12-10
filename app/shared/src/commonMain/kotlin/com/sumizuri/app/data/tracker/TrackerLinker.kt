@@ -1,6 +1,8 @@
 package com.sumizuri.app.data.tracker
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.plainName
+import com.sumizuri.app.core.putFirst
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.tracker.LibraryTitle
 import com.sumizuri.app.data.db.tracker.TrackerLinkEntity
@@ -55,9 +57,6 @@ sealed interface LinkOutcome {
 
     data class Failed(val problem: TrackerProblem) : LinkOutcome
 }
-
-// A name as titles are compared: small letters and digits only, so case, marks, spaces and the shape of quotes do not matter.
-internal fun matchName(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }
 
 // Links titles of the library to the trackers by their names: to entries already on the list of the person, and, when asked, to titles found by a search, which the next sync adds to the list. Only a name that matches one of the names of the title on the tracker exactly links, so a guess is never made.
 class TrackerLinker(
@@ -268,19 +267,19 @@ class TrackerLinker(
         val byName = HashMap<Pair<Kind, String>, Pair<RemoteEntry, TrackerMedia>>()
         for (item in list) {
             for (name in item.second.names + item.second.name) {
-                byName.getOrPut(item.second.kindHere to matchName(name)) { item }
+                byName.putFirst(item.second.kindHere to plainName(name)) { item }
             }
         }
         for (item in list) {
             for (name in item.second.synonyms) {
-                byName.getOrPut(
-                    item.second.kindHere to matchName(name),
+                byName.putFirst(
+                    item.second.kindHere to plainName(name),
                 ) { item }
             }
         }
         var linked = 0
         for (title in titles) {
-            val (entry, media) = byName[Kind.fromCode(title.kind) to matchName(title.name)] ?: continue
+            val (entry, media) = byName[Kind.fromCode(title.kind) to plainName(title.name)] ?: continue
             if (!taken.add(media.id)) continue
             put(tracker, title.id, Kind.fromCode(title.kind), media, entry, rules)
             linked++
@@ -317,13 +316,13 @@ class TrackerLinker(
     // For each title, the one title of the tracker a search finds whose names hold its name exactly, when there is one. The searches go many to a request.
     private suspend fun searchExact(tracker: TrackerId, titles: List<LibraryTitle>): Map<Long, TrackerMedia> {
         val account = accounts.signedIn(tracker)
-        val asked = titles.filter { matchName(it.name).isNotEmpty() }
+        val asked = titles.filter { plainName(it.name).isNotEmpty() }
         if (asked.isEmpty()) return emptyMap()
         val found = apis.of(tracker).searchMany(account, asked.map { searchWords(it.name) to Kind.fromCode(it.kind) })
         return asked
             .zip(found)
             .mapNotNull { (title, results) ->
-                pickExact(matchName(title.name), results.filter { it.kindHere == Kind.fromCode(title.kind) })?.let {
+                pickExact(plainName(title.name), results.filter { it.kindHere == Kind.fromCode(title.kind) })?.let {
                     title.id to
                         it
                 }
@@ -372,11 +371,11 @@ internal fun pickExact(key: String, results: List<TrackerMedia>): TrackerMedia? 
     val exact = results
         .filter { media ->
             (media.names + media.name + media.synonyms).any {
-                matchName(it) == key
+                plainName(it) == key
             }
         }.distinctBy { it.id }
     if (exact.size <= 1) return exact.singleOrNull()
-    exact.filter { media -> (media.names + media.name).any { matchName(it) == key } }.singleOrNull()?.let { return it }
+    exact.filter { media -> (media.names + media.name).any { plainName(it) == key } }.singleOrNull()?.let { return it }
     val known = exact.sortedByDescending { it.popularity }
     return known.first().takeIf { it.popularity >= KnownTimes * known[1].popularity.coerceAtLeast(1) }
 }

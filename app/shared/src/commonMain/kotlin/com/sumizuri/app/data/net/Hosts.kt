@@ -17,3 +17,6 @@ fun hostOf(url: String): String {
 
 // The name of the site of an address as a person reads it, the host without a leading www.
 fun siteNameOf(url: String): String = hostOf(url).removePrefix("www.")
+
+// The site name of a full address, or null for one with no scheme or no host, such as a bare name.
+fun siteNameOrNull(url: String): String? = if ("://" in url) siteNameOf(url).ifEmpty { null } else null

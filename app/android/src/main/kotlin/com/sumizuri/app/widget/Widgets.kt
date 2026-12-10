@@ -20,6 +20,7 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import com.sumizuri.app.MainActivity
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.widget.WidgetFeed
 import com.sumizuri.app.data.widget.WidgetLook
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +63,7 @@ object Widgets {
         stampNow.value += 1
         checking.value = false
         scope.launch {
-            runCatching {
+            quietly {
                 ContinueWidget().updateAll(app)
                 NewsWidget().updateAll(app)
                 NewsListWidget().updateAll(app)

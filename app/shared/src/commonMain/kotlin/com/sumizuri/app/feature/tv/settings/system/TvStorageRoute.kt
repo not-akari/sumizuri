@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -18,13 +17,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.LocalAppContainer
-import com.sumizuri.app.data.storage.StorageUse
-import com.sumizuri.app.data.storage.freeBytes
 import com.sumizuri.app.feature.settings.SettingsViewModel
 import com.sumizuri.app.feature.settings.data.UsageCard
 import com.sumizuri.app.feature.settings.data.UsePart
 import com.sumizuri.app.feature.settings.data.clearImageCaches
-import com.sumizuri.app.feature.settings.data.rememberImageBytes
+import com.sumizuri.app.feature.settings.data.rememberStorageCounts
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.settings_storage
 import com.sumizuri.app.shared.resources.settings_storage_hint
@@ -45,10 +42,7 @@ import com.sumizuri.app.shared.resources.tv_storage_sure
 import com.sumizuri.app.ui.kit.image.PageCache
 import com.sumizuri.app.ui.text.byteSizeText
 import com.sumizuri.app.ui.tv.TvButton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,15 +58,7 @@ internal fun TvStorageRoute() {
     // Counted again after each clear.
     var round by remember { mutableIntStateOf(0) }
     var sure by remember { mutableStateOf(false) }
-    val images = rememberImageBytes(round, diskMb)
-    val data by produceState(StorageUse(), round) { value = container.storage.use() }
-    val saved by remember(container) { container.storage.savedByTitle() }.collectAsStateWithLifecycle(emptyList())
-    val downloads = remember(saved) { saved.sumOf { it.bytes } }
-    val pages = remember(round) { PageCache.bytes() }
-    val database = container.databasePath
-    val free by produceState<Long?>(null, round, database) {
-        value = withContext(Dispatchers.IO) { freeBytes(database) }
-    }
+    val (images, data, saved, downloads, pages, free) = rememberStorageCounts(round, diskMb)
     val colors = MaterialTheme.colorScheme
     val downloadsLabel = stringResource(Res.string.storage_part_downloads)
     val imagesLabel = stringResource(Res.string.storage_part_images)

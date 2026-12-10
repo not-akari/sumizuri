@@ -1,5 +1,6 @@
 package com.sumizuri.app.core.log
 
+import com.sumizuri.app.core.quietly
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileWriter
@@ -54,7 +55,7 @@ class FileLogSink(val file: File) : LogSink {
     // A file that grows past the limit, also during a long run, is kept once as the old one and a new one is begun, so the log never fills the disk.
     @Synchronized
     private fun write(text: String) {
-        runCatching {
+        quietly {
             if (size > MaxBytes) {
                 out.close()
                 moveToOld()
@@ -69,13 +70,13 @@ class FileLogSink(val file: File) : LogSink {
 
     // A move that replaces the old file, since a plain rename on Windows fails when the old one is still there.
     private fun moveToOld() {
-        runCatching { Files.move(file.toPath(), old.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        quietly { Files.move(file.toPath(), old.toPath(), StandardCopyOption.REPLACE_EXISTING) }
     }
 
     // Also called by a process that ends itself without the usual end, such as the setup, so its last lines are kept.
     @Synchronized
     fun flush() {
         while (true) write(queue.poll() ?: break)
-        runCatching { out.flush() }
+        quietly { out.flush() }
     }
 }

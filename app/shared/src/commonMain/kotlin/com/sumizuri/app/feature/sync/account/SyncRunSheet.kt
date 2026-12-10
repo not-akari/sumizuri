@@ -38,7 +38,6 @@ import com.sumizuri.app.data.account.SyncChanges
 import com.sumizuri.app.data.account.SyncLogEntry
 import com.sumizuri.app.data.account.SyncWhy
 import com.sumizuri.app.data.account.TitleChange
-import com.sumizuri.app.data.account.durationText
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.sync_change_added
 import com.sumizuri.app.shared.resources.sync_change_bookmarks
@@ -54,14 +53,10 @@ import com.sumizuri.app.shared.resources.sync_fig_fetched
 import com.sumizuri.app.shared.resources.sync_fig_in
 import com.sumizuri.app.shared.resources.sync_fig_out
 import com.sumizuri.app.shared.resources.sync_fig_sent
-import com.sumizuri.app.shared.resources.sync_history_kept
-import com.sumizuri.app.shared.resources.sync_history_sent
 import com.sumizuri.app.shared.resources.sync_run_conflicts_title
 import com.sumizuri.app.shared.resources.sync_run_here
 import com.sumizuri.app.shared.resources.sync_run_lists
 import com.sumizuri.app.shared.resources.sync_run_more
-import com.sumizuri.app.shared.resources.sync_run_nothing
-import com.sumizuri.app.shared.resources.sync_run_repeated
 import com.sumizuri.app.shared.resources.sync_run_settings
 import com.sumizuri.app.shared.resources.sync_run_sources
 import com.sumizuri.app.shared.resources.sync_run_there
@@ -77,7 +72,6 @@ import com.sumizuri.app.ui.kit.art.Notice
 import com.sumizuri.app.ui.kit.page.AppSheet
 import com.sumizuri.app.ui.kit.text.Figure
 import com.sumizuri.app.ui.kit.text.FigureSize
-import com.sumizuri.app.ui.text.agoText
 import com.sumizuri.app.ui.text.byteSizeText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

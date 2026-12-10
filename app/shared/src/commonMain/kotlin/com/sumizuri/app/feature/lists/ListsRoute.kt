@@ -2,7 +2,6 @@ package com.sumizuri.app.feature.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +56,7 @@ import com.sumizuri.app.ui.kit.page.readableLine
 import com.sumizuri.app.ui.kit.scroll.ReorderCell
 import com.sumizuri.app.ui.kit.scroll.gridReorder
 import com.sumizuri.app.ui.kit.scroll.rememberGridReorder
+import com.sumizuri.app.ui.kit.scroll.withShownOrder
 import com.sumizuri.app.ui.motion.entrance
 import org.jetbrains.compose.resources.stringResource
 
@@ -115,7 +115,7 @@ fun ListsRoute(onBack: () -> Unit, onOpen: (Long) -> Unit) {
                         onHold = { window = ListsWindow.Hold(it) },
                         onReorder = { ordered ->
                             viewModel.onReorder(
-                                withOrder(all.map { it.list.id }, ordered.map { it.list.id }),
+                                all.map { it.list.id }.withShownOrder(ordered.map { it.list.id }),
                             )
                         },
                     ),
@@ -175,13 +175,6 @@ fun ListsRoute(onBack: () -> Unit, onOpen: (Long) -> Unit) {
             onDismiss = close,
         )
     }
-}
-
-// The order of every list when the ones shown are put in the order given, which takes the places the shown ones had and leaves the others where they are.
-private fun withOrder(all: List<Long>, shown: List<Long>): List<Long> {
-    val places = shown.toMutableList()
-    val here = shown.toSet()
-    return all.map { if (it in here) places.removeAt(0) else it }
 }
 
 // A soft card with a line, in place of a list that has nothing in it.

@@ -45,6 +45,7 @@ import com.sumizuri.app.ui.kit.input.AppCheck
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.scroll.DragReorderColumn
+import com.sumizuri.app.ui.kit.scroll.withShownOrder
 import com.sumizuri.app.ui.text.languageName
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,12 +93,7 @@ internal fun MigrationSourcesTab(state: MigrationState, session: MigrationSessio
                     it.source.id
                 }, { ordered ->
                     session.setSourceOrder(
-                        withOrder(
-                            state.sources,
-                            ordered.map {
-                                it.source.id
-                            },
-                        ),
+                        state.sources.map { it.source.id }.withShownOrder(ordered.map { it.source.id }),
                     )
                 }) { choice, lifted, handle, rowModifier ->
                     SourceCard(
@@ -111,13 +107,6 @@ internal fun MigrationSourcesTab(state: MigrationState, session: MigrationSessio
             }
         }
     }
-}
-
-// The order of every source when the ones that are shown are put in the order given, which takes the places the shown ones had and leaves the others where they are.
-private fun withOrder(all: List<SourceChoice>, shown: List<String>): List<String> {
-    val places = shown.toMutableList()
-    val here = shown.toSet()
-    return all.map { if (it.source.id in here) places.removeAt(0) else it.source.id }
 }
 
 // One source with a tick, its mark and name, the language, how the run has gone with it, and a handle to drag it by.

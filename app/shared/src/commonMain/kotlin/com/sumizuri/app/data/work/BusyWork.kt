@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.work
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.busy_backup
 import com.sumizuri.app.shared.resources.busy_downloads
@@ -72,7 +73,7 @@ object BusyWork {
 
     // Stops all the work, from the button on the notice.
     fun stopAll() {
-        for (task in mutable.value) runCatching { task.onStop() }
+        for (task in mutable.value) quietly { task.onStop() }
     }
 
     internal fun end(id: Long) = mutable.update { list -> list.filter { it.id != id } }

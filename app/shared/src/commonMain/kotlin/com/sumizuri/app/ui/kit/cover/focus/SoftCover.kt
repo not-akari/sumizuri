@@ -47,10 +47,10 @@ fun rememberSoftCover(request: ImageRequest): ImageBitmap? {
     }.value
 }
 
-// Spreads each pixel into its neighbours: three passes of a box blur across and then down, which together come close to a smooth gaussian blur.
-internal fun CoverPixels.blurred(radius: Int): CoverPixels {
+// Spreads each pixel into its neighbours: passes of a box blur across and then down, three of which together come close to a smooth gaussian blur.
+internal fun CoverPixels.blurred(radius: Int, passes: Int = 3): CoverPixels {
     var pixels = argb
-    repeat(3) {
+    repeat(passes) {
         pixels = boxPass(pixels, width, height, radius, across = true)
         pixels = boxPass(pixels, width, height, radius, across = false)
     }
@@ -68,20 +68,23 @@ private fun boxPass(from: IntArray, width: Int, height: Int, radius: Int, across
             val clamped = i.coerceIn(0, length - 1)
             return if (across) line * width + clamped else clamped * width + line
         }
+        var alpha = 0
         var red = 0
         var green = 0
         var blue = 0
         for (i in -radius..radius) {
             val c = from[at(i)]
+            alpha += c ushr 24
             red += c shr 16 and 0xFF
             green += c shr 8 and 0xFF
             blue += c and 0xFF
         }
         for (i in 0 until length) {
-            out[at(i)] = (0xFF shl 24) or (red / span shl 16) or (green / span shl 8) or (blue / span)
+            out[at(i)] = (alpha / span shl 24) or (red / span shl 16) or (green / span shl 8) or (blue / span)
             // The window moves on by one: the pixel at its back leaves and the next one comes in.
             val gone = from[at(i - radius)]
             val come = from[at(i + radius + 1)]
+            alpha += (come ushr 24) - (gone ushr 24)
             red += (come shr 16 and 0xFF) - (gone shr 16 and 0xFF)
             green += (come shr 8 and 0xFF) - (gone shr 8 and 0xFF)
             blue += (come and 0xFF) - (gone and 0xFF)

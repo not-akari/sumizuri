@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,21 +50,25 @@ fun SoftField(
     )
     val shape = MaterialTheme.shapes.small
     BasicTextField(
-        value,
-        onValueChange,
+        rememberTypedState(value, onValueChange),
         modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
             .softCard(lit = focused, shape = shape)
             .border(1.dp, edge, shape)
             .onFocusChanged { focused = it.isFocused },
-        singleLine = singleLine,
-        minLines = if (singleLine) 1 else minLines,
+        lineLimits = if (singleLine) {
+            TextFieldLineLimits.SingleLine
+        } else {
+            TextFieldLineLimits.MultiLine(
+                minHeightInLines = minLines,
+            )
+        },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = if (onDone != null) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
-        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        decorationBox = { field ->
+        onKeyboardAction = onDone?.let { done -> KeyboardActionHandler { done() } },
+        decorator = TextFieldDecorator { field ->
             Box(
                 Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                 contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,

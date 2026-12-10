@@ -5,9 +5,6 @@ import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.ext_call_failed
-import com.sumizuri.app.shared.resources.ext_no_catalog
-import com.sumizuri.app.shared.resources.ext_note_empty
-import com.sumizuri.app.shared.resources.ext_open_list_first
 import com.sumizuri.app.shared.resources.ext_report_count
 import com.sumizuri.app.shared.resources.ext_report_error
 import com.sumizuri.app.shared.resources.ext_report_no_chapter
@@ -16,7 +13,6 @@ import com.sumizuri.app.shared.resources.ext_report_no_title
 import com.sumizuri.app.shared.resources.ext_report_not_offered
 import com.sumizuri.app.shared.resources.ext_report_ok
 import com.sumizuri.app.source.Source
-import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.model.CommentSort
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceChapter

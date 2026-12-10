@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.backup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.backup.BackupApp
 import com.sumizuri.app.data.backup.BackupCompression
 import com.sumizuri.app.data.backup.BackupPacking
@@ -161,7 +162,7 @@ class BackupViewModel(
             unpackBackup(file, plain, password)
             return readBackupFile(readBackupText(plain))
         } finally {
-            runCatching { FileSystem.SYSTEM.delete(plain) }
+            quietly { FileSystem.SYSTEM.delete(plain) }
         }
     }
 
@@ -263,11 +264,11 @@ class BackupViewModel(
             } catch (error: CancellationException) {
                 // The person stopped it, so the part made so far goes and the page is as before.
                 if (!stopMaking) throw error
-                runCatching { FileSystem.SYSTEM.delete(file) }
+                quietly { FileSystem.SYSTEM.delete(file) }
                 making.value = MakeState.Idle
             } catch (error: Exception) {
                 AppLog.error("backup", "could not make the backup", error)
-                runCatching { FileSystem.SYSTEM.delete(file) }
+                quietly { FileSystem.SYSTEM.delete(file) }
                 making.value = MakeState.Failed
             }
         }
@@ -281,16 +282,16 @@ class BackupViewModel(
     // The person picked where the backup goes, or gave up. The temporary file goes either way.
     fun onSaved(saved: Boolean) {
         val ready = making.value as? MakeState.Ready ?: return
-        runCatching { FileSystem.SYSTEM.delete(ready.file) }
+        quietly { FileSystem.SYSTEM.delete(ready.file) }
         making.value = if (saved) MakeState.Saved(ready.summary) else MakeState.NotSaved
     }
 
     fun onMakeDismiss() {
-        (making.value as? MakeState.Ready)?.let { runCatching { FileSystem.SYSTEM.delete(it.file) } }
+        (making.value as? MakeState.Ready)?.let { quietly { FileSystem.SYSTEM.delete(it.file) } }
         making.value = MakeState.Idle
     }
 
     override fun onCleared() {
-        (making.value as? MakeState.Ready)?.let { runCatching { FileSystem.SYSTEM.delete(it.file) } }
+        (making.value as? MakeState.Ready)?.let { quietly { FileSystem.SYSTEM.delete(it.file) } }
     }
 }

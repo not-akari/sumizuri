@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.nearby
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.account.DeviceSecret
 import com.sumizuri.sync.core.DeviceType
 import com.sumizuri.sync.core.SyncCrypto
@@ -70,7 +71,7 @@ class NearbyStore(private val file: Path, private val system: FileSystem = FileS
     private fun settled(book: NearbyBook?): NearbyBook {
         if (book != null && book.selfId.isNotEmpty()) return book
         val made = (book ?: NearbyBook()).copy(selfId = idOf(SyncCrypto.randomBytes(12)))
-        runCatching { write(made) }
+        quietly { write(made) }
         return made
     }
 

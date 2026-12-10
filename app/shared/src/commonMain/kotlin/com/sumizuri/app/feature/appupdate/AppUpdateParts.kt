@@ -78,7 +78,6 @@ import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.text.MarkdownText
 import com.sumizuri.app.ui.text.agoText
 import com.sumizuri.app.ui.text.byteSizeText
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

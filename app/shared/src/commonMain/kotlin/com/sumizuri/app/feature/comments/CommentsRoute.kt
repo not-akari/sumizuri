@@ -1,24 +1,16 @@
 package com.sumizuri.app.feature.comments
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,14 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.comments_chapter_title
@@ -52,10 +39,6 @@ import com.sumizuri.app.shared.resources.comments_more_failed
 import com.sumizuri.app.shared.resources.comments_more_replies
 import com.sumizuri.app.shared.resources.comments_replies_failed
 import com.sumizuri.app.shared.resources.comments_show_replies
-import com.sumizuri.app.shared.resources.comments_sort_newest
-import com.sumizuri.app.shared.resources.comments_sort_oldest
-import com.sumizuri.app.shared.resources.comments_sort_top
-import com.sumizuri.app.shared.resources.comments_spoiler
 import com.sumizuri.app.shared.resources.comments_title
 import com.sumizuri.app.shared.resources.refresh
 import com.sumizuri.app.source.model.CommentSort
@@ -63,15 +46,12 @@ import com.sumizuri.app.source.model.SourceComment
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.chips.FilterTabs
-import com.sumizuri.app.ui.kit.image.imageRequest
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
-import com.sumizuri.app.ui.text.agoText
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

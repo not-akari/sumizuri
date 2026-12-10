@@ -1,5 +1,6 @@
 package com.sumizuri.app.core.log
 
+import com.sumizuri.app.core.quietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -36,8 +37,8 @@ class LogFile(folder: Path, private val inner: LogSink) : LogSink {
     val earlier: Path = folder / EarlierName
 
     init {
-        runCatching { if (fs.exists(file)) fs.atomicMove(file, earlier) }
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { drain() } }
+        quietly { if (fs.exists(file)) fs.atomicMove(file, earlier) }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { quietly { drain() } }
     }
 
     override fun write(entry: LogEntry, line: String) {
@@ -55,7 +56,7 @@ class LogFile(folder: Path, private val inner: LogSink) : LogSink {
             val batch = mutableListOf(queue.receive())
             delay(BatchWaitMs.milliseconds)
             while (true) batch += queue.tryReceive().getOrNull() ?: break
-            runCatching {
+            quietly {
                 if (size > MaxBytes) {
                     out.close()
                     fs.atomicMove(file, old)

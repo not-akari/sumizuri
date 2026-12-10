@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.feature.sync.Field
 import com.sumizuri.app.feature.sync.Form
 import com.sumizuri.app.feature.sync.FormError
@@ -296,7 +297,7 @@ internal fun RecoverySection(step: SyncStep.SaveRecovery, onSaved: () -> Unit) {
     val temporary = remember { FileSystem.SYSTEM_TEMPORARY_DIRECTORY / RecoveryFileName }
     // The file the saver copied from holds the key, so it is removed as soon as the copy is done.
     val save = rememberFileSaver { done ->
-        runCatching { FileSystem.SYSTEM.delete(temporary, mustExist = false) }
+        quietly { FileSystem.SYSTEM.delete(temporary, mustExist = false) }
         note = if (done) Res.string.sync_recovery_file_saved else Res.string.sync_recovery_file_failed
         if (done) saved = true
     }

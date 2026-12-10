@@ -20,6 +20,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.model.controls.AppShortcut
 import com.sumizuri.app.data.model.controls.KeyBind
 import com.sumizuri.app.data.model.controls.KeyPlace
@@ -55,7 +56,7 @@ fun Modifier.appShortcuts(onShortcut: (AppShortcut) -> Boolean): Modifier {
     // Counts the times the focus left everything, to take it back each time.
     var lost by remember { mutableIntStateOf(0) }
     // Keys only reach a window that holds the focus somewhere, so this holds it until a page takes it.
-    LaunchedEffect(lost) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(lost) { quietly { focus.requestFocus() } }
     // On a TV the focus goes back by itself once the screen has settled, such as after going back from a page, to where it last was or else to the first place on the page.
     LaunchedEffect(tv && holding) {
         if (!tv || !holding) return@LaunchedEffect

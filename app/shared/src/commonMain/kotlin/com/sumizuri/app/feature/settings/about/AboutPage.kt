@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.BuildInfo
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.appupdate.UpdateState
 import com.sumizuri.app.data.settings.SettingKey
@@ -140,7 +141,7 @@ fun AboutRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                         leading = { SettingIcon(link.icon) },
                         subtitle = stringResource(link.hint),
                         trailing = { ListChevron() },
-                        onClick = { runCatching { uri.openUri(link.address) } },
+                        onClick = { quietly { uri.openUri(link.address) } },
                     )
                 }
             }

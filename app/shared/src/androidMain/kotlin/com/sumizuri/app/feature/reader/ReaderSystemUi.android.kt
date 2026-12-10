@@ -1,8 +1,5 @@
 package com.sumizuri.app.feature.reader
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -10,6 +7,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.sumizuri.app.activity
 import com.sumizuri.app.data.model.reader.ReaderOrientation
 
 @Composable
@@ -42,11 +40,4 @@ actual fun ReaderSystemUi(hideBars: Boolean, keepOn: Boolean, orientation: Reade
             controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
-}
-
-// The activity that holds a view, which sits under any number of wrappers.
-private fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.activity()
-    else -> null
 }

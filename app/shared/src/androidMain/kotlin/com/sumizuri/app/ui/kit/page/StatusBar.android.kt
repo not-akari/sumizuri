@@ -1,8 +1,5 @@
 package com.sumizuri.app.ui.kit.page
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -19,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.sumizuri.app.AndroidApp
+import com.sumizuri.app.activity
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -49,11 +47,4 @@ actual fun SystemBarsFollower() {
             controller.show(WindowInsetsCompat.Type.systemBars())
         }
     }
-}
-
-// The activity that holds a view, which sits under any number of wrappers.
-private fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.activity()
-    else -> null
 }

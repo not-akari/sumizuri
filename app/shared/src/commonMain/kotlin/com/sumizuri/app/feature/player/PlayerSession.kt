@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.player
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.ChapterPlace
@@ -149,7 +150,7 @@ internal class PlayerSession(
         generation++
         disposed = true
         val keep = snapshot()
-        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { runCatching { save(keep) } }
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { quietly { save(keep) } }
     }
 
     private suspend fun open(id: Long) {

@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.rescue
 
+import com.sumizuri.app.core.quietly
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,7 +130,7 @@ internal fun SafeModePage(windowBar: (@Composable () -> Unit)?) {
     var packed by remember { mutableStateOf<Path?>(null) }
     val saver = rememberFileSaver { saved ->
         save = if (saved) SaveState.Saved else SaveState.Idle
-        packed?.let { runCatching { FileSystem.SYSTEM.delete(it) } }
+        packed?.let { quietly { FileSystem.SYSTEM.delete(it) } }
         packed = null
     }
     val scope = rememberCoroutineScope()
@@ -137,7 +138,7 @@ internal fun SafeModePage(windowBar: (@Composable () -> Unit)?) {
     val first = remember { FocusRequester() }
     val saveFocus = remember { FocusRequester() }
     // The focus starts on making a copy, and moves to saving it once there is one.
-    LaunchedEffect(ready != null) { runCatching { if (ready == null) first.requestFocus() else saveFocus.requestFocus() } }
+    LaunchedEffect(ready != null) { quietly { if (ready == null) first.requestFocus() else saveFocus.requestFocus() } }
     PlainTheme {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             windowBar?.invoke()

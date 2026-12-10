@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.tracker.TrackerAccount
 import com.sumizuri.app.data.tracker.TrackerId
@@ -68,6 +69,6 @@ internal fun TrackerHead(tracker: TrackerId, account: TrackerAccount) {
         },
         other = null,
         canSync = true,
-        onSync = { scope.launch { runCatching { sync.sync(tracker, whole = true) } } },
+        onSync = { scope.launch { quietly { sync.sync(tracker, whole = true) } } },
     )
 }

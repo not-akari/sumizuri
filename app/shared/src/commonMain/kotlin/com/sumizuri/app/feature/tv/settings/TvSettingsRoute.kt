@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.tv.onboarding.firstFocus
 import com.sumizuri.app.feature.tv.profile.TvPanel
@@ -92,7 +93,7 @@ internal fun TvSettingsRoute(onOpen: (SettingsTarget) -> Unit) {
         scope.launch {
             repeat(3) {
                 delay(60.milliseconds)
-                runCatching { chosen.requestFocus() }
+                quietly { chosen.requestFocus() }
             }
         }
     }
@@ -119,7 +120,7 @@ internal fun TvSettingsRoute(onOpen: (SettingsTarget) -> Unit) {
                 TvSection.entries.forEach { part ->
                     val open = part == section
                     TvRow(
-                        onClick = { runCatching { right.requestFocus() } },
+                        onClick = { quietly { right.requestFocus() } },
                         modifier = Modifier
                             .then(if (open) Modifier.focusRequester(chosen) else Modifier)
                             .then(if (part == TvSection.entries.first()) Modifier.focusRequester(first) else Modifier)

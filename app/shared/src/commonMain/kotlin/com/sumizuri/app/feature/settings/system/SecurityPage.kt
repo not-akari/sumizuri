@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,6 +71,7 @@ import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import com.sumizuri.app.ui.security.PinMaxLength
+import com.sumizuri.app.ui.security.pinDigits
 import com.sumizuri.app.ui.security.rememberSystemUnlock
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -276,7 +276,8 @@ private fun PinField(value: String, label: StringResource, onChange: (String) ->
         { typed -> onChange(typed.filter(Char::isDigit).take(PinMaxLength)) },
         label = { Text(stringResource(label)) },
         singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        secret = true,
+        allowed = pinDigits,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
     )
 }

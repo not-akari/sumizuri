@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.tv.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sumizuri.app.core.putFirst
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
@@ -120,7 +121,7 @@ private fun genreGroups(videos: List<LibraryEntry>): List<Pair<String, List<Libr
             .filter { it.isNotEmpty() }
             .distinctBy { it.lowercase() }) {
             val key = genre.lowercase()
-            shown.getOrPut(key) { genre }
+            shown.putFirst(key) { genre }
             byGenre.getOrPut(key) { mutableListOf() }.add(entry)
         }
     }

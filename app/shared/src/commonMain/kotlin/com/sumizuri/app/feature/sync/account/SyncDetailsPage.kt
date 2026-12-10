@@ -16,7 +16,6 @@ import com.sumizuri.app.data.account.SyncConflict
 import com.sumizuri.app.data.account.SyncLogEntry
 import com.sumizuri.app.data.account.SyncRun
 import com.sumizuri.app.data.account.syncReport
-import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.data.text.dateText
 import com.sumizuri.app.data.text.localOffsetMillis
 import com.sumizuri.app.feature.settings.SettingsPageFrame
@@ -36,9 +35,7 @@ import com.sumizuri.app.shared.resources.sync_conflict_source
 import com.sumizuri.app.shared.resources.sync_details
 import com.sumizuri.app.shared.resources.sync_details_hint
 import com.sumizuri.app.shared.resources.sync_history_empty
-import com.sumizuri.app.shared.resources.sync_history_kept
 import com.sumizuri.app.shared.resources.sync_history_section
-import com.sumizuri.app.shared.resources.sync_history_sent
 import com.sumizuri.app.shared.resources.sync_report
 import com.sumizuri.app.shared.resources.sync_report_copied
 import com.sumizuri.app.shared.resources.sync_report_hint
@@ -57,9 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SyncDetailsRoute(onBack: () -> Unit) {
     SettingsPageFrame(Res.string.sync_details, onBack, subtitle = Res.string.sync_details_hint) {
-        val account by LocalProfiles.current.syncAccounts.account
-            .collectAsStateWithLifecycle()
-        val signed = account ?: return@SettingsPageFrame
+        val signed = signedAccount() ?: return@SettingsPageFrame
         val model = rememberSyncHome(signed)
         val home by model.home.collectAsStateWithLifecycle()
         val run by model.syncRun.collectAsStateWithLifecycle()

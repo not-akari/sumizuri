@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.sync.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.account.BigChoice
 import com.sumizuri.app.data.account.LibrarySyncer
 import com.sumizuri.app.data.account.SyncAccount
@@ -197,7 +198,7 @@ class SyncHomeModel(
     // Signs this device out on the server, then forgets the account here. When the server cannot be reached the account is still forgotten here.
     fun signOut() {
         viewModelScope.launch {
-            runCatching { client.signout(account) }
+            quietly { client.signout(account) }
             store.clear()
         }
     }

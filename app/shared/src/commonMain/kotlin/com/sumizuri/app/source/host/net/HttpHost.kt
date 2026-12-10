@@ -20,7 +20,6 @@ import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.source.browser.BrowserBroker
 import com.sumizuri.app.source.browser.ChallengeStillShowing
 import com.sumizuri.app.source.browser.request.BrowserFetchRequest
-import com.sumizuri.app.source.host.BlockedException
 import com.sumizuri.app.source.host.BridgeException
 import com.sumizuri.app.source.host.ChallengeException
 import com.sumizuri.app.source.host.bool

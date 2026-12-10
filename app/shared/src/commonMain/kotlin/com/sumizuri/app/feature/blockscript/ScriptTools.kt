@@ -102,7 +102,7 @@ internal class ScriptProblem(val offset: Int, val line: Int, val column: Int, va
 internal fun scriptProblem(text: String): ScriptProblem? {
     if (text.isBlank()) return null
     return try {
-        Json.parseToJsonElement(text)
+        val _ = Json.parseToJsonElement(text)
         null
     } catch (error: Exception) {
         val said = error.message.orEmpty()

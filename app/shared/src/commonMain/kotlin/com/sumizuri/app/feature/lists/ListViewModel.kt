@@ -3,12 +3,9 @@ package com.sumizuri.app.feature.lists
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.data.library.LibraryRepository
-import com.sumizuri.app.data.lists.Added
 import com.sumizuri.app.data.lists.ListItem
 import com.sumizuri.app.data.lists.ListRepository
-import com.sumizuri.app.data.lists.ListTitle
 import com.sumizuri.app.data.lists.ReadingList
-import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted

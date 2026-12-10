@@ -12,10 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.feature.settings.PageRow
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.sync.account.rememberSyncHome
+import com.sumizuri.app.feature.sync.account.signedAccount
 import com.sumizuri.app.feature.sync.home.SyncHome
 import com.sumizuri.app.feature.sync.home.SyncHomeModel
 import com.sumizuri.app.shared.resources.Res
@@ -158,9 +158,7 @@ internal fun AdminTab(home: SyncHome, onOpen: (SettingsTarget) -> Unit) {
 // An admin page needs a signed in owner or admin. Anyone else sees why it is empty.
 @Composable
 internal fun AdminOnly(content: @Composable (SyncHomeModel, SyncHome) -> Unit) {
-    val account by LocalProfiles.current.syncAccounts.account
-        .collectAsStateWithLifecycle()
-    val signed = account
+    val signed = signedAccount()
     if (signed == null || (signed.role != Role.Owner && signed.role != Role.Admin)) {
         SettingsSection { padded { NoteText(stringResource(Res.string.sync_error_not_allowed)) } }
         return

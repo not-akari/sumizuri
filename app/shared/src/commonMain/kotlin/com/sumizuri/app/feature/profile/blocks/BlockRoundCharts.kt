@@ -38,19 +38,7 @@ private const val MostRings = 5
 // A ring cut into a slice for each point, or a whole pie, with the biggest few named beside it.
 @Composable
 internal fun Slices(points: List<Point>, style: ChartStyle, whole: Boolean) {
-    val shown = points.take(MostNamed)
-    val rest = points.drop(shown.size).sumOf { it.value }
-    val values = shown.map { it.value } + listOfNotNull(rest.takeIf { it > 0 })
-    val palette = chartPalette(style.color, style.colors, values.size).let {
-        if (rest >
-            0
-        ) {
-            it.dropLast(1) + MaterialTheme.colorScheme.outline
-        } else {
-            it
-        }
-    }
-    val total = values.sum().coerceAtLeast(1e-9)
+    val (shown, rest, values, palette, total) = partsOf(points, style)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Canvas(Modifier.size((style.height ?: 96).coerceAtMost(160).dp)) {
             val stroke = size.minDimension * 0.2f
@@ -121,19 +109,7 @@ internal fun Radial(points: List<Point>, style: ChartStyle) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Share(points: List<Point>, style: ChartStyle) {
-    val shown = points.take(MostNamed)
-    val rest = points.drop(shown.size).sumOf { it.value }
-    val values = shown.map { it.value } + listOfNotNull(rest.takeIf { it > 0 })
-    val palette = chartPalette(style.color, style.colors, values.size).let {
-        if (rest >
-            0
-        ) {
-            it.dropLast(1) + MaterialTheme.colorScheme.outline
-        } else {
-            it
-        }
-    }
-    val total = values.sum().coerceAtLeast(1e-9)
+    val (shown, rest, values, palette, total) = partsOf(points, style)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.fillMaxWidth().height((style.height ?: 16).coerceIn(8, 48).dp).clip(RoundedCornerShape(6.dp)),
@@ -195,4 +171,23 @@ private fun KeyLine(point: Point, color: Color, value: String?) {
             Text(value, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
         }
     }
+}
+
+// The parts a round or split chart draws: the biggest few points named, the rest summed into one grey part, a color for each part, and their total.
+private data class Parts(
+    val shown: List<Point>,
+    val rest: Double,
+    val values: List<Double>,
+    val palette: List<Color>,
+    val total: Double,
+)
+
+@Composable
+private fun partsOf(points: List<Point>, style: ChartStyle): Parts {
+    val shown = points.take(MostNamed)
+    val rest = points.drop(shown.size).sumOf { it.value }
+    val values = shown.map { it.value } + listOfNotNull(rest.takeIf { it > 0 })
+    val colors = chartPalette(style.color, style.colors, values.size)
+    val palette = if (rest > 0) colors.dropLast(1) + MaterialTheme.colorScheme.outline else colors
+    return Parts(shown, rest, values, palette, values.sum().coerceAtLeast(1e-9))
 }

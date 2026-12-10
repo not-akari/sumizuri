@@ -91,8 +91,8 @@ internal fun TrackerRulesSections() {
 
     @Composable
     fun text(key: String) = remember(prefs, key) { prefs.text(key) }.collectAsStateWithLifecycle(null).value
-    val setFlag = { key: String, on: Boolean -> scope.launch { prefs.setFlag(key, on) } }
-    val setText = { key: String, value: String -> scope.launch { prefs.setText(key, value) } }
+    val setFlag: (String, Boolean) -> Unit = { key, on -> scope.launch { prefs.setFlag(key, on) } }
+    val setText: (String, String) -> Unit = { key, value -> scope.launch { prefs.setText(key, value) } }
 
     SettingsSection(Res.string.tracker_rules_when) {
         padded {

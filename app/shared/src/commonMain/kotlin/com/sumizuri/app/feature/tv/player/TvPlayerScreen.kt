@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.player.AmbientGlow
 import com.sumizuri.app.feature.player.PlayerPhase
@@ -77,7 +78,7 @@ internal fun TvPlayerScreen(session: PlayerSession, engine: PlayerEngine, onClos
     val video = state.current
     val marker = video?.let { PlayerMarkers.active(player.positionMs, it.intro, it.outro, player.durationMs) }
     PlayerSystemUi(keepOn = player.playing)
-    LaunchedEffect(Unit) { runCatching { root.requestFocus() } }
+    LaunchedEffect(Unit) { quietly { root.requestFocus() } }
 
     fun show(to: TvControls) {
         controls = to
@@ -86,7 +87,7 @@ internal fun TvPlayerScreen(session: PlayerSession, engine: PlayerEngine, onClos
 
     // Hiding gives the focus back to the player first, so the remote keeps working on it.
     fun hide() {
-        runCatching { root.requestFocus() }
+        quietly { root.requestFocus() }
         controls = TvControls.Hidden
         strip = null
     }
@@ -165,7 +166,7 @@ internal fun TvPlayerScreen(session: PlayerSession, engine: PlayerEngine, onClos
                 ) {
                     return@onPreviewKeyEvent false
                 }
-                if (!rootFocused) runCatching { root.requestFocus() }
+                if (!rootFocused) quietly { root.requestFocus() }
                 when (event.key) {
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> if (marker != null &&
                         controls == TvControls.Hidden

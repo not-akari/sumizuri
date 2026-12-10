@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.tracker.SignIn
 import com.sumizuri.app.data.tracker.SignInWay
@@ -85,7 +86,7 @@ internal fun rememberConnect(tracker: TrackerId): () -> Unit {
         if (trackers.way(tracker) != SignInWay.Browser) {
             asking = true
         } else {
-            scope.launch { trackers.begin(tracker)?.let { runCatching { uri.openUri(it) } } }
+            scope.launch { trackers.begin(tracker)?.let { quietly { uri.openUri(it) } } }
         }
     }
 }
@@ -131,7 +132,7 @@ internal fun TrackerCard(
                     if (runs[tracker] == TrackerRun.Running) {
                         InkCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                     } else {
-                        IconButton({ scope.launch { runCatching { sync.sync(tracker, whole = true) } } }) {
+                        IconButton({ scope.launch { quietly { sync.sync(tracker, whole = true) } } }) {
                             Icon(Icons.Outlined.Sync, stringResource(Res.string.sync_now), tint = colors.primary)
                         }
                     }

@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.compose
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.widget.HomeWidget
 import com.sumizuri.app.data.widget.WidgetHost
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +36,7 @@ class WidgetPins(private val app: Context) : WidgetHost {
         scope.launch {
             // Without its picture the window still asks, with the icon of the app in its place.
             val extras = runCatching { picture(preview, size) }.getOrNull()
-            runCatching {
+            quietly {
                 AppWidgetManager
                     .getInstance(
                         app,

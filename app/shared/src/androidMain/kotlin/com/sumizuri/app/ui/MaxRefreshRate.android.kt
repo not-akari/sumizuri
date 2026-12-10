@@ -1,8 +1,6 @@
 package com.sumizuri.app.ui
 
 import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.Display
@@ -24,12 +22,6 @@ fun Activity.requestMaxRefreshRate() {
         if (params.preferredRefreshRate == peak) return
         window.attributes = params.apply { preferredRefreshRate = peak }
     }
-}
-
-internal fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
 
 private fun Activity.windowDisplay(): Display? =

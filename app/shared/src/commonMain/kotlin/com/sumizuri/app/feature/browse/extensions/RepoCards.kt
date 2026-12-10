@@ -1,8 +1,6 @@
 package com.sumizuri.app.feature.browse.extensions
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,11 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Code
@@ -39,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -52,9 +45,6 @@ import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.data.share.ShareKind
 import com.sumizuri.app.data.share.reposData
 import com.sumizuri.app.data.sources.SourceUpdate
-import com.sumizuri.app.feature.browse.manage.PinBadge
-import com.sumizuri.app.feature.browse.manage.SourceMenu
-import com.sumizuri.app.feature.browse.manage.onRightClick
 import com.sumizuri.app.feature.share.ShareDialog
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_add
@@ -72,18 +62,14 @@ import com.sumizuri.app.shared.resources.share_kind_repos
 import com.sumizuri.app.shared.resources.share_title
 import com.sumizuri.app.shared.resources.sources_update_versions
 import com.sumizuri.app.shared.resources.update
-import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.versionText
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkTonalButton
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.card.softPress
 import com.sumizuri.app.ui.kit.cover.SourceRing
-import com.sumizuri.app.ui.kit.cover.shownName
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
-import com.sumizuri.app.ui.kit.page.EdgeRow
-import com.sumizuri.app.ui.motion.entrance
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

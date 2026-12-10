@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -23,8 +22,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.LocalAppContainer
-import com.sumizuri.app.data.storage.StorageUse
-import com.sumizuri.app.data.storage.freeBytes
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.SettingsViewModel
@@ -48,10 +45,7 @@ import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.text.byteSizeText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -66,17 +60,8 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
     val scope = rememberCoroutineScope()
     // Counted again after each clear.
     var round by remember { mutableIntStateOf(0) }
-    val images = rememberImageBytes(round, diskMb)
-    val data by produceState(StorageUse(), round) { value = container.storage.use() }
-    val saved by remember(container) { container.storage.savedByTitle() }.collectAsStateWithLifecycle(emptyList())
-    val downloads = remember(saved) { saved.sumOf { it.bytes } }
-    val pages = remember(round) { PageCache.bytes() }
+    val (images, data, saved, downloads, pages, free) = rememberStorageCounts(round, diskMb)
     val database = container.databasePath
-    val free by produceState<Long?>(
-        null,
-        round,
-        database,
-    ) { value = withContext(Dispatchers.IO) { freeBytes(database) } }
     val imageFolder = remember(diskMb) {
         SingletonImageLoader
             .get(context)

@@ -1,6 +1,7 @@
 package com.sumizuri.app.core.perf
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -227,7 +228,7 @@ object PerfWatch {
         var ramWarned: Int? = null
         var callsBefore = Perf.calls.value
         // The first reading of the threads only sets where they start.
-        runCatching { busiestThreads(3) }
+        quietly { busiestThreads(3) }
         cpuUse()
         while (true) {
             delay(SystemEveryMs.milliseconds)

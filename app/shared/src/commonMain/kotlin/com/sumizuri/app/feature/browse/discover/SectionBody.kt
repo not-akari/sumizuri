@@ -1,7 +1,6 @@
 package com.sumizuri.app.feature.browse.discover
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,14 +23,8 @@ import com.sumizuri.app.data.browse.fromSources
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_section_empty
 import com.sumizuri.app.ui.kit.card.SectionHead
-import com.sumizuri.app.ui.kit.cover.CoverBlock
-import com.sumizuri.app.ui.kit.cover.CoverPlace
-import com.sumizuri.app.ui.kit.cover.CoverTile
-import com.sumizuri.app.ui.kit.cover.PlaceBlock
 import com.sumizuri.app.ui.kit.cover.PlaceGroup
-import com.sumizuri.app.ui.kit.cover.PlaceLine
 import com.sumizuri.app.ui.kit.cover.TilePlace
-import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
 

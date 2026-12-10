@@ -1,6 +1,7 @@
 package com.sumizuri.app.core.log
 
 import com.sumizuri.app.BuildInfo
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.backup.copyLibrary
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -124,7 +125,7 @@ object StartGuard {
     fun settled() {
         if (mutableHolding.value) return
         val at = (folder ?: return) / TriesName
-        runCatching { FileSystem.SYSTEM.delete(at) }
+        quietly { FileSystem.SYSTEM.delete(at) }
     }
 
     // The person chose how to start from safe mode. The count stays until this start goes well, so one more early end brings safe mode back.
@@ -137,7 +138,7 @@ object StartGuard {
     // The test of safe mode in builds for testing: the app closes now and on the next starts, so the start after them opens safe mode.
     fun crashTest(starts: Int) {
         val at = (folder ?: return) / CrashTestName
-        runCatching { FileSystem.SYSTEM.write(at) { writeUtf8(starts.toString()) } }
+        quietly { FileSystem.SYSTEM.write(at) { writeUtf8(starts.toString()) } }
         crashForTest("the test of safe mode closed the app")
     }
 
@@ -156,7 +157,7 @@ object StartGuard {
     // Asks the next start to open safe mode, or takes that back. The folder of the app is given where this start has not begun yet.
     fun askNextStart(on: Boolean, app: Path? = folder) {
         val at = (app ?: return) / AskName
-        runCatching {
+        quietly {
             if (on) FileSystem.SYSTEM.write(at) { writeUtf8(BuildInfo.Version) } else FileSystem.SYSTEM.delete(at)
             mutableAskNext.value = on
         }

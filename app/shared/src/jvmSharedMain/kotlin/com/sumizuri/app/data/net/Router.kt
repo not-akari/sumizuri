@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.net
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import java.io.DataInputStream
 import java.io.OutputStream
 import java.net.InetAddress
@@ -36,7 +37,7 @@ internal class Router(private val linkOf: (Connection) -> Link, private val repo
     }
 
     fun close() {
-        runCatching { server.close() }
+        quietly { server.close() }
         workers.shutdownNow()
     }
 
@@ -73,11 +74,11 @@ internal class Router(private val linkOf: (Connection) -> Link, private val repo
         workers.execute {
             pump(input, tube.output)
             tube.close()
-            runCatching { client.close() }
+            quietly { client.close() }
         }
         pump(tube.input, output)
         tube.close()
-        runCatching { client.close() }
+        quietly { client.close() }
     }
 
     // Reads the greeting and the request of a client, and gives the site it wants. Only a plain connect without a login is taken, since only this computer can reach the router.
@@ -114,7 +115,7 @@ internal class Router(private val linkOf: (Connection) -> Link, private val repo
     }
 
     private fun reply(output: OutputStream, code: Int) {
-        runCatching {
+        quietly {
             output.write(byteArrayOf(5, code.toByte(), 0, 1, 0, 0, 0, 0, 0, 0))
             output.flush()
         }

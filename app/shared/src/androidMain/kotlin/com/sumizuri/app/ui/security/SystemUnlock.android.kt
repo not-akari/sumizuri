@@ -14,11 +14,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import com.sumizuri.app.ui.findActivity
+import com.sumizuri.app.activity
 
 @Composable
 actual fun rememberSystemUnlock(title: String, onUnlocked: () -> Unit): () -> Unit {
-    val activity = LocalContext.current.findActivity()
+    val activity = LocalContext.current.activity()
     val latest = rememberUpdatedState(onUnlocked)
     // Before Android 11 the prompt of the system cannot take the PIN of the phone, so the screen of the lock is opened instead.
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -59,7 +59,7 @@ actual fun rememberSystemUnlock(title: String, onUnlocked: () -> Unit): () -> Un
 
 @Composable
 actual fun SecureWindow(secure: Boolean) {
-    val activity = LocalContext.current.findActivity()
+    val activity = LocalContext.current.activity()
     DisposableEffect(activity, secure) {
         val window = activity?.window
         if (secure) {

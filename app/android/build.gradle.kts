@@ -23,7 +23,6 @@ dependencies {
     // The widgets of the home screen.
     implementation(libs.androidx.glance.appwidget)
 
-    implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 }
 
@@ -42,9 +41,17 @@ val keystore: Map<String, String>? = System.getenv("ANDROID_KEYSTORE_PATH")?.let
 
 android {
     namespace = "com.sumizuri.app"
-    compileSdk = libs.versions.android.compileSdk
-        .get()
-        .toInt()
+    compileSdk {
+        version = release(
+            libs.versions.android.compileSdk
+                .get()
+                .toInt(),
+        ) {
+            minorApiLevel = libs.versions.android.compileSdkMinor
+                .get()
+                .toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.sumizuri.app"

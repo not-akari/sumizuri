@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.close
 import com.sumizuri.app.shared.resources.reader_open_browser
@@ -87,7 +88,7 @@ fun PageMenuPanel(
     val share = rememberFileSharer()
     val made = remember { mutableStateOf<Path?>(null) }
     val saveFile = rememberFileSaver { _ ->
-        made.value?.let { runCatching { FileSystem.SYSTEM.delete(it) } }
+        made.value?.let { quietly { FileSystem.SYSTEM.delete(it) } }
         onDismiss()
     }
     val saveable by produceState(false, address) {

@@ -32,9 +32,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
@@ -47,9 +45,7 @@ import com.sumizuri.app.shared.resources.tv_profile_done
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.milliseconds
 
 // On a TV the keyboard of the system lies over the app instead of pushing it up, as a TV has no room for both.
 @Composable
@@ -65,13 +61,7 @@ fun TvTextEntry(title: String, hint: String?, value: String, secret: Boolean, on
     val field = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
-        repeat(10) {
-            delay(80.milliseconds)
-            if (runCatching { field.requestFocus() }.getOrDefault(false)) {
-                keyboard?.show()
-                return@LaunchedEffect
-            }
-        }
+        if (field.takeFocusSoon()) keyboard?.show()
     }
     val shown = remember { MutableTransitionState(false).apply { targetState = true } }
     val ms = motionMs(AppMotion.Page)
@@ -89,26 +79,34 @@ fun TvTextEntry(title: String, hint: String?, value: String, secret: Boolean, on
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AppTextField(
-                        text,
-                        { text = it },
-                        Modifier.weight(1f).focusRequester(field),
-                        textStyle = MaterialTheme.typography.titleLarge,
-                        singleLine = true,
-                        visualTransformation = if (secret &&
-                            !open
-                        ) {
-                            PasswordVisualTransformation()
-                        } else {
-                            VisualTransformation.None
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text,
-                            autoCorrectEnabled = false,
-                            imeAction = ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(onDone = { finish() }),
+                    val keys = KeyboardOptions(
+                        keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text,
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Done,
                     )
+                    val doneKey = KeyboardActions(onDone = { finish() })
+                    if (secret) {
+                        AppTextField(
+                            text.text,
+                            { text = TextFieldValue(it, TextRange(it.length)) },
+                            Modifier.weight(1f).focusRequester(field),
+                            textStyle = MaterialTheme.typography.titleLarge,
+                            keyboardOptions = keys,
+                            keyboardActions = doneKey,
+                            secret = true,
+                            shown = open,
+                        )
+                    } else {
+                        AppTextField(
+                            text,
+                            { text = it },
+                            Modifier.weight(1f).focusRequester(field),
+                            textStyle = MaterialTheme.typography.titleLarge,
+                            singleLine = true,
+                            keyboardOptions = keys,
+                            keyboardActions = doneKey,
+                        )
+                    }
                     if (secret) {
                         TvButton(
                             stringResource(if (open) Res.string.browse_secret_hide else Res.string.browse_secret_show),

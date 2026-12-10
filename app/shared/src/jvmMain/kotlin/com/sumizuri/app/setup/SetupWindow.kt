@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
@@ -22,6 +21,7 @@ import androidx.compose.ui.window.rememberWindowState
 import com.sumizuri.app.BuildInfo
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.FileLogSink
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.setup_title
 import com.sumizuri.app.ui.kit.window.appIcon
@@ -55,7 +55,7 @@ private interface User32Show : Library {
 
 // Hides a window of another program by its handle.
 private fun hideWindow(handle: Long) {
-    runCatching { Native.load("user32", User32Show::class.java).ShowWindow(Pointer(handle), 0) }
+    quietly { Native.load("user32", User32Show::class.java).ShowWindow(Pointer(handle), 0) }
 }
 
 // Runs the setup in a window of its own until it closes, then does what the person chose last, such as opening the app, and ends the process. The setup file of Windows gives the handle of the short window it shows while it unpacks the app, to be hidden once this one is up, and the folder it unpacks the rest of the app into meanwhile.
@@ -113,7 +113,7 @@ private fun endProcess(): Nothing {
             .lowercase()
             .contains("win")
     ) {
-        runCatching { Native.load("kernel32", Kernel32Exit::class.java).ExitProcess(0) }
+        quietly { Native.load("kernel32", Kernel32Exit::class.java).ExitProcess(0) }
     }
     exitProcess(0)
 }

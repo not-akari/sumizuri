@@ -1,5 +1,6 @@
 package com.sumizuri.app.playback
 
+import com.sumizuri.app.core.quietly
 import com.sun.jna.Callback
 import com.sun.jna.Library
 import com.sun.jna.Memory
@@ -120,7 +121,7 @@ internal object MpvLibrary {
     // Java takes the locale of the system when it starts, and libmpv refuses to start unless numbers are written the C way with a dot, so a Spanish or German system would have no player.
     private fun numbersInC(mac: Boolean) {
         val numeric = if (mac) MacNumeric else LinuxNumeric
-        runCatching { Native.load(Platform.C_LIBRARY_NAME, LibC::class.java).setlocale(numeric, "C") }
+        quietly { Native.load(Platform.C_LIBRARY_NAME, LibC::class.java).setlocale(numeric, "C") }
     }
 }
 
@@ -130,4 +131,26 @@ private const val MacNumeric = 4
 
 private interface LibC : Library {
     fun setlocale(category: Int, locale: String?): Pointer?
+}
+
+// Where mpv draws a frame in software: the size, the bytes to a row and the pixel format, kept and filled again for each frame.
+internal class MpvFrameTarget {
+    private val size = Memory(8)
+    private val stride = Memory(8)
+    private val format = Mpv.text("bgr0")
+
+    // Draws the frame mpv has ready into the memory at the given size, and says whether it did.
+    fun render(mpv: MpvApi, context: Pointer, memory: Memory, width: Int, height: Int): Boolean {
+        val rowBytes = width * 4L
+        size.setInt(0, width)
+        size.setInt(4, height)
+        if (Native.SIZE_T_SIZE == 8) stride.setLong(0, rowBytes) else stride.setInt(0, rowBytes.toInt())
+        val params = Mpv.params(
+            Mpv.ParamSwSize to size,
+            Mpv.ParamSwFormat to format,
+            Mpv.ParamSwStride to stride,
+            Mpv.ParamSwPointer to memory,
+        )
+        return mpv.mpv_render_context_render(context, params) >= 0
+    }
 }

@@ -116,7 +116,7 @@ fun Route.snapshotRoutes(db: Database, sessions: Sessions, maxBytes: Long, live:
 }
 
 // The library in the address, when it belongs to the account that asked.
-private suspend fun ownLibrary(db: Database, session: Session, call: RoutingCall): Long {
+internal suspend fun ownLibrary(db: Database, session: Session, call: RoutingCall): Long {
     val id = call.parameters["id"]?.toLongOrNull() ?: badRequest("Give the number of a library.")
     val own = withContext(Dispatchers.IO) {
         transaction(db) {

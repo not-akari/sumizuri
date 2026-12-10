@@ -1,6 +1,7 @@
 package com.sumizuri.app.setup
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -39,7 +40,7 @@ internal fun registerAppLinks(exe: File) {
     WinRegistry.write("$FileTypeKey\\DefaultIcon", texts = icon, numbers = emptyMap())
     WinRegistry.write("$FileTypeKey\\shell\\open\\command", texts = command, numbers = emptyMap())
     // The Explorer learns at once that the files have an app and an icon now.
-    runCatching { Native.load("shell32", Shell32::class.java).SHChangeNotify(AssociationsChanged, 0, null, null) }
+    quietly { Native.load("shell32", Shell32::class.java).SHChangeNotify(AssociationsChanged, 0, null, null) }
 }
 
 // Run at each start of an installed app, so the links and files follow the copy that runs, also after it moved or was updated. A run from the build leaves them alone.
@@ -121,5 +122,5 @@ private fun registerLinuxFileType(data: File) {
 
 // Runs a tool of the desktop and waits a little for it. A tool that is not there is passed over.
 private fun run(vararg command: String) {
-    runCatching { ProcessBuilder(*command).redirectErrorStream(true).start().waitFor(5, TimeUnit.SECONDS) }
+    quietly { ProcessBuilder(*command).redirectErrorStream(true).start().waitFor(5, TimeUnit.SECONDS) }
 }

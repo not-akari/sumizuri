@@ -1,6 +1,7 @@
 package com.sumizuri.app.source.browser.page
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.net.Network
 import com.sumizuri.app.source.host.string
 import kotlinx.coroutines.CompletableDeferred
@@ -159,7 +160,7 @@ class EdgeHelper(private val program: File, private val profile: File) {
     }
 
     private suspend fun stop(old: Run) = withContext(Dispatchers.IO) {
-        runCatching {
+        quietly {
             synchronized(old) {
                 old.writer.write("{\"op\":\"quit\"}")
                 old.writer.newLine()

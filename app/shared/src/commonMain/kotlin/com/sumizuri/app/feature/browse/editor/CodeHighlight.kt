@@ -1,12 +1,9 @@
 package com.sumizuri.app.feature.browse.editor
 
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 
 // The colors of the kinds of words in the code.
 data class CodeColors(val keyword: Color, val text: Color, val key: Color, val number: Color, val comment: Color)
@@ -19,28 +16,30 @@ private val Keywords = setOf(
     "true", "false", "null", "undefined", "this", "typeof", "instanceof", "of", "in", "break", "continue", "switch", "case", "default", "class",
 )
 
-// Colors the code as it is shown, without changing the text, so the cursor and the selection stay where they are. The last text and its colors are kept, so moving the cursor does not color it all again.
-class CodeHighlight(private val colors: CodeColors) : VisualTransformation {
-    private var lastText: String? = null
-    private var lastColored: AnnotatedString? = null
+// One stretch of the code and the color it is shown in.
+private class Mark(val start: Int, val end: Int, val style: SpanStyle)
 
-    override fun filter(text: AnnotatedString): TransformedText {
-        val colored = if (text.text == lastText) {
-            lastColored!!
-        } else {
-            color(text.text).also {
-                lastText = text.text
-                lastColored = it
-            }
+// Colors the code as it is shown, without changing the text, so the cursor and the selection stay where they are. The last text and its colors are kept, so moving the cursor does not color it all again.
+class CodeHighlight(private val colors: CodeColors) : OutputTransformation {
+    private var lastText: String? = null
+    private var lastMarks: List<Mark> = emptyList()
+
+    override fun TextFieldBuffer.transformOutput() {
+        val code = asCharSequence().toString()
+        if (code != lastText) {
+            lastMarks = marks(code)
+            lastText = code
         }
-        return TransformedText(colored, OffsetMapping.Identity)
+        lastMarks.forEach { addStyle(it.style, it.start, it.end) }
     }
 
     // Reads the code once from start to end. A pattern would be shorter, but the one the platform has goes deeper into itself for each letter of a long quoted text, and a large script of a site has quoted texts long enough to overflow it.
-    private fun color(code: String): AnnotatedString = buildAnnotatedString {
-        append(code)
-        if (code.length > MostColored) return@buildAnnotatedString
-        fun mark(start: Int, end: Int, color: Color) = addStyle(SpanStyle(color = color), start, end)
+    private fun marks(code: String): List<Mark> {
+        if (code.length > MostColored) return emptyList()
+        val found = mutableListOf<Mark>()
+        fun mark(start: Int, end: Int, color: Color) {
+            if (end > start) found += Mark(start, end, SpanStyle(color = color))
+        }
         val size = code.length
         var at = 0
         while (at < size) {
@@ -61,6 +60,7 @@ class CodeHighlight(private val colors: CodeColors) : VisualTransformation {
                 else -> at + 1
             }
         }
+        return found
     }
 
     override fun equals(other: Any?) = other is CodeHighlight && other.colors == colors

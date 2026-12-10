@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.nearby
 
+import com.sumizuri.app.core.quietly
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.filterNotNull
@@ -216,7 +217,7 @@ private suspend fun NearbyHub.allow(pending: NearbyPending, incoming: Boolean) {
     try {
         val yes = withTimeoutOrNull(AllowWait) { mine.await() } ?: false
         decision = null
-        runCatching { channel.send(NearbyChoice.serializer(), NearbyChoice(yes)) }
+        quietly { channel.send(NearbyChoice.serializer(), NearbyChoice(yes)) }
         if (!yes) throw NearbyProblem(NearbyFault.Refused)
         mutablePairing.update { it?.copy(stage = PairStage.Waiting) }
         if (withTimeoutOrNull(AllowWait) { theirs.await() } != true) throw NearbyProblem(NearbyFault.Refused)

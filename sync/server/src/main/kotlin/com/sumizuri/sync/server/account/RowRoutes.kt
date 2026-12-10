@@ -24,7 +24,6 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +49,7 @@ import java.util.Base64
 fun Route.rowRoutes(db: Database, sessions: Sessions, maxBytes: Long, live: LiveSettings) {
     get("/v1/libraries/{id}/rows") {
         val session = sessions.of(call)
-        val id = libraryOf(db, session, call)
+        val id = ownLibrary(db, session, call)
         val after = call.request.queryParameters["after"]
             ?.toLongOrNull()
             ?.coerceAtLeast(0) ?: 0
@@ -89,7 +88,7 @@ fun Route.rowRoutes(db: Database, sessions: Sessions, maxBytes: Long, live: Live
 
     post("/v1/libraries/{id}/rows") {
         val session = sessions.of(call)
-        val id = libraryOf(db, session, call)
+        val id = ownLibrary(db, session, call)
         // The rows are base64 inside the JSON, so a batch is a third bigger than the rows it carries.
         if ((call.request.contentLength() ?: 0) > maxBytes * 4 / 3 + 65_536) throw tooLarge(maxBytes)
         val push = if (call.request.headers[Rows.PackedHeader] == "zlib") {
@@ -205,27 +204,6 @@ internal fun rowsOfUser(userId: Long, libraryId: Long? = null): Long {
         }.singleOrNull()
         ?.get(total)
         ?.toLong() ?: 0L
-}
-
-private suspend fun libraryOf(db: Database, session: Session, call: RoutingCall): Long {
-    val id = call.parameters["id"]?.toLongOrNull() ?: badRequest("Give the number of a library.")
-    val own = withContext(Dispatchers.IO) {
-        transaction(db) {
-            Libraries
-                .selectAll()
-                .where { (Libraries.id eq id) and (Libraries.userId eq session.userId) }
-                .empty()
-                .not()
-        }
-    }
-    if (!own) {
-        throw ApiException(
-            HttpStatusCode.NotFound,
-            ErrorCodes.NotFound,
-            "There is no such library on this account.",
-        )
-    }
-    return id
 }
 
 private fun tooLarge(maxBytes: Long) = ApiException(

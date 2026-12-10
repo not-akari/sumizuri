@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.feature.theme.rememberThemeModel
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.onboarding_next
@@ -92,7 +93,7 @@ internal fun ThemeGrid() {
         val start = ThemePresets.indexOfFirst { it.id == active.id }.coerceAtLeast(0)
         repeat(4) {
             delay(150.milliseconds)
-            runCatching { places[start].requestFocus() }
+            quietly { places[start].requestFocus() }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

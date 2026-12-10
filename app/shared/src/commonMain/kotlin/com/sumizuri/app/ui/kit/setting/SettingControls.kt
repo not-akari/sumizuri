@@ -27,14 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.chips.SoftChip
 import com.sumizuri.app.ui.kit.input.InkSlider
 import com.sumizuri.app.ui.kit.input.MenuButton
-import com.sumizuri.app.ui.kit.menu.AppMenu
-import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.theme.LocalCompactLists
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource

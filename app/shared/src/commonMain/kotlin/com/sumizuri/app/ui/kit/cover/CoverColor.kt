@@ -5,14 +5,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import coil3.PlatformContext
-import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
-import coil3.request.SuccessResult
-import coil3.size.Dimension
-import coil3.size.Size
-import com.sumizuri.app.ui.kit.cover.focus.argbPixels
-import com.sumizuri.app.ui.kit.cover.focus.cpuReadable
-import com.sumizuri.app.ui.kit.image.buildImageRequest
+import com.sumizuri.app.core.putFirst
+import com.sumizuri.app.ui.kit.cover.focus.readCoverPixels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -37,13 +32,7 @@ suspend fun findCoverPalette(context: PlatformContext, url: String): CoverPalett
         looked[url] = Found(palette)
         return palette
     }
-    val request = buildImageRequest(context, url)
-        .newBuilder()
-        .size(Size(Dimension(ReadWidth), Dimension.Undefined))
-        .cpuReadable()
-        .build()
-    val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image ?: return null
-    val pixels = withContext(Dispatchers.Default) { image.argbPixels() } ?: return null
+    val pixels = readCoverPixels(context, url, ReadWidth) ?: return null
     val palette = withContext(Dispatchers.Default) { coverPaletteOf(pixels) }
     looked[url] = Found(palette)
     CoverMemo.put("palette:$url", palette?.toText() ?: CoverMemo.Nothing)
@@ -62,12 +51,12 @@ fun rememberCoverPalette(url: String?): State<CoverPalette?> {
 
 // Takes in a palette found in an earlier run, so a page that opens this cover has its colors on the first frame.
 internal fun keepPalette(url: String, saved: String) {
-    looked.getOrPut(url) { Found(if (saved == CoverMemo.Nothing) null else CoverPalette.fromText(saved)) }
+    looked.putFirst(url) { Found(if (saved == CoverMemo.Nothing) null else CoverPalette.fromText(saved)) }
 }
 
 // Takes in the one color an older version kept, which shows until the palette is found.
 internal fun keepColor(url: String, saved: String) {
     if (saved == CoverMemo.Nothing) return
     val color = saved.toLongOrNull()?.let { Color(it.toInt()) } ?: return
-    earlier.getOrPut(url) { CoverPalette(listOf(color)) }
+    earlier.putFirst(url) { CoverPalette(listOf(color)) }
 }

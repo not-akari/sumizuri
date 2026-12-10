@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.backup
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.share.ShareEnding
@@ -113,12 +114,12 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
                 AppLog.info("backup", "made a backup in the folder of backups, ${final.name}")
                 mutableSaved.value.firstOrNull { it.path == final }
             } catch (error: CancellationException) {
-                runCatching { FileSystem.SYSTEM.delete(part) }
+                quietly { FileSystem.SYSTEM.delete(part) }
                 if (!stopped) throw error
                 null
             } catch (error: Exception) {
                 AppLog.error("backup", "the backup could not be made", error)
-                runCatching { FileSystem.SYSTEM.delete(part) }
+                quietly { FileSystem.SYSTEM.delete(part) }
                 null
             } finally {
                 mutableMaking.value = null
@@ -132,7 +133,7 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
     }
 
     suspend fun delete(backup: SavedBackup) = withContext(Dispatchers.IO) {
-        runCatching { FileSystem.SYSTEM.delete(backup.path) }
+        quietly { FileSystem.SYSTEM.delete(backup.path) }
         refresh()
     }
 
@@ -140,7 +141,7 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
     private suspend fun prune() {
         val keep = (settings.textNow(SettingKey.AutoBackupKeep)?.toIntOrNull() ?: DefaultKeep).coerceAtLeast(1)
         refresh()
-        mutableSaved.value.drop(keep).forEach { runCatching { FileSystem.SYSTEM.delete(it.path) } }
+        mutableSaved.value.drop(keep).forEach { quietly { FileSystem.SYSTEM.delete(it.path) } }
     }
 
     companion object {
