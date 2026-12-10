@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.reader
 
 import com.sumizuri.app.data.download.Downloader
+import com.sumizuri.app.data.library.chapterLock
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.net.SiteKinds
 import com.sumizuri.app.data.text.nowMillis
@@ -50,6 +51,7 @@ internal suspend fun loadChapterPages(
     kind: Kind,
     sourceId: String? = null,
     books: Boolean = true,
+    name: String? = null,
 ): ChapterLoad {
     RecentPageLists.get(url)?.let { return ChapterLoad.Pages(it) }
     val pages = when (val result = source.pages(SourceChapter(url = url, title = ""), books)) {
@@ -64,8 +66,20 @@ internal suspend fun loadChapterPages(
     pages.forEach { page -> page.imageUrl?.let { SiteKinds.mark(it, kind, sourceId) } }
     val shown = readerPagesOf(pages)
     if (shown.isEmpty()) return ChapterLoad.Failed(ReaderMessage.Fixed(Res.string.reader_no_pages))
+    // The note is not kept, so the chapter opens once the account can read it.
+    lockNoteOf(name, shown)?.let { return ChapterLoad.Failed(ReaderMessage.Locked(it)) }
     RecentPageLists.put(url, shown)
     return ChapterLoad.Pages(shown)
+}
+
+// The longest text taken as a site's note about a locked chapter, far shorter than any chapter.
+private const val LockNoteMax = 1200
+
+// What the site said in place of a chapter its name marks as locked, when all it gave back is a short text and no pictures.
+internal fun lockNoteOf(name: String?, pages: List<ReaderPage>): String? {
+    if (chapterLock(name) == null || pages.any { it.imageUrl != null }) return null
+    val text = pages.mapNotNull { it.text?.trim() }.filter { it.isNotEmpty() }.joinToString("\n\n")
+    return text.takeIf { it.isNotEmpty() && it.length <= LockNoteMax }
 }
 
 // The pages of a chapter saved to the device, in the same shape, or null when it is not saved or its files are gone.

@@ -52,7 +52,9 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.title_continue_all_read
 import com.sumizuri.app.shared.resources.title_continue_left
 import com.sumizuri.app.shared.resources.title_continue_locked
+import com.sumizuri.app.shared.resources.title_continue_locked_cost
 import com.sumizuri.app.shared.resources.title_continue_locked_left
+import com.sumizuri.app.shared.resources.title_continue_locked_paid
 import com.sumizuri.app.shared.resources.title_continue_next
 import com.sumizuri.app.shared.resources.title_continue_read
 import com.sumizuri.app.shared.resources.title_continue_resume
@@ -233,8 +235,11 @@ private fun progressLine(so: ReadSoFar, kind: Kind): String {
     return done + " · " + pluralStringResource(Res.plurals.title_continue_left, left, left)
 }
 
-// What the card says under a locked chapter: the time the site said was left, or only that it is locked for now.
+// What the card says under a locked chapter: the time the site said was left, the price, that it is for paid accounts, or only that it is locked for now.
 @Composable
-private fun lockedLine(lock: ChapterLock): String =
-    lock.left?.let { stringResource(Res.string.title_continue_locked_left, it) }
-        ?: stringResource(Res.string.title_continue_locked)
+private fun lockedLine(lock: ChapterLock): String = when {
+    lock.left != null -> stringResource(Res.string.title_continue_locked_left, lock.left)
+    lock.cost != null -> stringResource(Res.string.title_continue_locked_cost, lock.cost)
+    lock.paid -> stringResource(Res.string.title_continue_locked_paid)
+    else -> stringResource(Res.string.title_continue_locked)
+}

@@ -230,7 +230,7 @@ class ReaderViewModel(
         viewModelScope.launch {
             val here = library.chapterPlace(next) ?: return@launch
             if (savedChapterPages(downloads, here.titleId, here.id) != null) return@launch
-            loadChapterPages(opened, here.url, here.kind, here.sourceId)
+            loadChapterPages(opened, here.url, here.kind, here.sourceId, name = here.name)
         }
     }
 
@@ -252,14 +252,17 @@ class ReaderViewModel(
     private suspend fun append(id: Long) {
         val here = library.chapterPlace(id) ?: return
         val base = installed?.baseUrl.orEmpty()
-        // A saved chapter comes from the device, and one that is not saved from the source.
-        val loaded = savedChapterPages(downloads, here.titleId, here.id)?.let { ChapterLoad.Pages(it) }
+        // A saved chapter comes from the device, and one that is not saved from the source. A locked chapter is not added to the scroll.
+        val loaded = savedChapterPages(downloads, here.titleId, here.id)
+            ?.takeIf { lockNoteOf(here.name, it) == null }
+            ?.let { ChapterLoad.Pages(it) }
             ?: source?.let { opened ->
                 loadChapterPages(
                     opened,
                     here.url,
                     here.kind,
                     here.sourceId,
+                    name = here.name,
                 ) as? ChapterLoad.Pages
             }
             ?: return
@@ -321,7 +324,8 @@ class ReaderViewModel(
         }
         // A chapter saved to the device is read from it, with no connection and even with its source gone. The source is still opened, quietly, for its comments and the chapter after.
         val offline = savedChapterPages(downloads, here.titleId, here.id)
-        if (offline != null) {
+        // A saved copy that is only the site's note about a lock is tried from the source again, in case the account can read it now.
+        if (offline != null && lockNoteOf(here.name, offline) == null) {
             show(here, offline, found?.baseUrl.orEmpty(), emptyMap())
             if (found != null &&
                 found.enabled
@@ -341,7 +345,7 @@ class ReaderViewModel(
             is SourceResult.Ok -> result.value
         }
         useSource(here, found, opened)
-        val shown = when (val loaded = loadChapterPages(opened, here.url, here.kind, here.sourceId)) {
+        val shown = when (val loaded = loadChapterPages(opened, here.url, here.kind, here.sourceId, name = here.name)) {
             is ChapterLoad.Failed -> return fail(loaded.message, loaded.challengeUrl)
             is ChapterLoad.Pages -> loaded.pages
         }

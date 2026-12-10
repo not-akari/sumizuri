@@ -43,13 +43,12 @@ import com.sumizuri.app.data.library.chapterLock
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.feed.FeedHeading
 import com.sumizuri.app.data.model.feed.UpdateItem
+import com.sumizuri.app.feature.title.chapter.lockPillText
 import com.sumizuri.app.feature.updates.row.feedChapterText
 import com.sumizuri.app.feature.updates.row.feedHeadingText
 import com.sumizuri.app.feature.updates.row.feedSpanText
 import com.sumizuri.app.feature.updates.row.groupByHeading
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.chapter_locked
-import com.sumizuri.app.shared.resources.chapter_locked_left
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.focus.focusAlignment
 import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
@@ -187,8 +186,7 @@ private fun EpisodeCard(item: UpdateItem, share: Float?, onPlay: () -> Unit, onO
             )
             if (lock != null) {
                 Text(
-                    lock.left?.let { stringResource(Res.string.chapter_locked_left, it) }
-                        ?: stringResource(Res.string.chapter_locked),
+                    lockPillText(lock),
                     Modifier
                         .align(Alignment.TopStart)
                         .padding(7.dp)
