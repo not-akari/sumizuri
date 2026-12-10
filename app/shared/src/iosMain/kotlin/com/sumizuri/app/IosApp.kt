@@ -8,6 +8,7 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.IosLogSink
 import com.sumizuri.app.core.log.LogFile
+import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.core.perf.PerfWatch
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
@@ -16,6 +17,7 @@ import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.data.share.Incoming
 import com.sumizuri.app.data.storage.bringIntoSight
 import com.sumizuri.app.data.widget.WidgetWriter
+import com.sumizuri.app.feature.rescue.StartGate
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.source.browser.IosChallengeSolver
 import com.sumizuri.app.source.browser.page.IosRenderPageFactory
@@ -86,6 +88,18 @@ object IosApp {
     // Set by the Swift side, which alone can tell iOS to draw the widgets again.
     var widgetsChanged: () -> Unit = {}
 
+    // Set by the Swift side, which can ask iOS 16 and newer to turn the screen without breaking the start of the app on iOS 15.
+    var turnScreen: () -> Unit = {}
+
+    // Set by the Swift side when the app was started from the safe mode action of its icon on the home screen.
+    var askedSafe = false
+
+    // The safe mode action used while the app was still open, which asks the next start for it before the Swift side closes the app. Leaving this way is not an end the next start should report.
+    fun askSafeNextStart() {
+        StartGuard.askNextStart(true)
+        CrashReport.inUse(false)
+    }
+
     private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private var widgetJob: Job? = null
@@ -135,6 +149,7 @@ object IosApp {
         val logFile = LogFile(appFolder().toPath(), IosLogSink())
         AppLog.sink = logFile
         CrashReport.install(appFolder().toPath(), logFile.earlier)
+        StartGuard.begin(appFolder().toPath(), askedSafe)
         bringIntoSight(appFolder().toPath())
         AppBuild.isDebug = Platform.isDebugBinary
         UNUserNotificationCenter.currentNotificationCenter().delegate = shower
@@ -144,17 +159,22 @@ object IosApp {
             `object` = null,
             queue = NSOperationQueue.mainQueue,
         ) {
-            profiles.container.value.lock
-                .onAway()
-            writeWidgets()
+            // The rescue page keeps the library closed, so leaving it touches nothing.
+            if (!StartGuard.holding.value) {
+                profiles.container.value.lock
+                    .onAway()
+                writeWidgets()
+            }
         }
         center.addObserverForName(
             UIApplicationWillEnterForegroundNotification,
             `object` = null,
             queue = NSOperationQueue.mainQueue,
         ) {
-            profiles.container.value.lock
-                .onBack()
+            if (!StartGuard.holding.value) {
+                profiles.container.value.lock
+                    .onBack()
+            }
         }
         // While the app is on screen, an end that comes without leaving it is reported on the next start.
         center.addObserverForName(
@@ -196,5 +216,5 @@ object IosApp {
 // The screen the project in iosApp shows.
 fun MainViewController(): UIViewController {
     IosApp.start()
-    return ComposeUIViewController { App(IosApp.profiles) }
+    return ComposeUIViewController { StartGate { App(IosApp.profiles) } }
 }

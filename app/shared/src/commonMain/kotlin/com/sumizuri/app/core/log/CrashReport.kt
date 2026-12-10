@@ -55,6 +55,8 @@ object CrashReport {
 
     // Told by the platform as the app comes on screen and as it leaves it. A run that ends while this is on ended on its own, so the next start reports it.
     fun inUse(on: Boolean) {
+        // Leaving the app on purpose shows its start went well.
+        if (!on) StartGuard.settled()
         val at = (folder ?: return) / InUseName
         runCatching {
             if (on) FileSystem.SYSTEM.write(at) { writeUtf8(nowMillis().toString()) } else FileSystem.SYSTEM.delete(at)
@@ -109,3 +111,6 @@ object CrashReport {
 
 // Calls back with an error nothing caught, before the app stops as it would have.
 internal expect fun installCrashHook(onCrash: (Throwable) -> Unit)
+
+// Closes the app as a real crash would, used only by the test of safe mode in builds for testing.
+internal expect fun crashForTest(message: String)

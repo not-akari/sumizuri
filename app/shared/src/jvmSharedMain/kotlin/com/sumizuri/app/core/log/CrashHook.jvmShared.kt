@@ -8,3 +8,10 @@ internal actual fun installCrashHook(onCrash: (Throwable) -> Unit) {
         before?.uncaughtException(thread, error) ?: error.printStackTrace()
     }
 }
+
+// Closes the app as a real crash would, for the test of safe mode: the handler writes the report, and the process ends even on a computer, where a thread that fails does not end it.
+internal actual fun crashForTest(message: String) {
+    val error = IllegalStateException(message)
+    Thread.getDefaultUncaughtExceptionHandler()?.uncaughtException(Thread.currentThread(), error)
+    Runtime.getRuntime().halt(1)
+}

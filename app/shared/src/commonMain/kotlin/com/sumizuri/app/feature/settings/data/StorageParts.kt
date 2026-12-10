@@ -64,7 +64,7 @@ import com.sumizuri.app.shared.resources.storage_path_database
 import com.sumizuri.app.shared.resources.storage_path_images
 import com.sumizuri.app.shared.resources.storage_paths_hint
 import com.sumizuri.app.shared.resources.storage_used
-import com.sumizuri.app.ui.kit.canOpenFolders
+import com.sumizuri.app.ui.kit.canOpenFolder
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.card.Hairline
 import com.sumizuri.app.ui.kit.card.softFill
@@ -250,7 +250,7 @@ private fun PathRow(title: StringResource, path: String, icon: ImageVector) {
                 IconButton({ copy(path) }) {
                     Icon(Icons.Outlined.ContentCopy, stringResource(Res.string.storage_copy_path), tint = tint)
                 }
-                if (canOpenFolders()) {
+                if (canOpenFolder(path)) {
                     IconButton({ openFolder(path) }) {
                         Icon(Icons.Outlined.FolderOpen, stringResource(Res.string.storage_open_folder), tint = tint)
                     }

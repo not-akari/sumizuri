@@ -15,6 +15,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.sumizuri.app.AndroidApp
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.library_cancel_update
@@ -56,6 +57,8 @@ fun checkLibraryNow(context: Context) {
 // Checks the library of the open profile while the app is closed, as the system planned it, and tells about the new chapters it found.
 class LibraryUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // Safe mode keeps the library closed, so the check waits for a later run.
+        if (StartGuard.holding.value) return Result.retry()
         val container = AndroidApp.profiles().container.value
         val sync = container.sync
         // The backup the app makes by itself comes along with this check while the app is closed, when it is due.

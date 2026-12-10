@@ -42,7 +42,7 @@ import com.sumizuri.app.shared.resources.backup_saved_section
 import com.sumizuri.app.shared.resources.backup_stop
 import com.sumizuri.app.shared.resources.backup_writing
 import com.sumizuri.app.ui.kit.art.InkTextButton
-import com.sumizuri.app.ui.kit.canOpenFolders
+import com.sumizuri.app.ui.kit.canOpenFolder
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
@@ -123,8 +123,8 @@ internal fun AutoBackupSections(onRestore: (SavedBackup) -> Unit) {
                 onClick = if (progress == null) ({ scope.launch { backups.makeNow() } }) else null,
             )
         }
-        // A computer can show the folder, where the backups can also be copied by hand.
-        if (canOpenFolders()) {
+        // A computer can show the folder, and an iPhone or iPad opens it in the Files app, where the backups can also be copied by hand.
+        if (canOpenFolder(backups.folder.toString())) {
             row {
                 SettingRow(
                     stringResource(

@@ -10,8 +10,8 @@ import okio.Path
 import okio.Path.Companion.toPath
 
 private const val RegistryName = "profiles.json"
-private const val ProfilesFolder = "profiles"
-private const val AvatarsFolder = "avatars"
+internal const val ProfilesFolder = "profiles"
+internal const val AvatarsFolder = "avatars"
 private const val FirstName = "Profile 1"
 
 @Serializable

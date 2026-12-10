@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the files in the repo for three things: stray files that should not be committed, anything of the signing key, and Kotlin files longer than the hard limit.
+# Checks the files in the repo for four things: stray files that should not be committed, anything of the signing key, the weak links of the iPhone app, and Kotlin files longer than the hard limit.
 set -u
 
 MAX_LINES=400
@@ -38,6 +38,13 @@ while IFS= read -r f; do
     [ -z "$f" ] && continue
     fail "$f" "A signing password is written in this file. Remove it and change the key passwords."
 done < <(git ls-files '*.properties' | xargs -r grep -lE '^\s*(storePassword|keyPassword)\s*=\s*\S' 2>/dev/null)
+
+# iPhone and iPad: each framework of Apple the Kotlin code uses is linked weakly in the Xcode project, so one newer than the oldest iOS the app runs on cannot stop it at launch.
+while IFS= read -r fw; do
+    [ -z "$fw" ] && continue
+    case "$fw" in posix|darwin|objc|zlib|osx) continue ;; esac
+    grep -qE -- "-weak_framework $fw( |\")" iosApp/project.yml || fail iosApp/project.yml "The Kotlin code uses $fw, which is not linked weakly. Add -weak_framework $fw to OTHER_LDFLAGS."
+done < <(git ls-files "app/shared/src/iosMain/*.kt" | xargs -r grep -hoE "^import platform\.[A-Za-z0-9]+" | sed "s/import platform\.//" | sort -u)
 
 # File length: a Kotlin file longer than this is split by what its parts do.
 while IFS= read -r f; do
