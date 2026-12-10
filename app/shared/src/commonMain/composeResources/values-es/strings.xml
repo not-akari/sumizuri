@@ -2980,6 +2980,7 @@
     <string name="browse_secret_hide">Ocultar</string>
     <string name="chapter_locked">Bloqueado</string>
     <string name="chapter_locked_left">Bloqueado · %1$s</string>
+    <string name="chapter_locked_paid">De pago</string>
     <string name="reader_controls">Controles</string>
     <string name="reader_controls_island">Abajo</string>
     <string name="reader_controls_island_top">Arriba</string>
@@ -2987,6 +2988,8 @@
     <string name="reader_locked">Bloqueado en la fuente</string>
     <string name="reader_locked_left">Debería liberarse en unos %1$s.</string>
     <string name="reader_locked_text">El sitio retiene este capítulo por ahora. Inténtalo más tarde o ábrelo en la página web.</string>
+    <string name="reader_locked_cost">Este capítulo cuesta %1$s en el sitio. Desbloquéalo allí, o inicia sesión con una cuenta que lo tenga en los ajustes de esta fuente, y vuelve a intentarlo.</string>
+    <string name="reader_locked_paid">Este capítulo es solo para cuentas de pago en el sitio. Inicia sesión con una en los ajustes de esta fuente y vuelve a intentarlo.</string>
     <string name="reader_open_website">Abrir página web</string>
     <string name="logs_problems_only">Solo problemas</string>
     <string name="logs_details">Detalles</string>
@@ -3025,6 +3028,8 @@
     <string name="title_continue_all_read">Estás al día</string>
     <string name="title_continue_locked_left">Bloqueado · libre en unos %1$s</string>
     <string name="title_continue_locked">Bloqueado por ahora</string>
+    <string name="title_continue_locked_cost">Bloqueado · cuesta %1$s en el sitio</string>
+    <string name="title_continue_locked_paid">Bloqueado · solo cuentas de pago</string>
     <plurals name="title_continue_left">
         <item quantity="one">Falta 1</item>
         <item quantity="many">Faltan %1$d</item>

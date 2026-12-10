@@ -77,6 +77,9 @@ data class ReaderPage(val imageUrl: String?, val text: String?, val descramble: 
 sealed interface ReaderMessage {
     data class Fixed(val text: StringResource) : ReaderMessage
     data class Detail(val text: String) : ReaderMessage
+
+    // What the site said in place of a chapter it holds back, such as its price or the account that opens it.
+    data class Locked(val note: String) : ReaderMessage
 }
 
 // Where one page of a chapter is, still coming in, failed, or in hand and cut into pieces.

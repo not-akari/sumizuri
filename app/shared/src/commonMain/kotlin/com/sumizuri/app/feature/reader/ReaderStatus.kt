@@ -34,8 +34,10 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.back
 import com.sumizuri.app.shared.resources.challenge_open
 import com.sumizuri.app.shared.resources.reader_locked
+import com.sumizuri.app.shared.resources.reader_locked_cost
 import com.sumizuri.app.shared.resources.reader_locked_left
 import com.sumizuri.app.shared.resources.reader_locked_on
+import com.sumizuri.app.shared.resources.reader_locked_paid
 import com.sumizuri.app.shared.resources.reader_locked_text
 import com.sumizuri.app.shared.resources.reader_open_website
 import com.sumizuri.app.shared.resources.try_again
@@ -74,7 +76,14 @@ fun ReaderStatus(
         bottom = message?.let {
             {
                 if (lock != null && state.challengeUrl == null) {
-                    Locked(lock, state.sourceId ?: opening?.sourceId, state.webUrl, onRetry, onBack)
+                    Locked(
+                        lock,
+                        (it as? ReaderMessage.Locked)?.note,
+                        state.sourceId ?: opening?.sourceId,
+                        state.webUrl,
+                        onRetry,
+                        onBack,
+                    )
                 } else {
                     Failure(it, state.challengeUrl != null, onRetry, onSolve)
                 }
@@ -94,10 +103,17 @@ private fun Failure(message: ReaderMessage, challenge: Boolean, onRetry: () -> U
     }
 }
 
-// A chapter the site holds back: a lock, the site that holds it, how long it said was left, and the ways out, which are trying again, the website and back.
+// A chapter the site holds back: a lock, the site that holds it, what the site said or how long was left, and the ways out, which are trying again, the website and back.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Locked(lock: ChapterLock, sourceId: String?, webUrl: String?, onRetry: () -> Unit, onBack: () -> Unit) {
+private fun Locked(
+    lock: ChapterLock,
+    note: String?,
+    sourceId: String?,
+    webUrl: String?,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val container = LocalAppContainer.current
     val installed by remember(container) { container.sources.installed }.collectAsStateWithLifecycle(emptyList())
@@ -115,8 +131,13 @@ private fun Locked(lock: ChapterLock, sourceId: String?, webUrl: String?, onRetr
             textAlign = TextAlign.Center,
         )
         Text(
-            lock.left?.let { stringResource(Res.string.reader_locked_left, it) }
-                ?: stringResource(Res.string.reader_locked_text),
+            when {
+                note != null -> note
+                lock.left != null -> stringResource(Res.string.reader_locked_left, lock.left)
+                lock.cost != null -> stringResource(Res.string.reader_locked_cost, lock.cost)
+                lock.paid -> stringResource(Res.string.reader_locked_paid)
+                else -> stringResource(Res.string.reader_locked_text)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -137,4 +158,5 @@ private fun Locked(lock: ChapterLock, sourceId: String?, webUrl: String?, onRetr
 private fun messageText(message: ReaderMessage): String = when (message) {
     is ReaderMessage.Fixed -> stringResource(message.text)
     is ReaderMessage.Detail -> message.text
+    is ReaderMessage.Locked -> message.note
 }
