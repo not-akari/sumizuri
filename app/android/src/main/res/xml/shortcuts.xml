@@ -25,4 +25,9 @@
             <extra android:name="tab" android:value="Profile" />
         </intent>
     </shortcut>
+    <shortcut android:shortcutId="safe" android:icon="@drawable/shortcut_safe" android:shortcutShortLabel="@string/shortcut_safe">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.sumizuri.app" android:targetClass="com.sumizuri.app.MainActivity">
+            <extra android:name="safe" android:value="true" />
+        </intent>
+    </shortcut>
 </shortcuts>

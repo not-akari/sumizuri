@@ -38,7 +38,8 @@ targets:
         "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         # Where the Kotlin framework is put by the Gradle task below.
         FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../app/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
-        OTHER_LDFLAGS: "$(inherited) -framework Shared"
+        # The frameworks of Apple the Kotlin code uses are linked weakly. Kotlin links each class it names as if every iOS had it, so one newer than the oldest iOS here would stop the app at launch on that iOS before any of its code runs, as on an iPhone 7. Weakly linked, the app opens and only the code that checks the version first uses it. scripts/check-repo.sh checks the list.
+        OTHER_LDFLAGS: "$(inherited) -framework Shared -weak_framework AVFAudio -weak_framework AVFoundation -weak_framework AVKit -weak_framework CoreFoundation -weak_framework CoreGraphics -weak_framework CoreMedia -weak_framework Foundation -weak_framework ImageIO -weak_framework LocalAuthentication -weak_framework Security -weak_framework UIKit -weak_framework UniformTypeIdentifiers -weak_framework UserNotifications -weak_framework WebKit"
       configs:
         # A release build drops the names of its functions and the debug notes on the way, which only debugging needs and which were close to a third of the app. Xcode only does this when it installs a build, so it is asked to here too, and the names stay in the dSYM Xcode makes next to the app.
         Release:

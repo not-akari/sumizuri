@@ -13,3 +13,5 @@ actual fun openFolder(path: String): Boolean = runCatching {
 
 actual fun canOpenFolders(): Boolean =
     Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)
+
+actual fun canOpenFolder(path: String): Boolean = canOpenFolders()

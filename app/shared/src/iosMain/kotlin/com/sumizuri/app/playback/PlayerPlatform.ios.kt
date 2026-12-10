@@ -37,22 +37,17 @@ actual val keyedPlaylists: Boolean = false
 
 actual val landscapeLockable: Boolean = true
 
-// The sides the screen may take are kept by the app, which the delegate of the app answers iOS with, and the window is asked to turn to them. iOS 16 turns it by its own call, and iOS 15 by setting the side of the device.
+// The sides the screen may take are kept by the app, which the delegate of the app answers iOS with, and the window is asked to turn to them. iOS 16 turns it by its own call on the Swift side, and iOS 15 by setting the side of the device.
 actual fun holdLandscape(on: Boolean) {
     val sides = if (on) UIInterfaceOrientationMaskLandscape else IosApp.freeSides
     if (IosApp.screenSides == sides) return
     IosApp.screenSides = sides
-    val scene =
-        UIApplication.sharedApplication.connectedScenes.firstOrNull { it is UIWindowScene } as? UIWindowScene ?: return
     val major = UIDevice.currentDevice.systemVersion
         .substringBefore('.')
         .toIntOrNull() ?: 0
+    // Kotlin names the classes of iOS directly, so one that only iOS 16 has would stop the app at its start on iOS 15.
     if (major >= 16) {
-        (scene.windows.firstOrNull() as? UIWindow)?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-        scene.requestGeometryUpdateWithPreferences(
-            UIWindowSceneGeometryPreferencesIOS(interfaceOrientations = sides),
-            errorHandler = null,
-        )
+        IosApp.turnScreen()
     } else {
         val side = if (on) UIInterfaceOrientationLandscapeRight else UIInterfaceOrientationPortrait
         UIDevice.currentDevice.setValue(NSNumber(long = side), forKey = "orientation")

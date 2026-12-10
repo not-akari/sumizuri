@@ -84,6 +84,18 @@
 	<!-- The folder the app and its widgets share. -->
 	<key>SumizuriAppGroup</key>
 	<string>group.$(SUMIZURI_BUNDLE_ID)</string>
+	<!-- A safe mode action on the icon of the app, for when it keeps closing or a setting makes it hard to use. -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.sumizuri.app.safe</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Safe mode</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>checkmark.shield</string>
+		</dict>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<!-- Compose draws at the full rate of the screen only when this is set. -->

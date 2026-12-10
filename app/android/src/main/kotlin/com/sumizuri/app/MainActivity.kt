@@ -17,8 +17,11 @@ import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.sumizuri.app.core.log.CrashReport
+import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.data.AppIcons
+import com.sumizuri.app.data.db.legacyDatabaseFile
 import com.sumizuri.app.data.resetWhileHidden
+import com.sumizuri.app.feature.rescue.StartGate
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.navigation.requestedTabOf
@@ -28,6 +31,7 @@ import com.sumizuri.app.playback.PlayingNow
 import com.sumizuri.app.ui.requestMaxRefreshRate
 import com.sumizuri.app.widget.Widgets
 import kotlinx.coroutines.launch
+import okio.Path.Companion.toPath
 
 class MainActivity : ComponentActivity() {
     // The tab a shortcut of the launcher asked for, until the app has opened it.
@@ -46,16 +50,29 @@ class MainActivity : ComponentActivity() {
         StartLook.load(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val profiles = (application as SumizuriApplication).profiles
-        // A shortcut asks again only when the app is started by it, not when it comes back after a turn of the screen.
-        if (savedInstanceState == null) requestedTab = requestedTabOf(intent.getStringExtra("tab"))
         // A link the app was first opened with is not opened again when the app comes back from the recent apps.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        // Starts are counted as the screen opens, so a check the system runs while the app is closed never counts as one. The shortcut to safe mode asks for it.
+        val askedSafe = savedInstanceState == null && !fromHistory && asksSafe(intent)
+        if (askedSafe && StartGuard.folder != null && !StartGuard.holding.value) {
+            restartInSafeMode()
+            return
+        }
+        StartGuard.begin(filesDir.absolutePath.toPath(), askedSafe, legacyDatabaseFile(this).toPath())
+        // A shortcut asks again only when the app is started by it, not when it comes back after a turn of the screen.
+        if (savedInstanceState == null) requestedTab = requestedTabOf(intent.getStringExtra("tab"))
         if (savedInstanceState == null && !fromHistory) openStart(intent)
         setContent {
             val mini = MiniPlayerControl(inPicture, enter = ::enterPicture, exit = {})
             CompositionLocalProvider(LocalMiniPlayer provides mini) {
-                App(profiles, requestedTab = requestedTab, onTabOpened = { requestedTab = null })
+                // The library opens only once safe mode, shown after starts that kept closing, lets it.
+                StartGate {
+                    App(
+                        (application as SumizuriApplication).profiles,
+                        requestedTab = requestedTab,
+                        onTabOpened = ::tabOpened,
+                    )
+                }
             }
         }
         requestMaxRefreshRate()
@@ -77,6 +94,7 @@ class MainActivity : ComponentActivity() {
     // The lock counts the time the app is away. A turn of the screen stops the page too, but the app never left.
     override fun onStart() {
         super.onStart()
+        if (StartGuard.holding.value) return
         (application as SumizuriApplication)
             .profiles.container.value.lock
             .onBack()
@@ -84,7 +102,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) {
+        // The rescue page keeps the library closed, so leaving it touches nothing.
+        if (!isChangingConfigurations && !StartGuard.holding.value) {
             // Done while the app is away, since changing the icon while it is open can close it on some phones.
             AppIcons.resetWhileHidden()
             (application as SumizuriApplication)
@@ -112,8 +131,23 @@ class MainActivity : ComponentActivity() {
         inPicture = isInPictureInPictureMode
     }
 
+    private fun tabOpened() {
+        requestedTab = null
+    }
+
+    // The library is open already, so the next start is asked for safe mode and the app starts again.
+    private fun restartInSafeMode() {
+        StartGuard.askNextStart(true)
+        startActivity(Intent.makeRestartActivityTask(componentName))
+        Runtime.getRuntime().exit(0)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (asksSafe(intent) && !StartGuard.holding.value) {
+            restartInSafeMode()
+            return
+        }
         requestedTabOf(intent.getStringExtra("tab"))?.let { requestedTab = it }
         openStart(intent)
     }
@@ -133,6 +167,9 @@ private fun MainActivity.pictureParams(aspect: Float): PictureInPictureParams? {
     val shape = aspect.coerceIn(0.42f, 2.39f)
     return PictureInPictureParams.Builder().setAspectRatio(Rational((shape * 1000).toInt(), 1000)).build()
 }
+
+// Whether the app was started by the shortcut to safe mode.
+private fun asksSafe(intent: Intent): Boolean = intent.getStringExtra("safe") == "true"
 
 // The longest the splash screen waits for the first page, so a slow start still opens.
 private const val SplashMostMs = 3000L

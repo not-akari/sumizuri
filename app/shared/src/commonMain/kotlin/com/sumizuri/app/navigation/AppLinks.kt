@@ -143,6 +143,17 @@ object AppLinks {
     }
 
     // The link that opens a title, or reads on in it.
+    // Lets go of every link that waits, which safe mode does in case one of them is what closed the app.
+    fun dropAll() {
+        repoTaken()
+        titleTaken()
+        trackTaken()
+        updatesTaken()
+        profileTaken()
+        pairTaken()
+        nearbyTaken()
+    }
+
     fun titleLink(id: Long, read: Boolean): String = "$Scheme://title?id=$id&read=${if (read) 1 else 0}"
 
     const val Scheme = "sumizuri"

@@ -305,6 +305,35 @@
     <string name="logs_crash_hint">The report holds the error and the last lines of the log. Copy it into a bug report.</string>
     <string name="logs_crash_copy">Copy report</string>
     <string name="logs_crash_dismiss">Dismiss</string>
+    <string name="rescue_title">Sumizuri closed on its last starts</string>
+    <string name="rescue_body">It closed %1$d times in a row before it finished opening. Make a copy of your library first, so nothing is lost if it keeps closing.</string>
+    <string name="rescue_error">Last error: %1$s</string>
+    <string name="rescue_copy">Make a copy</string>
+    <string name="rescue_copying">Copying your library</string>
+    <string name="rescue_copied">Your library was copied (%1$s).</string>
+    <string name="rescue_where_files">You can find it in the Files app, under Sumizuri, Backups.</string>
+    <string name="rescue_where_app">It is kept inside the app. Save it as a file too, so you keep it even if you remove the app.</string>
+    <string name="rescue_where_folder">It is in %1$s</string>
+    <string name="rescue_save">Save as a file</string>
+    <string name="rescue_saving">Packing the copy into one file</string>
+    <string name="rescue_saved">The copy was saved.</string>
+    <string name="rescue_save_failed">The copy could not be saved.</string>
+    <string name="rescue_open_files">Open in Files</string>
+    <string name="rescue_report_copied">Report copied</string>
+    <string name="safe_window_title">%1$s, safe mode</string>
+    <string name="rescue_copy_failed">The copy could not be made: %1$s</string>
+    <string name="safe_title">Safe mode</string>
+    <string name="safe_body_asked">Sumizuri opened in safe mode, as you asked. Make a copy of your library first if you want, then choose how to start.</string>
+    <string name="rescue_auto_copy">A copy of your library was already made on its own (%1$s).</string>
+    <string name="rescue_copy_report">Copy report</string>
+    <string name="rescue_safe_start">Start in safe mode</string>
+    <string name="rescue_safe_hint">Safe mode opens on the first tab instead of your last page, and leaves out the checks, sync, backups, links the app was opened with, and the AVIF picture reader. It lasts until the next start.</string>
+    <string name="rescue_normal_start">Start normally</string>
+    <string name="safe_running">Safe mode, until the next start</string>
+    <string name="diagnostics_safe_next">Safe mode on next start</string>
+    <string name="diagnostics_safe_next_hint">The next start opens safe mode, where you can copy your library and start without what the app does on its own as it opens.</string>
+    <string name="diagnostics_crash_test">Test safe mode</string>
+    <string name="diagnostics_crash_test_hint">Closes the app now and on its next 3 starts, so the start after them opens safe mode. Only in builds for testing.</string>
 
     <!-- Browse hub -->
     <string name="browse_tab_sources">Sources</string>

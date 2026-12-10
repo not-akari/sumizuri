@@ -2,6 +2,7 @@ package com.sumizuri.app.ui.kit.image
 
 import coil3.decode.ImageSource
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.log.StartGuard
 import java.io.File
 
 // The pixels of a picture, four bytes each in the order red, green, blue and alpha, the colors already multiplied by alpha.
@@ -13,7 +14,8 @@ internal object AvifNative {
 
     // The pixels of the file, or null when it cannot be read or the reader did not come with the app.
     fun read(file: ByteArray): AvifPixels? {
-        if (!ready) return null
+        // Safe mode leaves the native reader out, in case a picture it reads is what closed the app.
+        if (StartGuard.safe || !ready) return null
         val size = IntArray(2)
         val rgba = runCatching { decode(file, size) }.getOrNull() ?: return null
         return AvifPixels(size[0], size[1], rgba)

@@ -12,6 +12,7 @@ import coil3.request.allowHardware
 import coil3.size.Size
 import coil3.toBitmap
 import com.sumizuri.app.AndroidApp
+import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.navigation.AppLinks
@@ -77,17 +78,20 @@ private const val ContinueCoverWidth = 144
 private const val NewsCoverWidth = 96
 private const val PosterCoverWidth = 360
 
+// The open profile, or none while safe mode keeps the library closed, which the widgets then show as locked.
+private fun openLibrary(): AppContainer? = if (StartGuard.holding.value) null else AndroidApp.profiles().container.value
+
 // Reads what the widgets show from the open profile, with the same hiding the app does: nothing while it is locked, and no titles for adults while they are hidden.
 object WidgetFeed {
     // Whether the app is locked, which the previews of the widgets follow too.
     suspend fun locked(): Boolean = withContext(Dispatchers.IO) {
-        WidgetReads.locked(AndroidApp.profiles().container.value)
+        openLibrary()?.let { WidgetReads.locked(it) } ?: true
     }
 
     suspend fun continueFeed(context: Context, most: Int): ContinueFeed = withContext(Dispatchers.IO) {
-        val container = AndroidApp.profiles().container.value
+        val container = openLibrary()
         val head = getString(Res.string.library_continue)
-        if (WidgetReads.locked(container)) {
+        if (container == null || WidgetReads.locked(container)) {
             return@withContext ContinueFeed(true, head, getString(Res.string.lock_title), emptyList())
         }
         val items = WidgetReads.reading(container, most).mapIndexed { index, (title, line) ->
@@ -102,8 +106,8 @@ object WidgetFeed {
     }
 
     suspend fun yearFeed(): YearFeed = withContext(Dispatchers.IO) {
-        val container = AndroidApp.profiles().container.value
-        if (WidgetReads.locked(container)) {
+        val container = openLibrary()
+        if (container == null || WidgetReads.locked(container)) {
             return@withContext YearFeed(true, getString(Res.string.lock_title), emptyList(), emptyMap(), 0)
         }
         val stats = WidgetReads.stats(container)
@@ -118,11 +122,11 @@ object WidgetFeed {
 
     // The compact list has no covers, so it does not read them.
     suspend fun newsFeed(context: Context, most: Int, covers: Boolean = true): NewsFeed = withContext(Dispatchers.IO) {
-        val container = AndroidApp.profiles().container.value
+        val container = openLibrary()
         val head = getString(Res.string.nav_updates)
         val check = getString(Res.string.shortcut_refresh)
         val busy = getString(Res.string.notice_checking)
-        if (WidgetReads.locked(container)) {
+        if (container == null || WidgetReads.locked(container)) {
             return@withContext NewsFeed(true, head, getString(Res.string.lock_title), 0, check, busy, emptyList())
         }
         val library = container.library

@@ -44,6 +44,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.compose.LocalPlatformContext
+import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.core.perf.PerfOverlay
 import com.sumizuri.app.core.perf.PerfWatch
 import com.sumizuri.app.core.perf.reportActivity
@@ -239,7 +240,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
             val place by navigation.state.collectAsStateWithLifecycle()
             // The screen a performance warning names.
             LaunchedEffect(place.top, place.tab) { PerfWatch.screen = place.top?.let { it::class.simpleName } ?: place.tab.name }
-            LaunchedEffect(navigation) { navigation.restore(container.settings.flag(SettingKey.ReopenPlace, false).first(), container.settings.navTabs().first().start) }
+            LaunchedEffect(navigation) { navigation.restore(container.settings.flag(SettingKey.ReopenPlace, false).first() && !StartGuard.safe,container.settings.navTabs().first().start) }
             val scope = rememberCoroutineScope()
             val libraryPrefs by container.libraryPrefs.prefs.collectAsStateWithLifecycle(LibraryPrefs())
             val navTabs by remember(container) { container.settings.navTabs() }.collectAsStateWithLifecycle(NavTabs())

@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.ImageLoader
+import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.core.perf.FrameActivity
 import com.sumizuri.app.core.perf.Perf
 import com.sumizuri.app.core.perf.PerfWatch
@@ -63,6 +64,8 @@ private suspend fun awaitQuiet() {
 // What the app does on its own while it is open: the checks for new chapters and new versions of sources, the plan of the check while it is closed, the question about notices, and the watch over its speed.
 @Composable
 internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
+    // Safe mode runs none of it, in case one of them is what closed the app.
+    if (StartGuard.safe) return
     // Looks for new chapters of the titles in the library when the app opens. Where nothing else tells about them, the app shows the notice itself.
     LaunchedEffect(container) {
         delay(StartQuietMs.milliseconds)
