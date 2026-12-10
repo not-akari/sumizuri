@@ -57,6 +57,7 @@ import com.sumizuri.app.shared.resources.bookmark_add
 import com.sumizuri.app.shared.resources.bookmark_remove
 import com.sumizuri.app.shared.resources.chapter_locked
 import com.sumizuri.app.shared.resources.chapter_locked_left
+import com.sumizuri.app.shared.resources.chapter_locked_paid
 import com.sumizuri.app.shared.resources.title_mark_read
 import com.sumizuri.app.shared.resources.title_mark_unread
 import com.sumizuri.app.shared.resources.title_up_next
@@ -279,8 +280,7 @@ private const val LockedAlpha = 0.72f
 private fun LockPill(lock: ChapterLock) {
     val colors = MaterialTheme.colorScheme
     Text(
-        lock.left?.let { stringResource(Res.string.chapter_locked_left, it) }
-            ?: stringResource(Res.string.chapter_locked),
+        lockPillText(lock),
         Modifier
             .clip(RoundedCornerShape(50))
             .background(softFill(strong = true))
@@ -290,4 +290,13 @@ private fun LockPill(lock: ChapterLock) {
         color = colors.primary,
         maxLines = 1,
     )
+}
+
+// The words on the pill of a locked chapter: the time left, else the price, else that it is paid, else only that it is locked.
+@Composable
+fun lockPillText(lock: ChapterLock): String = when {
+    lock.left != null -> stringResource(Res.string.chapter_locked_left, lock.left)
+    lock.cost != null -> stringResource(Res.string.chapter_locked_left, lock.cost)
+    lock.paid -> stringResource(Res.string.chapter_locked_paid)
+    else -> stringResource(Res.string.chapter_locked)
 }
