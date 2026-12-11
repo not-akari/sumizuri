@@ -87,7 +87,7 @@ internal class ChapterPlaces(private val db: AppDatabase) {
     private suspend fun skipping(ref: ChapterRef): ((ChapterSlot) -> Boolean)? {
         val settings = db.settings()
         val skipRead = settings.get(SettingKey.ReaderSkipRead) == "true"
-        val skipFiltered = settings.get(SettingKey.ReaderSkipFiltered) == "true"
+        val skipFiltered = settings.get(SettingKey.ReaderSkipFiltered) != "false"
         if (!skipRead && !skipFiltered) return null
         val read = db
             .progress()

@@ -99,8 +99,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     val skipCompleted: StateFlow<Boolean> = repository
         .flag(
             SettingKey.UpdateSkipCompleted,
-            false,
-        ).stateIn(viewModelScope, SharingStarted.Eagerly, false)
+            true,
+        ).stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     val skipNotStarted: StateFlow<Boolean> = repository
         .flag(
