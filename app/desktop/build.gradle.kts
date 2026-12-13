@@ -161,8 +161,8 @@ compose.desktop {
         jvmArgs("-XX:+ExplicitGCInvokesConcurrent")
         // The heap is given back to the system once more than a quarter of it is free, and kept at least a tenth larger than what is in use, so a quiet app does not hold on to the room its busy moments needed.
         jvmArgs("-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=25")
-        // Skia keeps up to 256 MB of pictures ready on the graphics card by default, which on a computer without a card of its own is taken from the memory. A smaller store is plenty for covers and pages.
-        jvmArgs("-Dskiko.gpu.resourceCacheLimit=96m")
+        // Skia keeps up to 256 MB of pictures ready on the graphics card by default, which on a computer without a card of its own is taken from the memory. A smaller store is plenty for covers and pages on Windows and Linux. A Mac keeps the default, as its sharp screens draw four times the pixels, so the same covers fill the smaller store and are sent to the graphics chip again while a list scrolls.
+        if (!System.getProperty("os.name").lowercase().contains("mac")) jvmArgs("-Dskiko.gpu.resourceCacheLimit=96m")
 
         // The release drops the code of its libraries that nothing calls, which makes the installer, the first start and the archive of classes smaller. Names are never changed, and the libraries that reach their code by name are kept whole, as the rules list.
         buildTypes.release.proguard {
@@ -268,7 +268,9 @@ tasks.withType<AbstractJLinkTask>().configureEach {
 // The installed app reads the archive of its own classes from next to its files once the app has made it in the background. Java is never asked to make one while the app runs, as that made the whole first run after an update many times slower. It is added once Compose has set the options of the app, which would replace it otherwise.
 afterEvaluate {
     tasks.withType<AbstractJPackageTask>().configureEach {
-        launcherJvmArgs.addAll("-XX:SharedArchiveFile=\$APPDIR/sumizuri.jsa", "-splash:\$APPDIR/resources/splash.png")
+        // A Mac bundle is signed and must not change after, so a Mac never makes the archive of the app and uses the one of the runtime.
+        if (!System.getProperty("os.name").lowercase().contains("mac")) launcherJvmArgs.add("-XX:SharedArchiveFile=\$APPDIR/sumizuri.jsa")
+        launcherJvmArgs.add("-splash:\$APPDIR/resources/splash.png")
         // A Linux package installs where only root can write, so its own install script makes the archive, and its removal script takes it away. The folder of the scripts is named after the one Compose gives, and the packager takes the last.
         if (System.getProperty("os.name").lowercase().contains("linux")) {
             freeArgs.addAll("--resource-dir", file("packaging/linux").absolutePath)

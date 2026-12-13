@@ -8,7 +8,6 @@ import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.sumizuri.app.source.host.net.ImageHost
 import io.ktor.client.HttpClient
-import okio.FileSystem
 
 // One network client for the covers and the pages, so pictures from the same site reuse their connections.
 private val pictureClient = lazy { HttpClient() }
@@ -40,7 +39,7 @@ fun coverImageLoader(
     }.diskCache {
         DiskCache
             .Builder()
-            .directory(FileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve("sumizuri_covers"))
+            .directory(imageCacheRoot().resolve("sumizuri_covers"))
             .maxSizeBytes(diskMegabytes * 1024L * 1024)
             .build()
     }.build()
@@ -56,7 +55,7 @@ fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: 
     .diskCache {
         DiskCache
             .Builder()
-            .directory(FileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve("sumizuri_pages"))
+            .directory(imageCacheRoot().resolve("sumizuri_pages"))
             .maxSizeBytes(diskMegabytes * 1024L * 1024)
             .build()
     }.build()

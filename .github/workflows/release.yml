@@ -313,8 +313,8 @@ jobs:
     # A run by hand has no start job, so the builds still run when it is skipped.
     if: ${{ !failure() && !cancelled() }}
     runs-on: macos-latest
-    # The Release build of the framework studies the whole app at once, which takes a long time on a Mac of GitHub.
-    timeout-minutes: 120
+    # The Release build of the framework studies the whole app and all its libraries at once, which takes well over an hour on a Mac of GitHub.
+    timeout-minutes: 180
     permissions:
       contents: write
     steps:
@@ -337,8 +337,8 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           printf 'app.version=%s\norg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx1g\n' "$VERSION" >> ~/.gradle/gradle.properties
-          # Optimizing the whole app across all its libraries at once took over an hour, so each library is built once into a cache and the release link only optimizes the app. Kotlin calls this experimental and says the app may run a little slower. The time of each step of the build goes in the log.
-          printf 'kotlin.native.binary.enableReleaseBinaryCache=true\nkotlin.internal.native.enableReleaseBinaryCache=true\nnative.profilePhases=true\n' >> ~/.gradle/gradle.properties
+          # The time of each step of the build goes in the log. The release cache of each library is not used, as it stops Kotlin optimizing the app and its libraries together, which costs speed in every frame.
+          printf 'native.profilePhases=true\n' >> ~/.gradle/gradle.properties
       # Homebrew would update its whole list first, which takes minutes, and XcodeGen does not need the newest one.
       - name: Install XcodeGen
         env:

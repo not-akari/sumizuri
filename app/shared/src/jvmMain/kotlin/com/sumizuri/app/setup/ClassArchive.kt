@@ -35,6 +35,8 @@ private interface Kernel32Priority : Library {
 // The archive of the classes of the installed app, which lets Java start them without reading and checking each one, so the app and every page open quickly. Java only writes one while the app runs very slowly, so it is made in the background after an install or update, at the lowest priority, and used from the next start on.
 object ClassArchive {
     fun makeLater() {
+        // A Mac app is a signed bundle that must not change, so it keeps the archive of the runtime that comes inside it.
+        if (System.getProperty("os.name").lowercase().contains("mac")) return
         val appDir = System.getProperty("compose.application.resources.dir")?.let { File(it).parentFile } ?: return
         val java = javaOf(appDir) ?: return
         val archive = File(appDir, Name)
