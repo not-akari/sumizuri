@@ -2,6 +2,7 @@
 
 package com.sumizuri.app
 
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeUIViewController
 import com.sumizuri.app.core.AppBuild
 import com.sumizuri.app.core.log.AppLog
@@ -10,6 +11,7 @@ import com.sumizuri.app.core.log.IosLogSink
 import com.sumizuri.app.core.log.LogFile
 import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.core.perf.PerfWatch
+import com.sumizuri.app.core.perf.markUiThread
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.profile.ProfileHost
@@ -145,6 +147,7 @@ object IosApp {
     fun start() {
         if (started) return
         started = true
+        markUiThread()
         // The log also goes to a file, so what happened can be read when the phone was not on a computer.
         val logFile = LogFile(appFolder().toPath(), IosLogSink())
         AppLog.sink = logFile
@@ -213,8 +216,11 @@ object IosApp {
     }
 }
 
-// The screen the project in iosApp shows.
+// The screen the project in iosApp shows. Each frame is put together for the graphics chip on a thread of its own, which leaves the main thread more of each frame. A start that opens on the rescue page, asked for or after the app ended early three times, draws the plain way, in case that ever goes wrong on some iPhone.
+@OptIn(ExperimentalComposeUiApi::class)
 fun MainViewController(): UIViewController {
     IosApp.start()
-    return ComposeUIViewController { StartGate { App(IosApp.profiles) } }
+    return ComposeUIViewController(configure = { parallelRendering = !StartGuard.holding.value }) {
+        StartGate { App(IosApp.profiles) }
+    }
 }

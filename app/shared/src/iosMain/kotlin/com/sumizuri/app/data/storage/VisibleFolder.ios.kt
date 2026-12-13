@@ -21,15 +21,13 @@ actual fun visibleFolder(): Path? = NSFileManager.defaultManager
     )?.path
     ?.toPath()
 
-// Moves the local files and the backups of older versions, which were kept where the Files app cannot see them, into the Documents folder, and makes the folders of local files so the person sees where to put them.
+// Moves the local files and the backups of older versions, which were kept where the Files app cannot see them, into the Documents folder. The folders of local files are made only once a local source is opened or files are added to it.
 fun bringIntoSight(app: Path) {
     val shown = visibleFolder() ?: return
     runCatching {
         moveChildren(app / "local", shown / "Local")
         moveChildren(app / "backups", shown / "Backups")
         moveChildren(app / "profiles" / "backups", shown / "Backups")
-        FileSystem.SYSTEM.createDirectories(shown / "Local" / "Manga")
-        FileSystem.SYSTEM.createDirectories(shown / "Local" / "Novels")
     }.onFailure { AppLog.warn("storage", "the files could not be moved into the Documents folder, ${it.message}") }
 }
 

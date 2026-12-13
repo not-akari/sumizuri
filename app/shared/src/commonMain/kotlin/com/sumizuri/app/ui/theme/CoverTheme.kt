@@ -57,9 +57,9 @@ fun CoverTheme(coverUrl: String?, content: @Composable () -> Unit) {
     // The background under it is hidden only when nothing else shows it, which the tabs at the side do.
     if (ownBackground && LocalSideNavWidth.current == 0.dp) HideBackdropBehind()
     CompositionLocalProvider(LocalThemeSpec provides pageSpec, LocalCoverPalette provides palette) {
-        MaterialTheme(colorScheme = scheme, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
-            // The page fades into the colors of its cover as one picture, so it is not built again for every step.
-            ThemeFade(scheme, spread = false) {
+        // The page fades into the colors of its cover as one picture, so it is not built again for every step.
+        ThemeFade(scheme, scheme, spread = false) { shown ->
+            MaterialTheme(colorScheme = shown, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
                 Surface(
                     Modifier.fillMaxSize().then(
                         if (ownBackground) Modifier.ambientBackground(onPage = true) else Modifier,

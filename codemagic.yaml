@@ -49,9 +49,9 @@ workflows:
           # Share the release version with the Xcode build below.
           echo "SUMIZURI_VERSION=$VERSION" >> "$CM_ENV"
           echo "SUMIZURI_VERSION_CODE=$VERSION_CODE" >> "$CM_ENV"
-          # The Gradle build phase of Xcode runs without the release arguments, so the version goes in the Gradle settings of the user of the machine, which is thrown away after the run, like the release workflow does. The Mac gives Gradle most of its memory for the Release build of the framework, which studies the whole app at once, and each library is built once into a cache so the release link only optimizes the app.
+          # The Gradle build phase of Xcode runs without the release arguments, so the version goes in the Gradle settings of the user of the machine, which is thrown away after the run, like the release workflow does. The Mac gives Gradle most of its memory for the Release build of the framework, which studies the whole app at once. The testers get the fastest framework: made for speed rather than size, and optimized across all its libraries at once, without the cache of libraries that Kotlin says may make the app a little slower. That build is long, and the faster Mac here should finish it within the limit above.
           mkdir -p "$HOME/.gradle"
-          printf 'app.version=%s\napp.versionCode=%s\norg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx1g\nkotlin.native.binary.enableReleaseBinaryCache=true\nkotlin.internal.native.enableReleaseBinaryCache=true\n' "$VERSION" "$VERSION_CODE" >> "$HOME/.gradle/gradle.properties"
+          printf 'app.version=%s\napp.versionCode=%s\norg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx1g\nnative.fullSpeed=true\n' "$VERSION" "$VERSION_CODE" >> "$HOME/.gradle/gradle.properties"
       - name: Make the Xcode project
         script: |
           set -eu

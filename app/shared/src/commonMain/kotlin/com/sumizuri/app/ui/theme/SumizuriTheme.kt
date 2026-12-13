@@ -1,8 +1,10 @@
 package com.sumizuri.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -39,13 +41,28 @@ fun SumizuriTheme(
     }
     val scheme = remember(spec, dark) { spec.colorScheme(dark) }
     val shapes = remember(spec.shapes) { spec.shapes.toMaterial() }
-    CompositionLocalProvider(LocalThemeSpec provides spec) {
-        MaterialTheme(colorScheme = scheme, shapes = shapes, typography = themedTypography(spec.options.typography)) {
+    val look = remember(spec, scheme, shapes) { ThemeLook(spec, scheme, shapes) }
+    // A change of colors spreads out from the old ones. A TV changes its look with ink over the screen instead, since a picture of the screen is not a true copy on Android.
+    if (fade && !LocalTv.current) {
+        ThemeFade(scheme, look) { shown -> Themed(shown, content) }
+    } else {
+        Themed(look, content)
+    }
+}
+
+// What a look is made of, applied together, so a change of colors can hold all of it back for a moment.
+private class ThemeLook(val spec: AppThemeSpec, val scheme: ColorScheme, val shapes: Shapes)
+
+@Composable
+private fun Themed(look: ThemeLook, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalThemeSpec provides look.spec) {
+        MaterialTheme(
+            colorScheme = look.scheme,
+            shapes = look.shapes,
+            typography = themedTypography(look.spec.options.typography),
+        ) {
             // Text that is not on a Material surface takes the color of the page text, since the default would be black.
-            CompositionLocalProvider(LocalContentColor provides scheme.onBackground) {
-                // A TV changes its look with ink over the screen instead, since a picture of the screen is not a true copy on Android.
-                if (fade && !LocalTv.current) ThemeFade(scheme, content = content) else content()
-            }
+            CompositionLocalProvider(LocalContentColor provides look.scheme.onBackground, content = content)
         }
     }
 }

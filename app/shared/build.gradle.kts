@@ -19,6 +19,14 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+// Asked for with -Pcompose.reports, the Compose compiler writes which screens can skip work and which types it cannot trust to stay the same.
+composeCompiler {
+    if (providers.gradleProperty("compose.reports").isPresent) {
+        reportsDestination = layout.buildDirectory.dir("compose-reports")
+        metricsDestination = layout.buildDirectory.dir("compose-reports")
+    }
+}
+
 kotlin {
     jvm()
 
@@ -38,10 +46,14 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
-            // A release build is made for size, which Kotlin says also cuts its build time, as the full speed build of the whole app grew past an hour on a Mac of GitHub.
-            if (buildType == NativeBuildType.RELEASE) binaryOption("smallBinary", "true")
+            // A release build is made for size, which Kotlin says also cuts its build time, as the full speed build of the whole app grew past an hour on a Mac of GitHub. Size costs speed in every frame, so a build given native.fullSpeed, as the TestFlight one is, is made for speed instead.
+            if (buildType == NativeBuildType.RELEASE && !providers.gradleProperty("native.fullSpeed").isPresent) {
+                binaryOption("smallBinary", "true")
+            }
             // Asked for by the release job, the compiler tells how long each of its steps took.
             if (providers.gradleProperty("native.profilePhases").isPresent) freeCompilerArgs += "-Xprofile-phases"
+            // Asked for by a build made to be traced in Instruments, each pause of the collector shows up there. It is never shipped.
+            if (providers.gradleProperty("native.signposts").isPresent) binaryOption("enableSafepointSignposts", "true")
         }
     }
 
