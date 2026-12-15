@@ -1,5 +1,6 @@
 package com.sumizuri.app.core.log
 
+import com.sumizuri.app.core.quietly
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.ReportUnhandledExceptionHook
 import kotlin.native.processUnhandledException
@@ -11,7 +12,7 @@ import kotlin.native.terminateWithUnhandledException
 internal actual fun installCrashHook(onCrash: (Throwable) -> Unit) {
     var before: ReportUnhandledExceptionHook? = null
     before = setUnhandledExceptionHook { error ->
-        runCatching { onCrash(error) }
+        quietly { onCrash(error) }
         before?.invoke(error)
     }
 }
