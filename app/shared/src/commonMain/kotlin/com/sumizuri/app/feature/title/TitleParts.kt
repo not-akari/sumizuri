@@ -62,4 +62,5 @@ internal fun Chapter.toItem() = ChapterItem(
     language = language,
     volume = volume,
     tags = tags,
+    thumbnailUrl = thumbnailUrl,
 )

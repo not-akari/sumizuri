@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.OpeningStyle
 import com.sumizuri.app.core.DeviceFeatures
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.model.TitleNames
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsViewModel
@@ -29,6 +30,8 @@ import com.sumizuri.app.shared.resources.opening_style
 import com.sumizuri.app.shared.resources.page_motion
 import com.sumizuri.app.shared.resources.page_stagger
 import com.sumizuri.app.shared.resources.page_stagger_hint
+import com.sumizuri.app.shared.resources.settings_anilist_names
+import com.sumizuri.app.shared.resources.settings_anilist_names_hint
 import com.sumizuri.app.shared.resources.settings_compact_lists
 import com.sumizuri.app.shared.resources.settings_compact_lists_hint
 import com.sumizuri.app.shared.resources.settings_home_parts
@@ -49,8 +52,14 @@ import com.sumizuri.app.shared.resources.settings_title_beside
 import com.sumizuri.app.shared.resources.settings_title_beside_full
 import com.sumizuri.app.shared.resources.settings_title_beside_hint
 import com.sumizuri.app.shared.resources.settings_title_beside_small
+import com.sumizuri.app.shared.resources.settings_title_names
+import com.sumizuri.app.shared.resources.settings_title_names_hint
 import com.sumizuri.app.shared.resources.settings_title_split
 import com.sumizuri.app.shared.resources.settings_title_split_hint
+import com.sumizuri.app.shared.resources.title_names_english
+import com.sumizuri.app.shared.resources.title_names_original
+import com.sumizuri.app.shared.resources.title_names_romanized
+import com.sumizuri.app.shared.resources.title_names_source
 import com.sumizuri.app.shared.resources.web_in_app
 import com.sumizuri.app.shared.resources.web_in_app_hint
 import com.sumizuri.app.ui.kit.card.ListChevron
@@ -62,6 +71,7 @@ import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import com.sumizuri.app.ui.language.AppLanguage
 import com.sumizuri.app.ui.motion.PageMotion
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // The page for how the app is laid out and moves: the language, the tabs and the top of the library, how dense lists are and how a title page looks, where the app opens and where sites open, and the motion. The settings a device cannot use are left out on it.
@@ -91,17 +101,37 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
         container.settings.flag(SettingKey.TitleCoverBeside, false)
     }.collectAsStateWithLifecycle(false)
     val navTabs by remember(container) { container.settings.navTabs() }.collectAsStateWithLifecycle(NavTabs())
+    val titleNames by remember(container) {
+        container.settings.text(SettingKey.TitleNames)
+    }.collectAsStateWithLifecycle(null)
+    val aniListNames by remember(container) {
+        container.settings.flag(SettingKey.AniListNames, true)
+    }.collectAsStateWithLifecycle(true)
     val scope = rememberCoroutineScope()
     SettingsPageFrame(Res.string.settings_layout, onBack, subtitle = Res.string.settings_layout_hint, onReset = {
         container.settings.resetInterface()
     }) {
-        // The language needs no heading over it, since its own name says it.
+        // The languages need no heading over them, since their own names say it: the one of the app, and the one titles are named in.
         SettingsSection {
             padded {
                 ChoiceSetting(Res.string.settings_language, AppLanguage.entries, language, {
                     it.nativeName
                         ?: stringResource(Res.string.settings_language_system)
                 }) { settings.onLanguage(it) }
+            }
+            padded {
+                ChoiceSetting(
+                    Res.string.settings_title_names,
+                    TitleNames.entries,
+                    TitleNames.of(titleNames),
+                    { stringResource(titleNamesLabel(it)) },
+                    hint = Res.string.settings_title_names_hint,
+                ) { pick -> scope.launch { container.settings.setText(SettingKey.TitleNames, pick.key) } }
+            }
+            padded {
+                SwitchSetting(Res.string.settings_anilist_names, aniListNames, { on ->
+                    scope.launch { container.settings.setFlag(SettingKey.AniListNames, on) }
+                }, Res.string.settings_anilist_names_hint)
             }
         }
         // What is around every page: the tabs and the sections at the top of the library.
@@ -218,4 +248,12 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
             }
         }
     }
+}
+
+// The name of each choice of title names.
+private fun titleNamesLabel(names: TitleNames): StringResource = when (names) {
+    TitleNames.Source -> Res.string.title_names_source
+    TitleNames.English -> Res.string.title_names_english
+    TitleNames.Romanized -> Res.string.title_names_romanized
+    TitleNames.Original -> Res.string.title_names_original
 }

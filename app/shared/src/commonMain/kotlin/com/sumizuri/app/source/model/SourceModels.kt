@@ -1,11 +1,14 @@
 package com.sumizuri.app.source.model
 
+import com.sumizuri.app.data.model.AltName
 import kotlinx.serialization.Serializable
 
 // A title as a source lists it.
 data class SourceEntry(
     val url: String,
     val title: String,
+    // The other names the source gives the title, in other languages or scripts.
+    val altNames: List<AltName> = emptyList(),
     val coverUrl: String? = null,
     val bannerUrl: String? = null,
     val author: String? = null,
@@ -49,6 +52,8 @@ data class SourceChapter(
     val season: String? = null,
     val seasonName: String? = null,
     val seasonCoverUrl: String? = null,
+    // The picture of the chapter itself, such as the cover of a volume.
+    val thumbnailUrl: String? = null,
 )
 
 // One round of chapter dates, by the address of each chapter, and the work the source says is left.

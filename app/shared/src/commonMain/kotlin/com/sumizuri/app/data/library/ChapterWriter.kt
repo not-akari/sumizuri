@@ -27,7 +27,8 @@ internal class ChapterWriter(private val db: AppDatabase) {
         val fresh = chapters.indices.filter { chapters[it].url !in saved }
         if (chapters.any { it.season != null }) keepSeasons(titleId, chapters, saved)
         if (chapters.any {
-                groupOf(it) != null || it.language != null || it.volume != null || it.tags.isNotEmpty()
+                groupOf(it) != null || it.language != null || it.volume != null || it.tags.isNotEmpty() ||
+                    it.thumbnailUrl != null
             }
         ) {
             keepCredits(titleId, chapters, saved)
@@ -54,6 +55,7 @@ internal class ChapterWriter(private val db: AppDatabase) {
                     language = chapter.language,
                     volume = chapter.volume,
                     tags = chapterTagsText(chapter.tags),
+                    thumbnailUrl = chapter.thumbnailUrl,
                 )
             },
         )
@@ -123,7 +125,7 @@ internal class ChapterWriter(private val db: AppDatabase) {
                     was.scanlator != groupOf(
                         chapter,
                     ) || was.language != chapter.language || was.volume != chapter.volume ||
-                        was.tags != chapterTagsText(chapter.tags)
+                        was.tags != chapterTagsText(chapter.tags) || was.thumbnailUrl != chapter.thumbnailUrl
                     )
         }
         if (changed.isEmpty()) return
@@ -136,6 +138,7 @@ internal class ChapterWriter(private val db: AppDatabase) {
                     chapter.language,
                     chapter.volume,
                     chapterTagsText(chapter.tags),
+                    chapter.thumbnailUrl,
                 )
             }
         }

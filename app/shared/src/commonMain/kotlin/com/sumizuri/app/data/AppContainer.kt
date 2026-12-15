@@ -20,6 +20,7 @@ import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.DownloadFiles
 import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.download.downloadFolder
+import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.CategoryRepository
 import com.sumizuri.app.data.library.ChapterCarry
 import com.sumizuri.app.data.library.CoverFiles
@@ -33,6 +34,7 @@ import com.sumizuri.app.data.local.localFolder
 import com.sumizuri.app.data.migration.MigrationPrefsRepository
 import com.sumizuri.app.data.migration.MigrationSession
 import com.sumizuri.app.data.migration.TitleMigration
+import com.sumizuri.app.data.model.TitleNames
 import com.sumizuri.app.data.net.SiteKinds
 import com.sumizuri.app.data.security.AppLock
 import com.sumizuri.app.data.settings.CatalogRepository
@@ -44,6 +46,7 @@ import com.sumizuri.app.data.settings.PlayerPrefsRepository
 import com.sumizuri.app.data.settings.ReaderSettingsRepository
 import com.sumizuri.app.data.settings.SearchHistory
 import com.sumizuri.app.data.settings.SessionRepository
+import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.settings.ShowRulesRepository
 import com.sumizuri.app.data.settings.ThemeRepository
@@ -77,6 +80,9 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import okio.FileSystem
 import kotlin.time.Duration.Companion.milliseconds
@@ -107,6 +113,9 @@ class AppContainer(
     // The covers of the seasons of anime from AniList, kept beside the cache of pictures.
     val episodeStills = EpisodeStills()
     val seasonCovers = SeasonCovers(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri_covers_meta")
+
+    // The other names of titles from AniList.
+    val altNames = AltNameLookup(database, library.edits)
     val session = SessionRepository(database)
     val reading = ReaderSettingsRepository(database)
 
@@ -228,6 +237,12 @@ class AppContainer(
         // Covers ask again with the headers a source fills from its settings once they change.
         shared.launch { FilledHeaders.bySource.collect { SourceReferers.filledBySource = it } }
         work.launch { repos.addOfficialOnce(settings) }
+        // While the names setting asks for a language and AniList may be asked, the titles of the library get their other names, slowly and once each.
+        work.launch {
+            combine(settings.text(SettingKey.TitleNames), settings.flag(SettingKey.AniListNames, true)) { names, on ->
+                on && TitleNames.of(names) != TitleNames.Source
+            }.distinctUntilChanged().collectLatest { wanted -> if (wanted) altNames.fillLibrary() }
+        }
         // The pictures of the pages last read sit beside the database of this profile.
         PageSnapshots.useFolder(snapshotFolder(databasePath))
         // Chapters that wait to be saved go on from where they were.

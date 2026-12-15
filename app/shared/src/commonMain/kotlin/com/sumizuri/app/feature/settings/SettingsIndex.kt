@@ -163,6 +163,8 @@ import com.sumizuri.app.shared.resources.settings_diagnostics
 import com.sumizuri.app.shared.resources.settings_home_parts
 import com.sumizuri.app.shared.resources.settings_language
 import com.sumizuri.app.shared.resources.settings_layout
+import com.sumizuri.app.shared.resources.settings_anilist_names
+import com.sumizuri.app.shared.resources.settings_title_names
 import com.sumizuri.app.shared.resources.settings_library_updates
 import com.sumizuri.app.shared.resources.settings_logs
 import com.sumizuri.app.shared.resources.settings_missing_sources
@@ -259,7 +261,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         add(page(SettingsGroup.Look, Icons.Outlined.Palette, stringResource(Res.string.settings_appearance), "${now.themeName} · $theme", listOf(Res.string.settings_theme, Res.string.settings_mode, Res.string.settings_oled, Res.string.settings_oled_glow, Res.string.theme_new, Res.string.theme_import), SettingsTarget.Appearance))
         if (appIconsShown && AppIcons.supported) add(page(SettingsGroup.Look, Icons.Outlined.AppShortcut, stringResource(Res.string.app_icon), stringResource(Res.string.app_icon_hint_short), emptyList(), SettingsTarget.AppIcon))
         if (HomeWidgets.offered.isNotEmpty()) add(page(SettingsGroup.Look, Icons.Outlined.Widgets, stringResource(Res.string.home_widgets_title), stringResource(Res.string.home_widgets_hint), HomeWidgets.offered.map { it.title }, SettingsTarget.Widgets))
-        add(page(SettingsGroup.Look, Icons.Outlined.Dashboard, stringResource(Res.string.settings_layout), "${now.language} · $navigation", listOf(Res.string.settings_language, Res.string.settings_compact_lists, Res.string.settings_reduce_motion, Res.string.page_motion, Res.string.page_stagger, Res.string.settings_nav_style, Res.string.settings_nav_labels, Res.string.nav_tabs_title, Res.string.settings_home_parts, Res.string.settings_nav_swipe, Res.string.settings_title_split, Res.string.settings_title_beside, Res.string.settings_reopen_place, Res.string.web_in_app, Res.string.opening_style), SettingsTarget.Layout))
+        add(page(SettingsGroup.Look, Icons.Outlined.Dashboard, stringResource(Res.string.settings_layout), "${now.language} · $navigation", listOf(Res.string.settings_language, Res.string.settings_title_names, Res.string.settings_anilist_names, Res.string.settings_compact_lists, Res.string.settings_reduce_motion, Res.string.page_motion, Res.string.page_stagger, Res.string.settings_nav_style, Res.string.settings_nav_labels, Res.string.nav_tabs_title, Res.string.settings_home_parts, Res.string.settings_nav_swipe, Res.string.settings_title_split, Res.string.settings_title_beside, Res.string.settings_reopen_place, Res.string.web_in_app, Res.string.opening_style), SettingsTarget.Layout))
 
         // Library: how it is shown, its shelves and its checks for new chapters.
         val displayItems = listOf(

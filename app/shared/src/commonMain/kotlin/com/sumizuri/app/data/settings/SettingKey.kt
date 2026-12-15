@@ -37,6 +37,9 @@ object SettingKey {
     // Whether the app opens on the page it was left on. Off, it opens on the library every time.
     const val ReopenPlace = "layout.reopenPlace"
 
+    // Which name every title shows: the one of its source, or its English, Latin letter or first language name when it has one.
+    const val TitleNames = "layout.titleNames"
+
     // Whether the search fields keep the searches typed in them.
     const val SearchHistory = "search.history"
 
@@ -132,6 +135,9 @@ object SettingKey {
 
     // Whether the seasons of an anime get their covers from AniList, found by the names of the seasons.
     const val AniListSeasonCovers = "cache.aniListSeasonCovers"
+
+    // Whether titles get their other names from AniList, found by the name they have.
+    const val AniListNames = "cache.aniListNames"
 
     // Whether the episodes of a video get a picture each, found by the names of the show and its seasons.
     const val EpisodePictures = "cache.episodePictures"

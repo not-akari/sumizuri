@@ -37,6 +37,9 @@ private const val ChapterCell = 170
 private const val SeasonCell = 220
 private const val WideSeasonCell = 320
 
+// The width a volume cover is given in a list by volume, so a row holds a few more covers than chapter cells.
+private const val VolumeCell = 120
+
 // One item of the chapters, with room kept free at its end when the page has a panel beside the chapters.
 private fun LazyListScope.room(key: Any, endInset: Dp, content: @Composable () -> Unit) {
     item(key = key) { Box(Modifier.padding(end = endInset, bottom = ItemGap)) { content() } }
@@ -74,10 +77,13 @@ internal fun LazyListScope.chapterSection(
         }
     }
     if (state.grid && model.missing.isNotEmpty()) room("chapters-missing", endInset) { MissingSummary(model.missing) }
+    // How many covers a row of a list by volume holds.
+    val coversPerRow = maxOf(3, columns * ChapterCell / VolumeCell)
     if (state.chapters.isEmpty()) {
         room("chapters-empty", endInset) {
             when {
-                state.loading -> ChapterSkeleton()
+                // A list by volume that is still coming shows the shape of its covers, so the switch does not jump from bars to cards.
+                state.loading -> ChapterSkeleton(covers = if (state.volumeSwitch == true) coversPerRow else 0)
 
                 state.error == null -> Text(
                     stringResource(Res.string.chapters_empty),
@@ -105,8 +111,11 @@ internal fun LazyListScope.chapterSection(
     val artOf: (ChapterItem) -> String? = { chapter ->
         if (model.art.isEmpty()) null else model.art[chapter.key]?.url ?: standInOf(chapter)
     }
-    if (state.grid) {
-        val rows = model.shown.chunked(columns)
+    // A list by volume with covers always shows them as a shelf of covers, as a volume is known by its cover.
+    val shelf = state.volumeSwitch == true && model.art.isNotEmpty()
+    if (state.grid || shelf) {
+        val perRow = if (shelf) coversPerRow else columns
+        val rows = model.shown.chunked(perRow)
         itemsIndexed(rows, key = { _, row -> row.first().key }) { _, row ->
             Row(
                 Modifier.animateItem().fillMaxWidth().padding(end = endInset, bottom = 10.dp),
@@ -127,6 +136,7 @@ internal fun LazyListScope.chapterSection(
                             calls.downloads?.let { RowDownload(state.downloads[chapter.id], it) },
                             model.art[chapter.key],
                             standInOf(chapter),
+                            title.kind,
                         )
                         continue
                     }
@@ -142,7 +152,7 @@ internal fun LazyListScope.chapterSection(
                         pictures = state.gridPictures && !state.preview,
                     )
                 }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     } else {

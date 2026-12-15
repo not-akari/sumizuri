@@ -10,6 +10,7 @@ import com.sumizuri.app.data.db.title.TitleKey
 import com.sumizuri.app.data.db.title.TitleOrigin
 import com.sumizuri.app.data.db.title.TitleRow
 import com.sumizuri.app.data.db.title.UnreadCount
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Chapter
 import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.data.model.ChapterSort
@@ -90,6 +91,9 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
             .map { rows -> rows.associate { it.id to it.enabled } }
             .shareHere()
 
+    // The sources that are on, the name every title shows, and the titles renamed by hand, which keep the name they were given.
+    private val look: Flow<TitleLook> = titleLook(db, sourcesOn).shareHere()
+
     // Which shelves each title is on, shared by every screen that shows shelves.
     private val memberships: Flow<Map<Long, Set<Long>>> =
         db
@@ -114,7 +118,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     // The titles of those sources.
     @OptIn(ExperimentalCoroutinesApi::class)
     fun unreachableTitles(): Flow<List<Title>> = unreachableSources.flatMapLatest { groups ->
-        combine(db.titles().observeLibraryOfSources(groups.map { it.sourceId }), sourcesOn) { rows, on -> rows.map { toTitle(it, null, on) } }
+        combine(db.titles().observeLibraryOfSources(groups.map { it.sourceId }), look) { rows, on -> rows.map { toTitle(it, null, on) } }
     }
 
     // The titles the person asked to leave out of the check for new chapters: the finished ones, the ones not started, and the ones with chapters still to read.
@@ -206,7 +210,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     // Those reads with the titles they were read in, whether the titles are in the library or were only opened to read a chapter, so the history shows every read and not only the ones of the library.
     @OptIn(ExperimentalCoroutinesApi::class)
     val readingTitles: Flow<Pair<List<UpdateRow>, List<Title>>> = readings.flatMapLatest { rows ->
-        combine(db.titles().observeByIds(rows.map { it.titleId }.distinct()), sourcesOn) { titleRows, on -> rows to titleRows.map { toTitle(it, null, on) } }
+        combine(db.titles().observeByIds(rows.map { it.titleId }.distinct()), look) { titleRows, on -> rows to titleRows.map { toTitle(it, null, on) } }
     }
 
     // Takes chapters out of the history without making them unread, and puts them back with the times they had.
@@ -218,10 +222,10 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         for ((id, at) in times) db.progress().setReadAt(id, at)
     }
 
-    fun title(id: Long): Flow<Title?> = combine(db.titles().observe(id), db.titles().observeUnreadCount(id), sourcesOn) { row, count, on -> row?.let { toTitle(it, count, on) } }
+    fun title(id: Long): Flow<Title?> = combine(db.titles().observe(id), db.titles().observeUnreadCount(id), look) { row, count, on -> row?.let { toTitle(it, count, on) } }
 
     fun chapters(titleId: Long): Flow<List<Chapter>> = db.chapters().observeOf(titleId).map { rows ->
-        rows.map { Chapter(it.id, it.number, it.name, it.publishedAt, it.read, it.bookmarked, it.readAt, it.position, it.season, it.seasonName, it.seasonCoverUrl, it.sourceOrder, it.scanlator, it.language, it.volume, chapterTags(it.tags)) }
+        rows.map { Chapter(it.id, it.number, it.name, it.publishedAt, it.read, it.bookmarked, it.readAt, it.position, it.season, it.seasonName, it.seasonCoverUrl, it.sourceOrder, it.scanlator, it.language, it.volume, chapterTags(it.tags), it.thumbnailUrl) }
     }
 
     // The chapters of a title in the order they are read, by the order the person chose for every title, so the reader and the player list them as the title page does.
@@ -265,6 +269,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
                 webUrl = entry.webUrl,
                 volumesId = entry.volumesId,
                 ageRating = entry.ageRating,
+                altNames = AltNames.write(entry.altNames),
             ),
         )
         if (existing != null && inLibrary) db.titles().setInLibrary(id, true, now)
@@ -373,11 +378,11 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     private fun <T> Flow<T>.shareHere(): Flow<T> = shareIn(scope, SharingStarted.WhileSubscribed(ShareKeepMs.milliseconds), replay = 1)
 
-    private fun withCounts(rows: Flow<List<TitleRow>>): Flow<List<Title>> = combine(rows, unread, sourcesOn) { titles, counts, on -> titles.map { toTitle(it, counts[it.id], on) } }
+    private fun withCounts(rows: Flow<List<TitleRow>>): Flow<List<Title>> = combine(rows, unread, look) { titles, counts, on -> titles.map { toTitle(it, counts[it.id], on) } }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun feed(rows: Flow<List<FeedRow>>): Flow<List<FeedItem>> = rows.flatMapLatest { feedRows ->
-        combine(db.titles().observeByIds(feedRows.map { it.titleId }.distinct()), sourcesOn) { titleRows, on ->
+        combine(db.titles().observeByIds(feedRows.map { it.titleId }.distinct()), look) { titleRows, on ->
             val byId = titleRows.associateBy { it.id }
             feedRows.mapNotNull { row ->
                 val title = byId[row.titleId]?.let { toTitle(it, null, on) } ?: return@mapNotNull null
@@ -389,3 +394,4 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
 // Keeps a list running once for every screen that watches it, and for a few seconds after the last one leaves, so going back and forth between screens does not ask the database again.
 private const val ShareKeepMs = 5_000L
+

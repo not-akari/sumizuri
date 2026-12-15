@@ -53,6 +53,7 @@ fun PreviewRoute(
             onToggleGridPictures = viewModel::onToggleGridPictures,
             onToggleDuplicates = viewModel::onToggleDuplicates,
             onSort = viewModel::onSort,
+            onHideFacets = viewModel::onHideFacets,
             onSwitchVolumes = viewModel::onSwitchVolumes,
             onToggleLibrary = { guard(entry.title, source.kind, -1L) { viewModel.onAdd(onSaved) } },
             onToggleFavorite = {},
