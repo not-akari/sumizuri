@@ -5,6 +5,7 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.quietly
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.shared.resources.Res
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -51,6 +52,8 @@ internal suspend fun showTrayNotice(head: String, text: String, onClick: () -> U
             tray.add(icon)
             icon.displayMessage(head, text, TrayIcon.MessageType.INFO)
             delay(TrayMs.milliseconds)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             AppLog.warn("updates", "the notice could not be shown, ${error.message}")
         } finally {

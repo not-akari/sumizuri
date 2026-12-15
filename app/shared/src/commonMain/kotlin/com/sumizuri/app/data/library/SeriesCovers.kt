@@ -9,6 +9,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
@@ -56,9 +57,14 @@ class SeriesCovers(private val folder: Path) {
             keptShows()[id]?.takeIf { it.poster != null || it.background != null }?.let { return it }
             recent[id]?.let { (at, found) -> if (nowMillis() - at < RecentMs) return found }
         }
-        val found = runCatching { ask(show.trim()) }
-            .onFailure { AppLog.warn(Tag, "season posters could not be looked up on TVmaze: ${it.message}") }
-            .getOrElse { return null }
+        val found = try {
+            ask(show.trim())
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            AppLog.warn(Tag, "season posters could not be looked up on TVmaze: ${error.message}")
+            return null
+        }
         lock.withLock {
             recent[id] = nowMillis() to found
             if (keep && found != null &&

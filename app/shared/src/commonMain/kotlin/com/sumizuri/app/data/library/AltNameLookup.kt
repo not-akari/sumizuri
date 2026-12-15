@@ -14,6 +14,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,21 +46,33 @@ class AltNameLookup(private val db: AppDatabase, private val edits: TitleEdits) 
     private fun lookedKey(titleId: Long) = "memo.names.$titleId"
 
     // Looks up the titles not looked up yet, a few in each request. A refusal stops the look, and the titles left are tried another time.
-    suspend fun fill(ids: List<Long>, pauseMs: Long = 0) = lock.withLock {
-        val left = ids.filter { db.settings().get(lookedKey(it)) == null }
-        for (batch in left.chunked(Batch)) {
-            val titles = batch.mapNotNull { id -> db.titles().get(id) }
-            if (titles.isEmpty()) continue
-            val found = runCatching { ask(titles.map { it.name to Kind.fromCode(it.kind) }) }.getOrElse {
-                AppLog.info(Tag, "AniList could not be asked for names: ${it.message}")
-                return@withLock
-            }
-            titles.forEachIndexed { index, title ->
-                found[index]?.let { edits.mergeAltNames(title.id, it, fromAniList = true) }
-                db.settings().put(SettingEntity(lookedKey(title.id), nowMillis().toString()))
-            }
+    suspend fun fill(ids: List<Long>, pauseMs: Long = 0) {
+        for (batch in notLooked(ids).chunked(Batch)) {
+            // Only one request is held back at a time, so a title opened while the whole library is looked up gets its names soon.
+            if (!lock.withLock { lookUp(notLooked(batch)) }) return
             if (pauseMs > 0) delay(pauseMs)
         }
+    }
+
+    private suspend fun notLooked(ids: List<Long>) = ids.filter { db.settings().get(lookedKey(it)) == null }
+
+    // Looks up a few titles in one request and keeps the names found, or says false when AniList could not be asked.
+    private suspend fun lookUp(ids: List<Long>): Boolean {
+        val titles = ids.mapNotNull { id -> db.titles().get(id) }
+        if (titles.isEmpty()) return true
+        val found = try {
+            ask(titles.map { it.name to Kind.fromCode(it.kind) })
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            AppLog.info(Tag, "AniList could not be asked for names: ${error.message}")
+            return false
+        }
+        titles.forEachIndexed { index, title ->
+            found[index]?.let { edits.mergeAltNames(title.id, it, fromAniList = true) }
+            db.settings().put(SettingEntity(lookedKey(title.id), nowMillis().toString()))
+        }
+        return true
     }
 
     // Looks up every title of the library not looked up yet, slowly, for when the names setting asks for a language.
