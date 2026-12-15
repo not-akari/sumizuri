@@ -77,10 +77,13 @@ internal fun LazyListScope.chapterSection(
         }
     }
     if (state.grid && model.missing.isNotEmpty()) room("chapters-missing", endInset) { MissingSummary(model.missing) }
+    // How many covers a row of a list by volume holds.
+    val coversPerRow = maxOf(3, columns * ChapterCell / VolumeCell)
     if (state.chapters.isEmpty()) {
         room("chapters-empty", endInset) {
             when {
-                state.loading -> ChapterSkeleton()
+                // A list by volume that is still coming shows the shape of its covers, so the switch does not jump from bars to cards.
+                state.loading -> ChapterSkeleton(covers = if (state.volumeSwitch == true) coversPerRow else 0)
 
                 state.error == null -> Text(
                     stringResource(Res.string.chapters_empty),
@@ -111,7 +114,7 @@ internal fun LazyListScope.chapterSection(
     // A list by volume with covers always shows them as a shelf of covers, as a volume is known by its cover.
     val shelf = state.volumeSwitch == true && model.art.isNotEmpty()
     if (state.grid || shelf) {
-        val perRow = if (shelf) maxOf(3, columns * ChapterCell / VolumeCell) else columns
+        val perRow = if (shelf) coversPerRow else columns
         val rows = model.shown.chunked(perRow)
         itemsIndexed(rows, key = { _, row -> row.first().key }) { _, row ->
             Row(

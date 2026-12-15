@@ -29,7 +29,6 @@ import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.browser.ChallengeSolver
 import com.sumizuri.app.source.model.CastMember
 import com.sumizuri.app.source.model.SourceCatalog
-import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.originIdOf
 import com.sumizuri.app.source.valueOrNull
@@ -80,7 +79,7 @@ class TitleViewModel(
 
     // The title whose chapters the list shows: this one, or the same title by volume, or by chapter for a list by volume. The page stays this title either way.
     private val listId = MutableStateFlow(titleId)
-    private var otherId: Long? = null
+    private val other = TitleOtherList(titleId, library, sync, FreshForMs)
 
     // True when this title is the list by volume of another saved title.
     private val isVolumes = MutableStateFlow(false)
@@ -215,7 +214,10 @@ class TitleViewModel(
             sourceName.value =
                 found?.name ?: origin?.let { ImportedSources.labelOf(it.sourceId) ?: originIdOf(it.sourceId) }
             // The comments tile shows when the code of the source says it has comments.
-            if (origin != null) isVolumes.value = library.mainOfVolumes(origin.sourceId, origin.externalId) != null
+            if (origin != null) {
+                isVolumes.value = library.mainOfVolumes(origin.sourceId, origin.externalId) != null
+                other.isVolumes = isVolumes.value
+            }
             val installed = found?.takeIf { it.enabled }
             if (origin != null && installed != null) {
                 val opened = manager.open(installed).valueOrNull()
@@ -247,11 +249,18 @@ class TitleViewModel(
             return
         }
         viewModelScope.launch {
-            val other = otherId ?: findOther()?.also { otherId = it } ?: return@launch
+            val otherId = other.find(state.value.title?.kind ?: Kind.Manga) ?: return@launch
             look.update { it.copy(selected = emptySet()) }
-            listId.value = other
+            listId.value = otherId
             VolumeViews.remember(titleId, true)
-            if (!sync.isFresh(other, FreshForMs)) refreshList(other)
+            val behind = other.running()
+            if (behind != null) {
+                loading.value = true
+                behind.join()
+                loading.value = false
+            } else if (!sync.isFresh(otherId, FreshForMs)) {
+                refreshList(otherId)
+            }
         }
     }
 
@@ -265,22 +274,6 @@ class TitleViewModel(
         }
     }
 
-    // The other list of this title: its volumes, or the title its volumes belong to.
-    private suspend fun findOther(): Long? {
-        val origin = library.origin(titleId) ?: return null
-        if (isVolumes.value) return library.mainOfVolumes(origin.sourceId, origin.externalId)
-        val volumesId = library.volumesIdOf(titleId).first() ?: return null
-        val entry = SourceEntry(url = volumesId, title = library.nameOf(titleId))
-        return library.savedId(origin.sourceId, entry)
-            ?: library.addFromSource(
-                origin.sourceId,
-                state.value.title?.kind ?: Kind.Manga,
-                entry,
-                emptyList(),
-                inLibrary = false,
-            )
-    }
-
     // Asks the source again for the list that is shown.
     fun onRefresh() = refreshList(listId.value)
 
@@ -290,7 +283,10 @@ class TitleViewModel(
         viewModelScope.launch {
             error.value = sync.refresh(id)
             loading.value = false
-            if (error.value == null) sync.fillDates(id)
+            if (error.value == null) {
+                sync.fillDates(id)
+                if (id == titleId) other.refreshBehind(viewModelScope) { listId.value }
+            }
         }
     }
 
