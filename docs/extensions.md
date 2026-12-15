@@ -156,11 +156,14 @@ return {
     status: 'ONGOING',
     tags: ['Slice of life'],
     webURL: 'https://library.example.com/titles/harbor-lights',
+    altTitles: [{ title: 'Minato no Akari', lang: 'ja-ro' }, { title: '港の灯り', lang: 'ja' }],
   },
 };
 ```
 
 `status` is one of `ONGOING`, `COMPLETED`, `HIATUS` or `CANCELLED`. You can also give `rating` as a number.
+
+`altTitles` is a list of the other names of the title. Each one is a name, or `{ title, lang }` with its language, such as `en`, `ja` or `ja-ro` for romaji. A person can choose to see every title by its English, romaji or first language name.
 
 ### 3.3 getChapters(mangaId)
 
@@ -255,6 +258,7 @@ Sumizuri runs the whole Inkstone format, with these differences:
 - A chapter name that ends with the lock label, such as `(Locked, unlocks in 5h 3m)`, shows as a locked chapter with the time it opens.
 - `referer` and `headers` on a title go with its cover. On the chapter details they go with its pages.
 - A subtitle track can have `format` and `offset`.
+- `altTitles` on `mangaInfo` shows as a line of other names under the title. A person can pick one, or show every title in one language.
 - `cast` on `mangaInfo` shows as a row of people on the title page. A person with a `feed` opens that list of the source when tapped.
 - `getChapterDates` is asked after the chapter list shows, up to 80 times, and the dates fill in as they come.
 - `hlsKey` on a video is used in place of the key at the address of the stream. It works on Android and on computers. The iPhone player only takes keys from the site, so there such a stream still does not play.

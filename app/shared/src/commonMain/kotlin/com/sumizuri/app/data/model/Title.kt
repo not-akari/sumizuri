@@ -25,9 +25,12 @@ data class Title(
     val chapterCount: Int = 0,
     // The youngest age the source says the title is for, or null when it does not rate titles one by one.
     val ageRating: Int? = null,
+    // The other names of the title, and the name it has saved, which is what is shown unless another name was picked.
+    val altNames: List<AltName> = emptyList(),
+    val savedName: String = name,
 ) {
-    // A colour for the painted cover, taken from the name so it never changes.
-    val hue: Float get() = name.fold(7) { sum, char -> sum * 31 + char.code }.mod(360).toFloat()
+    // A colour for the painted cover, taken from the saved name so it never changes, whichever name is shown.
+    val hue: Float get() = savedName.fold(7) { sum, char -> sum * 31 + char.code }.mod(360).toFloat()
 
     // How far the reader is through the title, from 0 to 1, or null while it has no chapters.
     val readPart: Float? get() = if (chapterCount >

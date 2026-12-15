@@ -5,10 +5,10 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-private const val TITLE_ROW = "SELECT id, name, kind, coverUrl, status, summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite, ageRating FROM title"
+private const val TITLE_ROW = "SELECT id, name, kind, coverUrl, status, summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite, ageRating, altNames FROM title"
 
 // The same without the summary, which is the longest text of a title and which no list shows. A library of tens of thousands of titles would otherwise hold it all in memory.
-private const val LIST_ROW = "SELECT id, name, kind, coverUrl, status, '' AS summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite, ageRating FROM title"
+private const val LIST_ROW = "SELECT id, name, kind, coverUrl, status, '' AS summary, author, genres, inLibrary, sourceId, rating, webUrl, addedAt, favorite, ageRating, altNames FROM title"
 
 @Dao
 interface TitleDao {
@@ -171,6 +171,12 @@ interface TitleDao {
 
     @Query("SELECT name FROM title WHERE id = :id")
     suspend fun nameOf(id: Long): String?
+
+    @Query("SELECT altNames FROM title WHERE id = :id")
+    suspend fun altNamesOf(id: Long): String?
+
+    @Query("UPDATE title SET altNames = :names WHERE id = :id AND altNames IS NOT :names")
+    suspend fun setAltNames(id: Long, names: String)
 
     @Query("SELECT id FROM title WHERE sourceId = :sourceId AND externalId = :externalId")
     suspend fun findId(sourceId: String, externalId: String): Long?

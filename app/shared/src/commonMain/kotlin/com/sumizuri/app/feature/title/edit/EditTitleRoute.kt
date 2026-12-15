@@ -80,7 +80,7 @@ private fun EditTitleScreen(title: Title, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val edited by remember(title.id) { edits.observeEdited(title.id) }.collectAsStateWithLifecycle(emptySet())
     val customCover by remember(title.id) { edits.observeCustomCover(title.id) }.collectAsStateWithLifecycle(false)
-    var name by rememberSaveable(title.id) { mutableStateOf(title.name) }
+    var name by rememberSaveable(title.id) { mutableStateOf(title.savedName) }
     var author by rememberSaveable(title.id) { mutableStateOf(title.author) }
     var summary by rememberSaveable(title.id) { mutableStateOf(title.summary) }
     var genres by rememberSaveable(title.id) { mutableStateOf(title.genres) }
@@ -88,7 +88,7 @@ private fun EditTitleScreen(title: Title, onBack: () -> Unit) {
     var searching by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     val dirty =
-        name != title.name || author != title.author || summary != title.summary || genres != title.genres ||
+        name != title.savedName || author != title.author || summary != title.summary || genres != title.genres ||
             status != title.status
     val pickImage = rememberImagePicker { bytes ->
         scope.launch { edits.setCustomCover(title.id, container.coverFiles.save(title.id, bytes)) }

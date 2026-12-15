@@ -1,6 +1,8 @@
 package com.sumizuri.app.source.engine
 
 import com.fleeksoft.ksoup.nodes.Entities
+import com.sumizuri.app.data.model.AltName
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.source.model.CastMember
 import com.sumizuri.app.source.model.ChapterDates
@@ -41,9 +43,11 @@ internal object ResultParser {
         val cover = text(info, "image") ?: text(outer, "image")
         val banner = text(info, "banner") ?: text(outer, "banner")
         PictureHeaders.put(listOfNotNull(cover, banner), pictureHeaders(info) + pictureHeaders(outer))
+        val title = plain(text(info, "title") ?: text(outer, "title")) ?: id
         return SourceEntry(
             url = id,
-            title = plain(text(info, "title") ?: text(outer, "title")) ?: id,
+            title = title,
+            altNames = altNames(info["altTitles"] ?: outer["altTitles"], title),
             coverUrl = cover,
             bannerUrl = banner,
             author = plain(text(info, "author") ?: text(outer, "author")),
@@ -56,6 +60,24 @@ internal object ResultParser {
             ageRating = (number(info, "ageRating") ?: number(outer, "ageRating"))?.toInt()?.takeIf { it > 0 },
             cast = cast(info["cast"] ?: outer["cast"], pictureHeaders(info) + pictureHeaders(outer)),
         )
+    }
+
+    // The other names of a title, an addition of Sumizuri. Each is a name, or an object with the name and its language, and the main title is left out.
+    private fun altNames(element: JsonElement?, title: String): List<AltName> {
+        val names = (element as? JsonArray).orEmpty().take(MaxAltNames).mapNotNull { item ->
+            when (item) {
+                is JsonPrimitive -> plain(item.content.trim())?.takeIf { it.isNotEmpty() }?.let { AltName(it) }
+
+                is JsonObject -> plain(
+                    (text(item, "title") ?: text(item, "name"))?.trim(),
+                )?.takeIf { it.isNotEmpty() }?.let {
+                    AltName(it, AltNames.languageOf(text(item, "lang") ?: text(item, "language")))
+                }
+
+                else -> null
+            }
+        }
+        return AltNames.distinct(names, title)
     }
 
     // The people of a title, up to the number a page has room for, with their photos loaded like the cover.
@@ -96,6 +118,7 @@ internal object ResultParser {
             season = text(item, "season"),
             seasonName = text(item, "seasonName"),
             seasonCoverUrl = text(item, "seasonCover"),
+            thumbnailUrl = text(item, "thumbnail")?.takeIf { it.startsWith("http://") || it.startsWith("https://") },
         )
     }
 
@@ -213,6 +236,9 @@ internal object ResultParser {
     }
 
     private const val MaxCast = 40
+
+    // The most other names a title keeps, as some sites list dozens.
+    private const val MaxAltNames = 30
 
     // The lock label of the format, such as (Locked, unlocks in 5h 3m), at the end of a chapter name.
     private val LockLabel = Regex("""\s*\(Locked, unlocks in ([^)]*)\)\s*$""", RegexOption.IGNORE_CASE)

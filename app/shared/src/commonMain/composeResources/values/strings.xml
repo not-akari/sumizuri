@@ -3882,4 +3882,19 @@
         <item quantity="one">%1$d paired device here</item>
         <item quantity="other">%1$d paired devices here</item>
     </plurals>
+    <string name="settings_title_names">Title names</string>
+    <string name="settings_title_names_hint">Which name every title shows. A title with no name in that language keeps its own.</string>
+    <string name="title_names_source">As the source names it</string>
+    <string name="title_names_english">English</string>
+    <string name="title_names_romanized">Romaji, in Latin letters</string>
+    <string name="title_names_original">First language, such as Japanese</string>
+    <string name="settings_anilist_names">Other names from AniList</string>
+    <string name="settings_anilist_names_hint">Looks up the English, romaji and first language names of a title on AniList by its name.</string>
+    <string name="alt_names_title">Other names</string>
+    <string name="alt_names_hint">Pick a name to show it for this title.</string>
+    <string name="alt_names_saved">Saved name</string>
+    <string name="alt_names_latin">%1$s in Latin letters</string>
+    <string name="alt_names_from_anilist">From AniList</string>
+    <string name="alt_names_follow">Follow the setting</string>
+    <string name="chapter_all_languages">All languages</string>
 </resources>

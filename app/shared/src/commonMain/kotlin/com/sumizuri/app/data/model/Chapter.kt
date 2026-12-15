@@ -22,6 +22,8 @@ data class Chapter(
     val volume: Double? = null,
     // Other labels the source gave, by name.
     val tags: Map<String, String> = emptyMap(),
+    // The picture of the chapter itself, such as the cover of a volume.
+    val thumbnailUrl: String? = null,
 )
 
 // Where a chapter sits in its title and what the reader needs to open it, with the ids of its neighbours.

@@ -31,7 +31,12 @@ internal fun passesFilter(filter: QuickFilter, title: Title, favorites: Boolean)
 
 internal fun searchTargetOf(entry: LibraryEntry, shelfNames: Map<Long, String>, sourceNames: Map<String, String>) =
     SearchTarget(
-        name = entry.title.name.lowercase(),
+        // A title is found by any of its names, the one shown, the saved one and the others.
+        name = (
+            listOf(entry.title.name, entry.title.savedName) + entry.title.altNames.map {
+                it.name
+            }
+            ).joinToString("\n").lowercase(),
         author = entry.title.author.lowercase(),
         genres = entry.title.genres.map { it.lowercase() },
         status = entry.title.status.name

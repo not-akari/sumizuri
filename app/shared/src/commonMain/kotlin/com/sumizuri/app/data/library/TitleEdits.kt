@@ -2,6 +2,8 @@ package com.sumizuri.app.data.library
 
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.setting.SettingEntity
+import com.sumizuri.app.data.model.AltName
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.text.statusFromText
@@ -75,6 +77,7 @@ class TitleEdits(private val db: AppDatabase) {
         if (EditedPart.Name in changed && db.settings().get(nameKey(titleId)) == null) {
             db.settings().put(SettingEntity(nameKey(titleId), now.name))
         }
+        if (EditedPart.Name in changed) keepAltName(titleId, now.name)
         db.titles().setDetails(
             id = titleId,
             name = edit.name.trim().ifEmpty { now.name },
@@ -157,5 +160,50 @@ class TitleEdits(private val db: AppDatabase) {
             now = nowMillis(),
         )
         saveCast(titleId, entry.cast)
+        // The name the source gives is one of the names too, so it stays in the list once the title shows another.
+        val given = listOfNotNull(entry.title.takeIf { it.isNotBlank() }?.let(::AltName)) + entry.altNames
+        if (entry.altNames.isNotEmpty() || EditedPart.Name in edited) mergeAltNames(titleId, given, fromAniList = false)
+    }
+
+    // Keeps a name among the other names, for the name a title had before it was given another.
+    private suspend fun keepAltName(titleId: Long, name: String) {
+        val now = AltNames.read(db.titles().altNamesOf(titleId))
+        if (now.none { it.name.equals(name, ignoreCase = true) }) {
+            db.titles().setAltNames(titleId, AltNames.write(listOf(AltName(name)) + now))
+        }
+    }
+
+    // Puts in the other names one place found, in place of what that place said before, and keeps those of the other place.
+    suspend fun mergeAltNames(titleId: Long, names: List<AltName>, fromAniList: Boolean) {
+        val now = AltNames.read(db.titles().altNamesOf(titleId))
+        val given = names.map { it.copy(fromAniList = fromAniList) }
+        val kept = now.filter { it.fromAniList != fromAniList }
+        val merged = if (fromAniList) kept + given else given + kept
+        db.titles().setAltNames(titleId, AltNames.write(AltNames.distinct(merged, besides = "")))
+    }
+
+    // Shows one of the other names as the name of the title, marked as written by hand so a change of the names setting leaves it as it is.
+    suspend fun rename(titleId: Long, name: String) {
+        val now = db.titles().get(titleId) ?: return
+        if (name.trim() == now.name) {
+            // The saved name itself is kept as it is, and only marked, so the names setting stops changing it.
+            val parts = partsOf(db.settings().get(editedKey(titleId))) + EditedPart.Name
+            db.settings().put(SettingEntity(editedKey(titleId), parts.joinToString(",") { it.name }))
+            return
+        }
+        save(
+            titleId,
+            DetailsEdit(
+                name,
+                now.author,
+                now.summary,
+                Status.fromCode(
+                    now.status,
+                ),
+                now.genres.split("\n").filter {
+                    it.isNotBlank()
+                },
+            ),
+        )
     }
 }

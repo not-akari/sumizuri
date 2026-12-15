@@ -21,4 +21,5 @@ fun SourceEntry.asTitle(kind: Kind, sourceId: String = ""): Title = Title(
     rating = rating,
     ageRating = ageRating,
     inLibrary = false,
+    altNames = altNames,
 )

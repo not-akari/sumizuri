@@ -1,6 +1,24 @@
 package com.sumizuri.app.feature.title.chapter
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.style.TextOverflow
+import com.sumizuri.app.data.model.Facet
+import com.sumizuri.app.feature.title.FacetGroup
+import com.sumizuri.app.shared.resources.chapter_all_languages
+import com.sumizuri.app.ui.kit.chips.SoftChip
+import com.sumizuri.app.ui.kit.menu.AppMenu
+import com.sumizuri.app.ui.kit.menu.AppMenuItem
+import com.sumizuri.app.ui.text.languageName
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,20 +51,60 @@ import com.sumizuri.app.ui.kit.chips.SortChip
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The order of the chapters as a chip that turns it around. The buttons for the options, asking the source again and the menu are in the bar at the top. The count is left out, since the page already says it.
+// One line over the chapters: the switch between chapters and volumes, the order as a chip that turns it around, and the language. It wraps on a narrow screen. The buttons for the options, asking the source again and the menu are in the bar at the top. The count is left out, since the page already says it.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChapterHeader(state: TitleState, calls: TitleCallbacks) {
-    // The switch sits over the row, as the page puts the header in a box that would lay the two on top of each other.
-    Column(Modifier.fillMaxWidth()) {
-        // A source that lists the title both by chapter and by volume gets a switch between the two over the list.
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        // A source that lists the title both by chapter and by volume gets a switch between the two, set apart from the rest by a thin line.
         state.volumeSwitch?.let { onVolumes ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip(stringResource(Res.string.title_view_chapters), !onVolumes) { if (onVolumes) calls.onSwitchVolumes() }
-                ChoiceChip(stringResource(Res.string.title_view_volumes), onVolumes) { if (!onVolumes) calls.onSwitchVolumes() }
-            }
+            ChoiceChip(stringResource(Res.string.title_view_chapters), !onVolumes) { if (onVolumes) calls.onSwitchVolumes() }
+            ChoiceChip(stringResource(Res.string.title_view_volumes), onVolumes) { if (!onVolumes) calls.onSwitchVolumes() }
+            Box(Modifier.padding(horizontal = 4.dp).size(width = 1.dp, height = 20.dp).background(MaterialTheme.colorScheme.outlineVariant))
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SortChip(stringResource(if (state.oldestFirst) Res.string.title_oldest_first else Res.string.title_newest_first), state.oldestFirst, calls.onToggleSort)
+        SortChip(stringResource(if (state.oldestFirst) Res.string.title_oldest_first else Res.string.title_newest_first), state.oldestFirst, calls.onToggleSort)
+        state.facets.firstOrNull { it.kind == Facet.Language }?.let { LanguageChip(it, state.hidden, calls.onHideFacets) }
+    }
+}
+
+// The languages the chapters come in, as a chip beside the order that keeps one of them or all, like the language switch of a site. The options sheet still picks several.
+@Composable
+private fun LanguageChip(group: FacetGroup, hidden: Set<Facet>, onHide: (Set<Facet>) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val all = group.values.map { Facet(Facet.Language, it) }
+    val shown = all.filter { it !in hidden }
+    val label = if (shown.size == all.size || shown.isEmpty()) {
+        stringResource(Res.string.chapter_all_languages)
+    } else {
+        val names = ArrayList<String>(shown.size)
+        for (facet in shown) names += languageName(facet.value)
+        names.joinToString(", ")
+    }
+    Box {
+        SoftChip(
+            selected = shown.size < all.size,
+            onClick = { open = true },
+            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            modifier = Modifier.widthIn(max = 260.dp),
+            leadingIcon = { Icon(Icons.Outlined.Translate, null, Modifier.size(16.dp)) },
+            trailingIcon = { Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp)) },
+        )
+        AppMenu(open, { open = false }) {
+            AppMenuItem(stringResource(Res.string.chapter_all_languages), Icons.Outlined.Language, {
+                onHide(hidden - all.toSet())
+                open = false
+            }, chosen = shown.size == all.size)
+            for (facet in all) {
+                AppMenuItem(facetText(facet), null, {
+                    onHide(hidden - all.toSet() + (all - facet))
+                    open = false
+                }, chosen = shown == listOf(facet))
+            }
         }
     }
 }

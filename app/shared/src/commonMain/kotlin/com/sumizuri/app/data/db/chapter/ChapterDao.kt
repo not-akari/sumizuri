@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 interface ChapterDao {
     @Query(
         """
-        SELECT c.id, c.number, c.name, c.publishedAt, COALESCE(p.read, 0) AS read, c.bookmarked, p.readAt, p.position, c.season, c.seasonName, c.seasonCoverUrl, c.sourceOrder, c.scanlator, c.language, c.volume, c.tags
+        SELECT c.id, c.number, c.name, c.publishedAt, COALESCE(p.read, 0) AS read, c.bookmarked, p.readAt, p.position, c.season, c.seasonName, c.seasonCoverUrl, c.sourceOrder, c.scanlator, c.language, c.volume, c.tags, c.thumbnailUrl
         FROM chapter c LEFT JOIN progress p ON p.chapterId = c.id
         WHERE c.titleId = :titleId ORDER BY c.number DESC, c.id DESC
         """,
@@ -171,11 +171,11 @@ interface ChapterDao {
     suspend fun setSeason(titleId: Long, url: String, season: String?, seasonName: String?, seasonCoverUrl: String?)
 
     // The group, language and volume of each saved chapter of a title, so a refresh only writes the ones the source changed.
-    @Query("SELECT url, scanlator, language, volume, tags FROM chapter WHERE titleId = :titleId")
+    @Query("SELECT url, scanlator, language, volume, tags, thumbnailUrl FROM chapter WHERE titleId = :titleId")
     suspend fun creditsOf(titleId: Long): List<ChapterCredits>
 
     @Query(
-        "UPDATE chapter SET scanlator = :scanlator, language = :language, volume = :volume, tags = :tags WHERE titleId = :titleId AND url = :url",
+        "UPDATE chapter SET scanlator = :scanlator, language = :language, volume = :volume, tags = :tags, thumbnailUrl = :thumbnailUrl WHERE titleId = :titleId AND url = :url",
     )
     suspend fun setCredits(
         titleId: Long,
@@ -184,6 +184,7 @@ interface ChapterDao {
         language: String?,
         volume: Double?,
         tags: String?,
+        thumbnailUrl: String?,
     )
 
     // The addresses of the chapters a title already has with their places in the list of the source, their names and their numbers.

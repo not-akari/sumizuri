@@ -32,6 +32,7 @@ internal fun TvTitleRoute(titleId: Long, onPlay: (Long) -> Unit) {
             container.autoDownloads,
             container.seasonCovers,
             container.settings,
+            container.altNames,
         )
     }
     val state by model.state.collectAsStateWithLifecycle()

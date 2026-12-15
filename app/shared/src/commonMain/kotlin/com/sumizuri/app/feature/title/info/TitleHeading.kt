@@ -120,6 +120,7 @@ internal fun TitleHeading(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        AltNamesLine(title, quiet, glow)
         FactLine(title, state.counted.size, releaseFacts(state, title), quiet, glow)
         state.sourceName?.takeIf { full }?.let { name ->
             Row(verticalAlignment = Alignment.CenterVertically) {

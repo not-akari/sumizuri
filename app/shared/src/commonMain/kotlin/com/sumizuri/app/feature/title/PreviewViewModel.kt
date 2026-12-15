@@ -6,6 +6,7 @@ import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.migration.chapterNumbers
 import com.sumizuri.app.data.model.ChapterSort
+import com.sumizuri.app.data.model.Facet
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.settings.SettingKey
@@ -103,6 +104,16 @@ class PreviewViewModel(
         viewModelScope.launch { session.setHideDuplicates(next) }
     }
 
+    // The groups and languages hidden here are kept with the title once it is saved.
+    fun onHideFacets(hidden: Set<Facet>) {
+        mutableState.update { it.copy(hidden = hidden) }
+    }
+
+    private suspend fun keepHidden(id: Long) {
+        val hidden = mutableState.value.hidden
+        if (hidden.isNotEmpty()) session.setHiddenFacets(id, hidden)
+    }
+
     fun onSort(sort: ChapterSort) {
         mutableState.update { it.copy(sort = sort) }
         viewModelScope.launch { session.setChapterSort(sort) }
@@ -119,6 +130,7 @@ class PreviewViewModel(
         saving = true
         viewModelScope.launch {
             val id = library.addFromSource(installed.id, installed.kind, entry, chapters)
+            keepHidden(id)
             saving = false
             onSaved(id)
         }
@@ -132,6 +144,7 @@ class PreviewViewModel(
         saving = true
         viewModelScope.launch {
             val id = library.addFromSource(installed.id, installed.kind, entry, chapters, inLibrary = false)
+            keepHidden(id)
             val volumeEntry = volumeEntry()
             val chapterId = if (volumeList != null && volumeEntry != null) {
                 library.applyDetails(id, entry)
@@ -274,6 +287,7 @@ class PreviewViewModel(
                     language = chapter.language,
                     volume = chapter.volume,
                     tags = chapter.tags,
+                    thumbnailUrl = chapter.thumbnailUrl,
                 )
             }.sortedByDescending { it.number }
     }

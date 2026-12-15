@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.data.backup.ImportedSources
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.Downloader
+import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.model.ChapterFilter
@@ -69,6 +70,7 @@ class TitleViewModel(
     private val auto: AutoDownloads,
     private val covers: SeasonCovers,
     private val settings: SettingsRepository,
+    private val altNames: AltNameLookup,
 ) : ViewModel() {
     private val loading = MutableStateFlow(true)
     private val error = MutableStateFlow<SourceError?>(null)
@@ -185,6 +187,10 @@ class TitleViewModel(
             }
         }
         viewModelScope.launch { look.update { it.copy(focus = focus.get(titleId)) } }
+        // A title opened for the first time looks for its other names on AniList, when the person allows it.
+        viewModelScope.launch {
+            if (settings.flag(SettingKey.AniListNames, true).first()) altNames.fill(listOf(titleId))
+        }
         // The page is kept while the profile is open, so it follows the choices of the chapter list as they change, wherever they are changed, and not only as they were when it was made.
         viewModelScope.launch {
             session.chapterLook.collect { chosen ->

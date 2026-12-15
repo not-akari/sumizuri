@@ -14,7 +14,7 @@ import com.sumizuri.app.source.repo.InstalledSource
 fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit, onMigrate: (Long) -> Unit, onOpenComments: (CommentsTarget) -> Unit, onEdit: (Long) -> Unit, onOpenFeed: (InstalledSource, SourceCatalog) -> Unit) {
     val container = LocalAppContainer.current
     val viewModel = viewModel(key = "title_$titleId") {
-        TitleViewModel(titleId, container.library, container.sync, container.sources, container.session, container.focus, container.manager, container.solver, container.libraryPrefs, container.downloads, container.autoDownloads, container.seasonCovers, container.settings)
+        TitleViewModel(titleId, container.library, container.sync, container.sources, container.session, container.focus, container.manager, container.solver, container.libraryPrefs, container.downloads, container.autoDownloads, container.seasonCovers, container.settings, container.altNames)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val guard = rememberDuplicateGuard()

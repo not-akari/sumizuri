@@ -17,6 +17,7 @@ data class TitleRow(
     val addedAt: Long,
     val favorite: Boolean,
     val ageRating: Int? = null,
+    val altNames: String = "",
 )
 
 // Where a title came from, which is what a refresh needs to ask the source again.

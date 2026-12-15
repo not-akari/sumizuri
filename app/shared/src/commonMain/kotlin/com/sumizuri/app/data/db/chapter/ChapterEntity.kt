@@ -49,4 +49,6 @@ data class ChapterEntity(
     val tags: String? = null,
     // Taken off the updates page without being read, so it no longer counts as new.
     @ColumnInfo(defaultValue = "0") val updateCleared: Boolean = false,
+    // The picture of the chapter itself, such as the cover of a volume, when the source gives one.
+    val thumbnailUrl: String? = null,
 )

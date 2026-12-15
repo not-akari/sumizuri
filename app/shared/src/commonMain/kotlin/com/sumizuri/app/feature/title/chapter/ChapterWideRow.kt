@@ -94,11 +94,11 @@ internal fun ChapterWideRow(
     // A chapter the site holds back shows a lock and the time left, and its row is dimmed.
     val lock = remember(chapter.name) { chapterLock(chapter.name) }
     val edge = if (art != null) 6.dp else 10.dp
+    // A book, such as a volume, has a tall cover in place of a wide still, and shows its own name.
+    val tall = kind != Kind.Anime
     // An episode with a picture shows its number small over its name, when it has a name.
     val numbered = numberedUnit(kind, chapter.number)
-    val named = if (art !=
-        null
-    ) {
+    val named = if (art != null && !tall) {
         episodeTitleOf(chapter.copy(name = lock?.name ?: chapter.name), numbered, found)
     } else {
         null
@@ -121,8 +121,15 @@ internal fun ChapterWideRow(
                 next,
                 lock != null,
                 marks,
-                Modifier.width(if (touchPlayer) PhonePicture else WidePicture),
+                Modifier.width(
+                    when {
+                        tall -> TallPicture
+                        touchPlayer -> PhonePicture
+                        else -> WidePicture
+                    },
+                ),
                 standIn,
+                tall,
             )
         } else {
             StateMark(chapter, next, marks, preview, lock != null)
@@ -157,7 +164,7 @@ internal fun ChapterWideRow(
                     )
                 }
             }
-            ChapterSubtitle(if (art != null) chapter.copy(name = numbered) else chapter, marks, bar = false)
+            ChapterSubtitle(if (art != null && !tall) chapter.copy(name = numbered) else chapter, marks, bar = false)
         }
         if (!preview) RowActions(chapter, hovered, calls, download, marks)
     }
@@ -271,6 +278,7 @@ private fun StateMark(chapter: ChapterItem, next: Boolean, marks: MarkColors, pr
 // The width of the picture at the start of an episode row, a little smaller on a phone so the name keeps its room.
 private val PhonePicture = 128.dp
 private val WidePicture = 168.dp
+private val TallPicture = 44.dp
 
 // How see-through a locked row is.
 private const val LockedAlpha = 0.72f

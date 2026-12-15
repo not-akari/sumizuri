@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.rounded.Check
@@ -65,6 +66,8 @@ internal fun EpisodePicture(
     modifier: Modifier = Modifier,
     // The picture of the season or the title, shown when the picture of the episode cannot be loaded.
     standIn: String? = null,
+    // A cover of a book, such as a volume, is tall instead of wide like a video.
+    tall: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val progress = chapter.progress
@@ -72,7 +75,13 @@ internal fun EpisodePicture(
     val tries = remember(art.coverUrl, standIn) { listOfNotNull(art.coverUrl, standIn).distinct() }
     var failed by remember(tries) { mutableIntStateOf(0) }
     val url = tries.getOrNull(failed)
-    Box(modifier.aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerHighest)) {
+    Box(
+        modifier
+            .aspectRatio(
+                if (tall) 2f / 3f else 16f / 9f,
+            ).clip(MaterialTheme.shapes.small)
+            .background(colors.surfaceContainerHighest),
+    ) {
         if (url != null) {
             AsyncImage(
                 imageRequest(url, maxWidth = PictureWidth, sourceId = art.sourceId),
@@ -83,7 +92,12 @@ internal fun EpisodePicture(
                 onError = { failed++ },
             )
         } else {
-            Icon(Icons.Outlined.Movie, null, Modifier.align(Alignment.Center).size(26.dp), tint = colors.outline)
+            Icon(
+                if (tall) Icons.AutoMirrored.Outlined.MenuBook else Icons.Outlined.Movie,
+                null,
+                Modifier.align(Alignment.Center).size(26.dp),
+                tint = colors.outline,
+            )
         }
         when {
             next -> Badge(Modifier.align(Alignment.Center).size(34.dp), colors.primary) {
@@ -144,14 +158,25 @@ internal fun EpisodeGridCell(
     download: RowDownload? = null,
     found: EpisodeStill? = null,
     standIn: String? = null,
+    kind: Kind = Kind.Anime,
 ) {
     val colors = MaterialTheme.colorScheme
     val marks = rememberMarkColors()
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val lock = remember(chapter.name) { chapterLock(chapter.name) }
-    val numbered = numberedUnit(Kind.Anime, chapter.number)
-    val named = episodeTitleOf(chapter.copy(name = lock?.name ?: chapter.name), numbered, found)
+    // Only a video has episode names to find. A book shows its own name, such as Volume 2.
+    val tall = kind != Kind.Anime
+    val numbered = if (tall) {
+        rowName(
+            lock?.name ?: chapter.name,
+            chapter.number,
+            kind,
+        )
+    } else {
+        numberedUnit(Kind.Anime, chapter.number)
+    }
+    val named = if (tall) null else episodeTitleOf(chapter.copy(name = lock?.name ?: chapter.name), numbered, found)
     Column(
         modifier
             .clip(MaterialTheme.shapes.small)
@@ -170,6 +195,7 @@ internal fun EpisodeGridCell(
                 marks,
                 if (selected) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier,
                 standIn,
+                tall,
             )
             if (selecting) PickMark(selected, Modifier.align(Alignment.TopStart).padding(5.dp).size(20.dp))
         }

@@ -38,4 +38,6 @@ data class TitleEntity(
     val volumesId: String? = null,
     // The youngest age the title is for when its source rates titles one by one, such as 18, or null when it does not.
     val ageRating: Int? = null,
+    // The other names of the title, from its source and from AniList, one a line as AltNames writes them.
+    @ColumnInfo(defaultValue = "") val altNames: String = "",
 )

@@ -29,6 +29,7 @@ data class ChapterRow(
     val language: String?,
     val volume: Double?,
     val tags: String?,
+    val thumbnailUrl: String?,
 )
 
 // One line of the updates or history list, before it is joined to its title.
@@ -47,6 +48,7 @@ data class ChapterCredits(
     val language: String?,
     val volume: Double?,
     val tags: String?,
+    val thumbnailUrl: String?,
 )
 
 // The season a saved chapter is in, by its address.
