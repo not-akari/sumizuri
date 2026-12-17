@@ -7,6 +7,7 @@ import com.sumizuri.app.data.model.library.Category
 import com.sumizuri.app.data.model.library.LibraryEntry
 import com.sumizuri.app.data.model.library.QuickFilter
 import com.sumizuri.app.data.model.library.SearchTarget
+import com.sumizuri.app.data.model.library.searchText
 import com.sumizuri.app.data.model.library.shelf.ShelfContext
 
 // The small rules the library page sorts its titles by: the newest of a feed, whether a title is on a shelf or passes a quick filter, and what search looks at.
@@ -32,13 +33,11 @@ internal fun passesFilter(filter: QuickFilter, title: Title, favorites: Boolean)
 internal fun searchTargetOf(entry: LibraryEntry, shelfNames: Map<Long, String>, sourceNames: Map<String, String>) =
     SearchTarget(
         // A title is found by any of its names, the one shown, the saved one and the others.
-        name = (
-            listOf(entry.title.name, entry.title.savedName) + entry.title.altNames.map {
-                it.name
-            }
-            ).joinToString("\n").lowercase(),
-        author = entry.title.author.lowercase(),
-        genres = entry.title.genres.map { it.lowercase() },
+        name = searchText(
+            (listOf(entry.title.name, entry.title.savedName) + entry.title.altNames.map { it.name }).joinToString("\n"),
+        ),
+        author = searchText(entry.title.author),
+        genres = entry.title.genres.map(::searchText),
         status = entry.title.status.name
             .lowercase(),
         kind = entry.title.kind.name

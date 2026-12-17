@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.backup
 
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.source.repo.originIdOf
 
 // A title that was imported without a source of its own, to be tried against the installed sources. originId is the id a repo gave the source of the title, for a title whose source was installed from another repo.
 class SourceCandidate(
@@ -12,7 +13,7 @@ class SourceCandidate(
 )
 
 // What a restore or an import did.
-class RestoreResult(
+data class RestoreResult(
     // Titles that are new in the library.
     val added: Int,
     // Titles that were already there, which a restore of a Sumizuri backup fills in and an import leaves alone.
@@ -44,3 +45,6 @@ object ImportedSources {
         return if (name.isEmpty()) app else "$name ($app)"
     }
 }
+
+// The name to show for a source that is not installed: the one another app gave it, or the id its repo gave it.
+fun missingSourceName(sourceId: String): String = ImportedSources.labelOf(sourceId) ?: originIdOf(sourceId)

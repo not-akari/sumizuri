@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,16 +68,22 @@ import kotlin.time.Duration.Companion.milliseconds
 // A cover in the rows of results is as wide as one in the rows of Browse.
 private val CellWidth = 124.dp
 
-// The search of every source: the field, which takes the keys at once, the kinds as the tabs Browse has when there is more than one, and a row of covers for each source that runs to the edges of the window. The sources that found something come first, the ones still asking next, and the ones that found nothing or failed last, each on one quiet line.
+// The next page of a source is read when this few covers are left in its row.
+private const val MoreBefore = 4
+
+// The search of every source: the field, which takes the keys at once while it is empty, the kinds as the tabs Browse has when there is more than one, and a row of covers for each source that runs to the edges of the window. The sources that found something come first, the ones still asking next, and the ones that found nothing or failed last, each on one quiet line.
 @Composable
 internal fun GlobalSearchScreen(
     state: GlobalSearchState,
     onBack: () -> Unit,
     onQuery: (String) -> Unit,
     onKind: (Kind?) -> Unit,
+    onMore: (InstalledSource) -> Unit,
     onOpen: (InstalledSource, SourceEntry) -> Unit,
 ) {
+    // A page opened with a name to search shows its results, with no keyboard over them.
     LaunchedEffect(Unit) {
+        if (state.query.isNotBlank()) return@LaunchedEffect
         delay(80.milliseconds)
         SearchFocus.request()
     }
@@ -115,7 +123,13 @@ internal fun GlobalSearchScreen(
                 item(key = "intro") { Note(stringResource(Res.string.global_search_intro)) }
             }
             items(ordered, key = { it.source.id }) { result ->
-                SourceSection(result, state.kind == null && state.kinds.size > 1, onOpen, Modifier.animateItem())
+                SourceSection(
+                    result,
+                    state.kind == null && state.kinds.size > 1,
+                    onMore,
+                    onOpen,
+                    Modifier.animateItem(),
+                )
             }
         }
     }
@@ -179,6 +193,7 @@ private fun Note(text: String) {
 private fun SourceSection(
     result: SourceResults,
     showKind: Boolean,
+    onMore: (InstalledSource) -> Unit,
     onOpen: (InstalledSource, SourceEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -216,7 +231,7 @@ private fun SourceSection(
                 result.loading -> InkCircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
 
                 result.entries.isNotEmpty() -> Text(
-                    result.entries.size.toString(),
+                    if (result.hasMore) "${result.entries.size}+" else result.entries.size.toString(),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.outline,
                 )
@@ -232,7 +247,18 @@ private fun SourceSection(
             }
         }
         if (result.entries.isNotEmpty()) {
-            EdgeRow(rememberLazyListState(), 12.dp) {
+            val row = rememberLazyListState()
+            val nearEnd by remember(row, result.entries.size) {
+                derivedStateOf {
+                    (
+                        row.layoutInfo.visibleItemsInfo
+                            .lastOrNull()
+                            ?.index ?: 0
+                        ) >= result.entries.size - MoreBefore
+                }
+            }
+            LaunchedEffect(nearEnd, result.page, result.hasMore) { if (nearEnd && result.hasMore) onMore(source) }
+            EdgeRow(row, 12.dp) {
                 items(result.entries, key = { it.url }) { entry ->
                     CoverTile(
                         remember(entry) { entry.asTitle(source.kind, source.id) },
@@ -240,6 +266,13 @@ private fun SourceSection(
                         modifier = Modifier.width(CellWidth),
                         saved = entry.url in result.saved,
                     )
+                }
+                if (result.loadingMore) {
+                    item(key = "more") {
+                        Box(Modifier.width(CellWidth).padding(top = 72.dp), contentAlignment = Alignment.Center) {
+                            InkCircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    }
                 }
             }
         }

@@ -53,10 +53,25 @@ class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSys
 
     fun abandon(titleId: Long, chapterId: Long) = fs.deleteRecursively(partOf(titleId, chapterId))
 
+    // Gives a saved chapter to another chapter, also one of another title.
+    fun move(fromTitle: Long, fromChapter: Long, toTitle: Long, toChapter: Long) {
+        val from = folderOf(fromTitle, fromChapter)
+        if (!fs.exists(from)) return
+        val target = folderOf(toTitle, toChapter)
+        fs.deleteRecursively(target)
+        fs.createDirectories(root / toTitle.toString())
+        fs.atomicMove(from, target)
+        clearEmpty(fromTitle)
+    }
+
     fun delete(titleId: Long, chapterId: Long) {
         fs.deleteRecursively(folderOf(titleId, chapterId))
         fs.deleteRecursively(partOf(titleId, chapterId))
-        // A title with nothing saved any more leaves no empty folder behind.
+        clearEmpty(titleId)
+    }
+
+    // A title with nothing saved any more leaves no empty folder behind.
+    private fun clearEmpty(titleId: Long) {
         val title = root / titleId.toString()
         if (fs.exists(title) && fs.list(title).isEmpty()) fs.delete(title)
     }

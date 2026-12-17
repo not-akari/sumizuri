@@ -6,6 +6,7 @@ import com.sumizuri.app.data.account.SyncClient
 import com.sumizuri.app.data.account.thisDevice
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
+import com.sumizuri.app.data.sources.RepoProblem
 import com.sumizuri.app.data.sources.RepoRepository
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.tracker.TrackerId
@@ -14,6 +15,7 @@ import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.installIdFor
 import com.sumizuri.app.source.repo.originId
+import com.sumizuri.app.source.repo.sameRepo
 import com.sumizuri.app.source.valueOrNull
 import com.sumizuri.sync.core.AccountKeys
 import com.sumizuri.sync.core.SigninRequest
@@ -38,14 +40,13 @@ class PairPlace(
 // Takes in a package: adds the repos this TV lacks, installs the sources it lacks from them, signs in to sync as a device of its own with the same profile on the server as the phone, and keeps the tracker accounts it lacks. Each part goes on when another fails, and what failed is told.
 suspend fun applyPair(pack: PairPackage, place: PairPlace): PairResult {
     val problems = mutableListOf<String>()
-    val known = place.repos.repos
-        .first()
-        .map { it.url }
-        .toSet()
     var repos = 0
-    for (url in pack.repos.distinct().filter { it !in known }) {
-        val problem = place.repos.add(url)
-        if (problem == null) repos++ else problems += url
+    for (url in pack.repos.distinct()) {
+        when (place.repos.add(url)) {
+            null -> repos++
+            is RepoProblem.AlreadyAdded -> Unit
+            else -> problems += url
+        }
     }
     var sources = 0
     for ((repoUrl, wanted) in pack.sources.groupBy { it.repoUrl }) {
@@ -58,7 +59,7 @@ suspend fun applyPair(pack: PairPackage, place: PairPlace): PairResult {
         }
         for (want in wanted) {
             val installed = place.sources.installed.first()
-            if (installed.any { it.repoUrl == repoUrl && it.originId == want.id }) continue
+            if (installed.any { sameRepo(it.repoUrl, repoUrl) && it.originId == want.id }) continue
             val offered = index.sources.firstOrNull { it.id == want.id } ?: continue
             when (val got = place.manager.repos.fetchSource(offered, repoUrl)) {
                 is SourceResult.Ok -> {

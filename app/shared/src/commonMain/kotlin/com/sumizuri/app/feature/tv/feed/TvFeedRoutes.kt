@@ -10,10 +10,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
-import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.history.HistoryViewModel
-import com.sumizuri.app.feature.title.chapter.continueTargetOf
-import com.sumizuri.app.feature.title.toItem
+import com.sumizuri.app.feature.library.continueChapterOf
 import com.sumizuri.app.feature.tv.library.watchedShare
 import com.sumizuri.app.feature.updates.UpdatesViewModel
 import com.sumizuri.app.shared.resources.Res
@@ -103,16 +101,8 @@ internal fun TvHistoryRoute(onPlay: (Long) -> Unit, onOpenTitle: (Long) -> Unit)
         shares = shares,
         onPlay = { item ->
             scope.launch {
-                val next = runCatching {
-                    continueTargetOf(
-                        container.library
-                            .chapters(item.title.id)
-                            .first()
-                            .map { it.toItem() },
-                        nowMillis(),
-                    )
-                }.getOrNull()
-                onPlay(next?.id ?: item.chapterIds.first())
+                val next = runCatching { continueChapterOf(container.library, item.title.id) }.getOrNull()
+                onPlay(next ?: item.chapterIds.first())
             }
         },
         onOpen = { onOpenTitle(it.title.id) },

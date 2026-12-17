@@ -58,7 +58,12 @@ internal class Around(
 )
 
 // The choices and the shelves as they are now, with the titles of the library.
-internal class Shown(val prefs: LibraryPrefs, val categories: List<Category>, val entries: List<LibraryEntry>)
+internal class Shown(
+    val prefs: LibraryPrefs,
+    val categories: List<Category>,
+    val entries: List<LibraryEntry>,
+    val hidesAdult: Boolean,
+)
 
 // What the person typed and picked on the page itself, which is not kept between runs, except the kind and the shelf a tab of one kind has open.
 internal data class Look(
@@ -66,6 +71,8 @@ internal data class Look(
     val kind: Kind? = null,
     val shelf: Long? = null,
     val onlyUnreachable: Boolean = false,
+    // Whether the search looks in the whole library, until the words are cleared or another place is opened.
+    val everywhere: Boolean = false,
     val selected: Set<Long> = emptySet(),
 )
 
@@ -105,13 +112,13 @@ class LibraryViewModel(
         val categories = all.filterNot { it.id in adultShelves }
         val prefs = saved.settled(categories)
         val entries = library.entries(fieldsInUse(prefs, categories)).atMostEvery(ReorderGapMs)
-        if (hideFrom <= 0) return@flatMapLatest entries.map { Shown(prefs, categories, it) }
+        if (hideFrom <= 0) return@flatMapLatest entries.map { Shown(prefs, categories, it, hidesAdult = false) }
         combine(entries, sourceAges) { list, ages ->
             val kept = list.filter { entry ->
                 entry.categories.none { it in adultShelves } &&
                     entry.title.youngestAge(ages[entry.title.sourceId] ?: 0) < hideFrom
             }
-            Shown(prefs, categories, kept)
+            Shown(prefs, categories, kept, hidesAdult = true)
         }
     }
 
@@ -169,10 +176,13 @@ class LibraryViewModel(
             query = typed.query,
             kind = typed.kind,
             titles = list.titles,
+            elsewhere = list.elsewhere,
+            everywhere = list.everywhere,
+            hidesAdult = now.hidesAdult,
             rule = rule,
             total = entries.size,
             unreachable = list.unreachable,
-            onlyUnreachable = typed.onlyUnreachable,
+            onlyUnreachable = typed.onlyUnreachable && list.unreachable > 0,
             prefs = prefs,
             categories = categories,
             pickShelves = pickShelves,
@@ -211,11 +221,13 @@ class LibraryViewModel(
         .randomOrNull()
         ?.id
 
-    fun onQuery(text: String) = look.update { it.copy(query = text) }
+    fun onQuery(text: String) = look.update { it.copy(query = text, everywhere = it.everywhere && text.isNotBlank()) }
+
+    fun onSearchEverywhere() = look.update { it.copy(everywhere = true) }
 
     fun onKind(value: Kind?) {
         if (only != null) return
-        look.update { it.copy(kind = value) }
+        look.update { it.copy(kind = value, everywhere = false) }
         viewModelScope.launch {
             session.setLibraryKind(value?.code)
             // A shelf of another kind that was open falls back to one this kind has.
@@ -224,16 +236,24 @@ class LibraryViewModel(
         }
     }
 
-    fun onToggleUnreachable() = look.update { it.copy(onlyUnreachable = !it.onlyUnreachable) }
+    fun onToggleUnreachable() {
+        val next = !state.value.onlyUnreachable
+        look.update { it.copy(onlyUnreachable = next) }
+    }
 
     // Changes any of the choices about the look and the order, which are saved. A tab of one kind keeps the shelf it opens to itself, so each kind stays on its own shelf.
     fun onPrefs(change: (LibraryPrefs) -> LibraryPrefs) {
+        val before = state.value.prefs
+        val after = change(before)
+        if (after.category != before.category || after.filters != before.filters) {
+            look.update { it.copy(everywhere = false) }
+        }
         if (only == null) {
             viewModelScope.launch { prefsRepository.update(change) }
             return
         }
-        val shelf = change(state.value.prefs).category
-        if (shelf != state.value.prefs.category) {
+        val shelf = after.category
+        if (shelf != before.category) {
             look.update { it.copy(shelf = shelf) }
             viewModelScope.launch { session.setLibraryShelf(only.code, shelf) }
         }

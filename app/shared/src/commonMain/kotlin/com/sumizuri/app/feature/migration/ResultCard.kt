@@ -176,18 +176,14 @@ internal fun ResultCard(
                             ) { Text(stringResource(Res.string.mig_action_open)) }
                         }
                     } else {
-                        if (item.status == MigrationStatus.Found &&
-                            item.options.size > 1
-                        ) {
-                            InkTextButton({ all = !all }) { Text(stringResource(Res.string.mig_action_change)) }
-                        }
-                        if (item.status == MigrationStatus.Found &&
-                            item.chosen != null
-                        ) {
+                        if (item.status == MigrationStatus.Found && item.chosen != null) {
                             InkTextButton(
                                 { session.moveOne(item.id) },
                                 enabled = !busy,
                             ) { Text(stringResource(Res.string.mig_action_move)) }
+                        }
+                        if (item.status == MigrationStatus.Found && item.options.size > 1) {
+                            InkTextButton({ all = !all }) { Text(stringResource(Res.string.mig_action_change)) }
                         }
                         if (item.status == MigrationStatus.Found ||
                             item.status == MigrationStatus.Review

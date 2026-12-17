@@ -11,6 +11,7 @@ import com.sumizuri.app.source.repo.RepoIndex
 import com.sumizuri.app.source.repo.RepoSource
 import com.sumizuri.app.source.repo.categoryChanges
 import com.sumizuri.app.source.repo.originId
+import com.sumizuri.app.source.repo.sameRepo
 import com.sumizuri.app.source.repo.updatesAvailable
 import com.sumizuri.app.source.repo.withCategoryFrom
 import com.sumizuri.app.source.valueOrNull
@@ -71,7 +72,8 @@ class SourceUpdates(
                 }
                 indexes[repo.url] = index
                 for (newer in updatesAvailable(installed, index, repo.url)) {
-                    val have = installed.firstOrNull { it.repoUrl == repo.url && it.originId == newer.id } ?: continue
+                    val have =
+                        installed.firstOrNull { sameRepo(it.repoUrl, repo.url) && it.originId == newer.id } ?: continue
                     list += SourceUpdate(have.id, have.name, repo.url, have.version, newer)
                 }
             }
@@ -83,7 +85,8 @@ class SourceUpdates(
             found.value = list
             checked.value = true
             if (unanswered.isEmpty()) {
-                settings.setLastSourceCheck(nowMillis())
+                // What was found is not kept when the app closes, so while updates wait the next start looks again.
+                if (list.isEmpty()) settings.setLastSourceCheck(nowMillis())
                 settings.setFolderPass(FolderPass)
                 AppLog.info("updates", "source check done, ${list.size} updates")
             } else {
@@ -120,7 +123,7 @@ class SourceUpdates(
     // Updates every source that has a newer version, one after another, going on while the app is out of sight. Stop leaves the rest as they are.
     suspend fun updateAll() {
         problem.value = null
-        val all = found.value
+        val all = state.first().updates
         var done = 0
         var stopped = false
         BusyWork.keep(BusyKind.Sources, { done to all.size }, { stopped = true }) {

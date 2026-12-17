@@ -32,6 +32,7 @@ fun BackupRoute(onBack: () -> Unit, onMigrate: (List<Long>) -> Unit) {
             onPassword = viewModel::onPassword,
             onConfirm = viewModel::onConfirm,
             onCancel = viewModel::onCancel,
+            onHide = viewModel::onHide,
             onDismiss = viewModel::onDismiss,
             onMigrate = onMigrate,
             onMake = viewModel::onMake,

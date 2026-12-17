@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.core.plainName
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.backup.missingSourceName
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.duplicate_add
@@ -46,11 +48,14 @@ private fun String.keys(): Set<String> {
     return setOfNotNull(plainName(this).takeIf(String::isNotEmpty), main.takeIf { it.length >= LeastMain })
 }
 
+// Other names in plain form. A site may list a title under another name than the one it was saved with. They are only compared whole, since a part of one says little.
+private fun List<String>.otherKeys(): List<String> = map(::plainName).filter { it.length >= LeastMain }
+
 // Asks before a title joins the library when one of the same name and kind is in it already, and adds it at once when none is. A title can be opened from the question when the page has a way to open one.
 @Composable
 internal fun rememberDuplicateGuard(
     onOpen: ((Long) -> Unit)? = null,
-): (name: String, kind: Kind, selfId: Long, add: () -> Unit) -> Unit {
+): (names: List<String>, kind: Kind, selfId: Long, add: () -> Unit) -> Unit {
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     val open by rememberUpdatedState(onOpen)
@@ -68,9 +73,7 @@ internal fun rememberDuplicateGuard(
                             Modifier
                                 .fillMaxWidth()
                                 .then(
-                                    if (opener ==
-                                        null
-                                    ) {
+                                    if (opener == null) {
                                         Modifier
                                     } else {
                                         Modifier.clickable {
@@ -83,9 +86,7 @@ internal fun rememberDuplicateGuard(
                             Text(
                                 title.name,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (opener ==
-                                    null
-                                ) {
+                                color = if (opener == null) {
                                     MaterialTheme.colorScheme.onSurface
                                 } else {
                                     MaterialTheme.colorScheme.primary
@@ -117,14 +118,14 @@ internal fun rememberDuplicateGuard(
         )
     }
     return remember(container) {
-        { name, kind, selfId, add ->
+        { names, kind, selfId, add ->
             scope.launch {
-                val wanted = name.keys()
+                val wanted = names.first().keys() + names.drop(1).otherKeys()
                 val sameNamed = container.database.titles().libraryNames().filter {
                     it.id != selfId &&
                         it.kind == kind.code &&
                         wanted.isNotEmpty() &&
-                        it.name.keys().any(wanted::contains)
+                        (it.name.keys() + AltNames.namesIn(it.altNames).otherKeys()).any(wanted::contains)
                 }
                 if (sameNamed.isEmpty()) {
                     add()
@@ -132,8 +133,10 @@ internal fun rememberDuplicateGuard(
                     val sources = container.sources.installed
                         .first()
                         .associate { it.id to it.name }
-                    waiting =
-                        Waiting(sameNamed.map { SameTitle(it.id, it.name, sources[it.sourceId] ?: it.sourceId) }, add)
+                    val same = sameNamed.map {
+                        SameTitle(it.id, it.name, sources[it.sourceId] ?: missingSourceName(it.sourceId))
+                    }
+                    waiting = Waiting(same, add)
                 }
             }
         }

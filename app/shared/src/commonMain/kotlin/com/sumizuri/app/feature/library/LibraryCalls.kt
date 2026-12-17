@@ -38,6 +38,8 @@ internal class LibraryCalls(
     val onOpenMissing: () -> Unit,
     // Opens the page of the chapters saved to the device and on the way.
     val onOpenDownloads: () -> Unit,
+    // Shows what the search finds in the whole library, and not only in the open shelf, kind and filters.
+    val onSearchEverywhere: () -> Unit,
     // Opens the search of every source for the words typed in the search of the library.
     val onSearchSources: (String) -> Unit,
     // Opens the chapter a title goes on from, as its continue button would.

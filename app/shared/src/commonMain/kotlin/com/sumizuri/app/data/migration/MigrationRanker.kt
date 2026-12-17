@@ -35,12 +35,7 @@ object MigrationRanker {
         ) {
             return false
         }
-        if (rules.requireAuthor) {
-            val a = subject.author?.trim()?.lowercase()
-            val b = candidate.author?.trim()?.lowercase()
-            if (!a.isNullOrEmpty() && !b.isNullOrEmpty() && a != b) return false
-        }
-        return true
+        return !rules.requireAuthor || MatchScoring.sameAuthor(subject.author, candidate.author) != false
     }
 
     fun rank(

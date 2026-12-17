@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.backup
 
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.model.readChapterName
 import okio.FileSystem
 import okio.Path
@@ -66,12 +67,29 @@ fun readMihonBackup(file: Path, system: FileSystem = FileSystem.SYSTEM): Importe
                     sourceUrl = null,
                     shelves = manga.numbers(MangaCategories).mapNotNull { shelfByOrder[it] },
                     chapters = chaptersOf(manga, history),
+                    addedAt = manga.number(MangaAdded)?.takeIf { it > 0 },
+                    status = statusOf(manga.number(MangaStatus)),
+                    summary = manga.text(MangaSummary).orEmpty().trim(),
+                    author = listOf(MangaAuthor, MangaArtist)
+                        .map { manga.text(it).orEmpty().trim() }
+                        .firstOrNull { it.isNotEmpty() }
+                        .orEmpty(),
+                    genres = manga.texts(MangaGenres).map { it.trim() }.filter { it.isNotEmpty() },
                 )
             }
         return ImportedBackup(BackupApp.Mihon, titles, shelves.map { ImportedShelf(it.first) })
     } catch (error: Throwable) {
         throw BackupUnreadable(BackupProblem.Damaged, error)
     }
+}
+
+// The status by the number the backup writes. A title that is licensed counts as ongoing, as it still comes out.
+private fun statusOf(code: Long?): Status? = when (code) {
+    1L, 3L -> Status.Ongoing
+    2L, 4L -> Status.Completed
+    5L -> Status.Cancelled
+    6L -> Status.Hiatus
+    else -> null
 }
 
 // The chapters of a title, with copies of one chapter folded into one, keeping the one that was read. Copies share the number and the volume, piece and extra their names give, so the parts of a split chapter and the same number in two volumes stay apart.
@@ -116,7 +134,13 @@ private const val SourceList = 101
 private const val MangaSource = 1
 private const val MangaUrl = 2
 private const val MangaTitle = 3
+private const val MangaArtist = 4
+private const val MangaAuthor = 5
+private const val MangaSummary = 6
+private const val MangaGenres = 7
+private const val MangaStatus = 8
 private const val MangaCover = 9
+private const val MangaAdded = 13
 private const val ChapterList = 16
 private const val MangaCategories = 17
 private const val Favorite = 100

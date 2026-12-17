@@ -78,7 +78,7 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
             items(state.entries, key = { it.url }) { entry ->
                 // Made once for each entry, so a page that changes does not build every title again.
                 val title = remember(entry, source.kind, source.id) { entry.asTitle(source.kind, source.id) }
-                val saved = entry.url in state.inLibrary || entry.url in state.adding
+                val saved = entry.url in state.inLibrary || entry.url in state.moved || entry.url in state.adding
                 val open = { actions.onOpenEntry(entry) }
                 // A long press adds a title that is not saved yet.
                 val add = if (saved) null else ({ actions.onQuickAdd(entry) })

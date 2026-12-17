@@ -48,6 +48,7 @@ fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long)
             onRandom = { viewModel.randomTitle()?.let(onOpenTitle) },
             onOpenMissing = onOpenMissing,
             onOpenDownloads = onOpenDownloads,
+            onSearchEverywhere = viewModel::onSearchEverywhere,
             onSearchSources = onSearchSources,
             onContinue = { id -> scope.launch { continueChapterOf(container.library, id)?.let(onOpenChapter) ?: onOpenTitle(id) } },
         )

@@ -211,7 +211,7 @@ internal class PlayerSession(
 
     // The chapters of the title in order, with the place of the open one in them.
     private suspend fun refreshEpisodes(titleId: Long) {
-        val list = library.chaptersInOrder(titleId).first().map {
+        val list = library.chaptersInOrder(titleId, open = currentId).first().map {
             EpisodeRef(it.id, it.number, it.name, it.read, it.season, it.seasonName)
         }
         val index = list.indexOfFirst { it.id == currentId }.coerceAtLeast(0)

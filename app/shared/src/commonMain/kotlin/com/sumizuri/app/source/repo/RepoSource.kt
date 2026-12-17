@@ -34,7 +34,7 @@ val InstalledSource.originId: String get() = id.substringBefore(RepoMark)
 
 // The id to install a source under. A source that is already installed from this repo keeps its id. Otherwise it gets the id its repo gave it, unless something else already holds that id, such as the same name from another repo, and then the code of its repo follows the id so both can be installed.
 fun installIdFor(repoUrl: String?, sourceId: String, installed: List<InstalledSource>): String {
-    installed.firstOrNull { it.repoUrl == repoUrl && it.originId == sourceId }?.let { return it.id }
+    installed.firstOrNull { sameRepo(it.repoUrl, repoUrl) && it.originId == sourceId }?.let { return it.id }
     if (installed.none { it.id == sourceId }) return sourceId
     return sourceId + RepoMark + (repoUrl ?: "").hashCode().toUInt().toString(16)
 }
@@ -44,7 +44,7 @@ fun originIdOf(installId: String): String = installId.substringBefore(RepoMark)
 
 // The sources of the index that are installed from this repo in an older version, so each one has an update. A source of the same name installed from another repo does not count.
 fun updatesAvailable(installed: List<InstalledSource>, index: RepoIndex, repoUrl: String?): List<RepoSource> {
-    val versions = installed.filter { it.repoUrl == repoUrl }.associate { it.originId to it.version }
+    val versions = installed.filter { sameRepo(it.repoUrl, repoUrl) }.associate { it.originId to it.version }
     return index.sources.filter { source -> versions[source.id]?.let { it < source.version } == true }
 }
 

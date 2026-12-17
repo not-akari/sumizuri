@@ -6,6 +6,7 @@ import com.sumizuri.app.core.putFirst
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.tracker.LibraryTitle
 import com.sumizuri.app.data.db.tracker.TrackerLinkEntity
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.text.nowMillis
@@ -278,9 +279,15 @@ class TrackerLinker(
             }
         }
         var linked = 0
-        for (title in titles) {
-            val (entry, media) = byName[Kind.fromCode(title.kind) to plainName(title.name)] ?: continue
+        // Every title is tried by its own name first, so an entry is not taken by one that only shares another name.
+        val tries = titles.map { it to listOf(plainName(it.name)) } + titles.map { it to it.otherKeys() }
+        val done = HashSet<Long>()
+        for ((title, keys) in tries) {
+            if (title.id in done) continue
+            val kind = Kind.fromCode(title.kind)
+            val (entry, media) = keys.firstNotNullOfOrNull { byName[kind to it] } ?: continue
             if (!taken.add(media.id)) continue
+            done += title.id
             put(tracker, title.id, Kind.fromCode(title.kind), media, entry, rules)
             linked++
         }
@@ -322,10 +329,10 @@ class TrackerLinker(
         return asked
             .zip(found)
             .mapNotNull { (title, results) ->
-                pickExact(plainName(title.name), results.filter { it.kindHere == Kind.fromCode(title.kind) })?.let {
-                    title.id to
-                        it
-                }
+                val fits = results.filter { it.kindHere == Kind.fromCode(title.kind) }
+                (listOf(plainName(title.name)) + title.otherKeys())
+                    .firstNotNullOfOrNull { pickExact(it, fits) }
+                    ?.let { title.id to it }
             }.toMap()
     }
 
@@ -355,6 +362,12 @@ class TrackerLinker(
         db.trackerLinks().put(if (there == null) base else linkToEntry(base, there, capped, rules))
     }
 }
+
+// The other names of a title as they are compared. Short ones are left out, as many titles share them.
+private fun LibraryTitle.otherKeys(): List<String> =
+    AltNames.namesIn(altNames).map(::plainName).filter { it.length >= ShortestOther }
+
+private const val ShortestOther = 6
 
 // Curly quotes keep a search of the tracker from finding the title, so they are made straight.
 private fun searchWords(name: String): String = name

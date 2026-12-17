@@ -83,6 +83,12 @@
     <string name="library_search">Search your library</string>
     <string name="library_empty">Your library is empty. Open Browse, pick a source and add a title.</string>
     <string name="library_nothing_matches">Nothing matches.</string>
+    <string name="library_search_everywhere">These matches are from your whole library.</string>
+    <string name="library_search_adult_hidden">18+ titles are hidden, so a search leaves them out. To see them, open Display, then Tabs, and turn off Hide 18+ titles.</string>
+    <plurals name="library_search_elsewhere">
+        <item quantity="one">%1$d more match in the rest of your library</item>
+        <item quantity="other">%1$d more matches in the rest of your library</item>
+    </plurals>
     <string name="updates_title">Updates</string>
     <string name="updates_empty">No new chapters yet. New chapters on titles in your library show up here.</string>
     <string name="library_updating">Checking %1$d of %2$d</string>
@@ -392,7 +398,9 @@
     <string name="duplicate_open_hint">Tap it to open it instead.</string>
     <string name="duplicate_add">Add anyway</string>
     <string name="cancel">Cancel</string>
-    <string name="repo_problem_address">The address must start with http:// or https://</string>
+    <string name="repo_problem_address">This is not an address. Paste the link of the repo.</string>
+    <string name="repo_problem_added">%1$s is added already.</string>
+    <string name="repo_address_hint">https://</string>
     <string name="repo_search_hint">Search this repo</string>
     <string name="repo_show_nsfw">Show 18+ sources</string>
     <string name="repo_empty">This repo lists no sources.</string>
@@ -416,12 +424,14 @@
     <string name="migrate_same_name">Same name</string>
     <string name="migrate_gone">This title is no longer in your library.</string>
     <string name="migrate_no_sources">No source of this kind is installed. Install one from Browse → Extensions.</string>
+    <string name="migrate_others">Other results (%1$d)</string>
     <string name="migrate_no_results">Nothing found. Try another title or select more sources.</string>
     <string name="migrate_confirm_title">Migrate to %1$s?</string>
     <string name="migrate_checking">Loading chapters from the new source</string>
     <string name="migrate_plan">%2$d of the %1$d chapters you marked are in the new entry. Their read status, progress and bookmarks carry over.</string>
     <string name="migrate_plan_none">You haven't marked any chapters yet, so there's nothing to carry over.</string>
-    <string name="migrate_plan_lost">%1$d marked chapters have no matching chapter number and will lose their marks.</string>
+    <string name="migrate_plan_lost">%1$d marked chapters have no matching chapter there. They stay in the list with their marks.</string>
+    <string name="migrate_joins">Your library already has this title from there. The two become one, with the marks of both.</string>
     <string name="migrate_counts">The new entry has %1$d chapters and the old one has %2$d.</string>
     <string name="migrate_keep_old">Keep the old entry too</string>
     <string name="migrate_move">Migrate</string>
@@ -879,6 +889,7 @@
     <string name="backup_problem_version">This backup was made by a newer version of the app.</string>
     <string name="backup_problem_password">The password is wrong, or the file is damaged.</string>
     <string name="backup_problem_damaged">The file could not be read, it may be damaged.</string>
+    <string name="backup_problem_stopped">The import stopped because of an error. Everything brought in so far is kept. Restore the same file again to add the rest.</string>
     <string name="backup_reading">Reading the file</string>
     <string name="backup_password_title">This backup is protected</string>
     <string name="backup_password_label">Password</string>
@@ -887,7 +898,8 @@
     <string name="backup_confirm_message">%1$d titles and %2$d shelves. Restoring adds to your current library. Nothing is deleted.</string>
     <string name="backup_confirm_action">Restore</string>
     <string name="backup_progress">Importing %1$d of %2$d</string>
-    <string name="backup_matching">Linking to installed sources, %1$d of %2$d</string>
+    <string name="backup_matching">Finding the source of each title, %1$d of %2$d</string>
+    <string name="backup_background">Run in background</string>
     <string name="progress_time">%1$s · %2$s</string>
     <string name="progress_elapsed">%1$s so far</string>
     <string name="progress_left_soon">less than a minute left</string>
@@ -899,12 +911,19 @@
     <string name="backup_cancelling">Cancelling</string>
     <string name="backup_done_title">Done</string>
     <string name="backup_stopped_title">Stopped</string>
-    <string name="backup_done_added">Added %1$d titles. %2$d were already in your library.</string>
+    <plurals name="backup_done_added">
+        <item quantity="one">Added %1$d title.</item>
+        <item quantity="other">Added %1$d titles.</item>
+    </plurals>
+    <plurals name="backup_done_known">
+        <item quantity="one">%1$d was already in your library.</item>
+        <item quantity="other">%1$d were already in your library.</item>
+    </plurals>
     <string name="backup_done_failed">Couldn't add %1$d titles. See Logs for details.</string>
     <string name="backup_migrate_ask">%1$d titles have no matching source installed. Migrate them now?</string>
     <string name="backup_migrate_now">Migrate</string>
     <string name="backup_migrate_later">Later</string>
-    <string name="backup_done_matched">Linked %1$d titles to the same source installed here.</string>
+    <string name="backup_done_matched">Linked %1$d titles to their source.</string>
     <string name="backup_create_section">Create</string>
     <string name="backup_create_title">Create a backup</string>
     <string name="backup_create_hint">Save your library, shelves and reading progress to a file, to keep it safe or move it to another device.</string>
@@ -1612,7 +1631,6 @@
     <string name="mig_bar_searching">Searching %1$s, %2$d of %3$d</string>
     <string name="mig_bar_moving">Migrating %1$d of %2$d</string>
     <string name="mig_bar_source_of">Source %1$d of %2$d</string>
-    <string name="mig_bar_summary">%1$d found, %2$d to review, %3$d not found, %4$d pending</string>
     <string name="mig_bar_start">Search %1$d</string>
     <string name="mig_bar_move">Migrate %1$d</string>
     <string name="mig_bar_stop">Stop</string>
@@ -1642,16 +1660,20 @@
     <string name="mig_progress_done">%1$d of %2$d picked titles searched</string>
     <string name="mig_progress_steps">%1$d of %2$d done</string>
     <string name="pick_migrate">Migrate</string>
-    <string name="missing_detect">Link to installed sources</string>
-    <string name="missing_detect_hint">Links each title to the same source if it's installed here, keeping read marks, shelves and bookmarks. To find titles on a different source, migrate them.</string>
+    <string name="missing_detect">Find and link</string>
+    <string name="missing_detect_hint">Looks for the same source among your installed ones and in your repositories, then checks that each title really matches. A source is installed only when a title is found on it. Read marks, shelves and bookmarks are kept. To use a different source, migrate them.</string>
     <plurals name="missing_summary_title">
         <item quantity="one">%1$d title needs a source</item>
         <item quantity="other">%1$d titles need a source</item>
     </plurals>
     <string name="missing_summary_body">Their source isn't installed or is disabled, so they can't be updated or read. Your read marks are kept and carry over when they're migrated.</string>
     <string name="missing_show_all">Show all %1$d titles</string>
-    <string name="missing_detect_running">Checking %1$d of %2$d</string>
+    <string name="missing_added">Installed from your repositories: %1$s</string>
+    <string name="missing_slow">Slow to answer: %1$s</string>
+    <string name="missing_no_repos">Links each title to the same source if it's installed here. Add a repository to also look through the sources it offers.</string>
+    <string name="missing_detect_running">Checked %1$d of %2$d, %3$d linked</string>
     <string name="missing_detect_done">Linked %1$d of %2$d titles.</string>
+    <string name="missing_detect_nothing">None of the %1$d titles could be linked. Migrate them to use a different source.</string>
     <string name="missing_filter_hint">Filter missing titles</string>
     <plurals name="missing_migrate_all">
         <item quantity="one">Migrate the title</item>

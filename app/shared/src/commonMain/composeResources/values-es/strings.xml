@@ -1156,7 +1156,9 @@
     <string name="extensions_file_site">Sitio: %1$s</string>
     <string name="extensions_file_reading">Leyendo el archivo…</string>
     <string name="extensions_trust">Las fuentes son código escrito por otras personas. Agrega solo repos en los que confíes.</string>
-    <string name="repo_problem_address">La dirección debe empezar con http:// o https://</string>
+    <string name="repo_problem_address">Esto no es una dirección. Pega el enlace del repositorio.</string>
+    <string name="repo_problem_added">%1$s ya está añadido.</string>
+    <string name="repo_address_hint">https://</string>
     <string name="repo_search_hint">Buscar en este repo</string>
     <string name="repo_show_nsfw">Mostrar fuentes +18</string>
     <string name="repo_empty">Este repo no tiene fuentes.</string>
@@ -1277,6 +1279,7 @@
     <string name="backup_problem_version">Este respaldo lo hizo una versión más nueva de la app.</string>
     <string name="backup_problem_password">La contraseña es incorrecta o el archivo está dañado.</string>
     <string name="backup_problem_damaged">No se pudo leer el archivo; puede estar dañado.</string>
+    <string name="backup_problem_stopped">La importación se detuvo por un error. Todo lo importado hasta ahora se conserva. Restaura el mismo archivo otra vez para añadir el resto.</string>
     <string name="backup_reading">Leyendo el archivo</string>
     <string name="backup_password_title">Este respaldo está protegido</string>
     <string name="backup_password_label">Contraseña</string>
@@ -1285,16 +1288,26 @@
     <string name="backup_confirm_message">%1$d títulos y %2$d estantes. Restaurar se suma a tu biblioteca actual. No se borra nada.</string>
     <string name="backup_confirm_action">Restaurar</string>
     <string name="backup_progress">Importando %1$d de %2$d</string>
-    <string name="backup_matching">Vinculando con las fuentes instaladas, %1$d de %2$d</string>
+    <string name="backup_matching">Buscando la fuente de cada título, %1$d de %2$d</string>
+    <string name="backup_background">Seguir en segundo plano</string>
     <string name="backup_cancelling">Cancelando</string>
     <string name="backup_done_title">Listo</string>
     <string name="backup_stopped_title">Detenido</string>
-    <string name="backup_done_added">Se agregaron %1$d títulos. %2$d ya estaban en tu biblioteca.</string>
+    <plurals name="backup_done_added">
+        <item quantity="one">Se agregó %1$d título.</item>
+        <item quantity="many">Se agregaron %1$d títulos.</item>
+        <item quantity="other">Se agregaron %1$d títulos.</item>
+    </plurals>
+    <plurals name="backup_done_known">
+        <item quantity="one">%1$d ya estaba en tu biblioteca.</item>
+        <item quantity="many">%1$d ya estaban en tu biblioteca.</item>
+        <item quantity="other">%1$d ya estaban en tu biblioteca.</item>
+    </plurals>
     <string name="backup_done_failed">No se pudieron agregar %1$d títulos. Mira los Registros para ver los detalles.</string>
     <string name="backup_migrate_ask">%1$d títulos no tienen una fuente instalada que coincida. ¿Migrarlos ahora?</string>
     <string name="backup_migrate_now">Migrar</string>
     <string name="backup_migrate_later">Más tarde</string>
-    <string name="backup_done_matched">Se vincularon %1$d títulos con la misma fuente instalada aquí.</string>
+    <string name="backup_done_matched">Se vincularon %1$d títulos con su fuente.</string>
     <string name="backup_create_section">Crear</string>
     <string name="backup_create_title">Crear un respaldo</string>
     <string name="backup_create_hint">Guarda tu biblioteca, tus estantes y tu progreso de lectura en un archivo, para tenerlos a salvo o pasarlos a otro dispositivo.</string>
@@ -1352,12 +1365,14 @@
     <string name="migrate_same_name">Mismo nombre</string>
     <string name="migrate_gone">Este título ya no está en tu biblioteca.</string>
     <string name="migrate_no_sources">No hay ninguna fuente de este tipo instalada. Instala una desde Explorar → Repositorios.</string>
+    <string name="migrate_others">Otros resultados (%1$d)</string>
     <string name="migrate_no_results">No se encontró nada. Prueba otro título o elige más fuentes.</string>
     <string name="migrate_confirm_title">¿Migrar a %1$s?</string>
     <string name="migrate_checking">Cargando los capítulos de la fuente nueva</string>
     <string name="migrate_plan">%2$d de los %1$d capítulos que marcaste están en la entrada nueva. Su estado de leído, su progreso y sus marcadores se pasan.</string>
     <string name="migrate_plan_none">Todavía no marcaste ningún capítulo, así que no hay nada que pasar.</string>
-    <string name="migrate_plan_lost">%1$d capítulos marcados no tienen un capítulo con el mismo número y perderán sus marcas.</string>
+    <string name="migrate_plan_lost">%1$d capítulos marcados no tienen un capítulo que coincida allí. Se quedan en la lista con sus marcas.</string>
+    <string name="migrate_joins">Tu biblioteca ya tiene este título de esa fuente. Los dos se unen en uno, con las marcas de ambos.</string>
     <string name="migrate_counts">La entrada nueva tiene %1$d capítulos y la vieja tiene %2$d.</string>
     <string name="migrate_keep_old">Conservar también la entrada vieja</string>
     <string name="migrate_move">Migrar</string>
@@ -1451,7 +1466,6 @@
     <string name="mig_bar_searching">Buscando en %1$s, %2$d de %3$d</string>
     <string name="mig_bar_moving">Migrando %1$d de %2$d</string>
     <string name="mig_bar_source_of">Fuente %1$d de %2$d</string>
-    <string name="mig_bar_summary">Encontrados: %1$d · Por revisar: %2$d · No encontrados: %3$d · Pendientes: %4$d</string>
     <string name="mig_bar_start">Buscar %1$d</string>
     <string name="mig_bar_move">Migrar %1$d</string>
     <string name="mig_bar_stop">Detener</string>
@@ -2088,8 +2102,8 @@
         <item quantity="other">%1$d títulos coinciden ahora</item>
     </plurals>
     <string name="pick_migrate">Migrar</string>
-    <string name="missing_detect">Vincular con fuentes instaladas</string>
-    <string name="missing_detect_hint">Vincula cada título con la misma fuente si está instalada aquí, conservando marcas de lectura, estantes y marcadores. Para encontrar títulos en otra fuente, mígralos.</string>
+    <string name="missing_detect">Buscar y vincular</string>
+    <string name="missing_detect_hint">Busca la misma fuente entre las instaladas y en tus repositorios, y comprueba que cada título coincida de verdad. Una fuente solo se instala si se encuentra un título en ella. Se conservan las marcas de lectura, los estantes y los marcadores. Para usar otra fuente, mígralos.</string>
     <plurals name="missing_summary_title">
         <item quantity="one">%1$d título necesita una fuente</item>
         <item quantity="many">%1$d títulos necesitan una fuente</item>
@@ -2097,8 +2111,12 @@
     </plurals>
     <string name="missing_summary_body">Su fuente no está instalada o está desactivada, así que no se pueden actualizar ni leer. Tus marcas de lectura se conservan y pasan con ellos al migrarlos.</string>
     <string name="missing_show_all">Mostrar los %1$d títulos</string>
-    <string name="missing_detect_running">Revisando %1$d de %2$d</string>
+    <string name="missing_added">Instaladas desde tus repositorios: %1$s</string>
+    <string name="missing_slow">Tardan en responder: %1$s</string>
+    <string name="missing_no_repos">Vincula cada título con la misma fuente si está instalada aquí. Agrega un repositorio para buscar también entre las fuentes que ofrece.</string>
+    <string name="missing_detect_running">Comprobados %1$d de %2$d, %3$d vinculados</string>
     <string name="missing_detect_done">Se vincularon %1$d de %2$d títulos.</string>
+    <string name="missing_detect_nothing">No se pudo vincular ninguno de los %1$d títulos. Mígralos para usar otra fuente.</string>
     <string name="missing_filter_hint">Filtrar títulos faltantes</string>
     <plurals name="missing_migrate_all">
         <item quantity="one">Migrar el título</item>

@@ -7,10 +7,12 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.model.names
 import com.sumizuri.app.feature.title.PreviewViewModel
 import com.sumizuri.app.feature.title.TitleViewModel
 import com.sumizuri.app.feature.title.rememberDuplicateGuard
 import com.sumizuri.app.source.model.SourceEntry
+import com.sumizuri.app.source.model.names
 import com.sumizuri.app.source.repo.InstalledSource
 
 // A saved title on a TV, from the same model as the title page. OK on an episode plays it, and a title out of the library is checked for one of the same name before it goes in.
@@ -45,7 +47,7 @@ internal fun TvTitleRoute(titleId: Long, onPlay: (Long) -> Unit) {
                 if (title != null &&
                     !title.inLibrary
                 ) {
-                    guard(title.name, title.kind, title.id, model::onToggleLibrary)
+                    guard(title.names, title.kind, title.id, model::onToggleLibrary)
                 } else {
                     model.onToggleLibrary()
                 }
@@ -86,7 +88,7 @@ internal fun TvPreviewRoute(
     val calls = remember(model, onSaved, onRead, guard) {
         TvTitleCalls(
             onPlay = { model.onRead(it.id, onRead) },
-            onToggleLibrary = { guard(entry.title, source.kind, -1L) { model.onAdd(onSaved) } },
+            onToggleLibrary = { guard(entry.names, source.kind, -1L) { model.onAdd(onSaved) } },
             onRefresh = model::onRefresh,
             onToggleWatched = null,
         )

@@ -1,5 +1,9 @@
 package com.sumizuri.app.feature.onboarding
 
+import com.sumizuri.app.shared.resources.cancel
+import com.sumizuri.app.shared.resources.backup_cancelling
+import com.sumizuri.app.shared.resources.backup_background
+import com.sumizuri.app.feature.browse.extensions.SlowSources
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,17 +41,18 @@ import com.sumizuri.app.feature.backup.BackupDialogs
 import com.sumizuri.app.feature.backup.BackupState
 import com.sumizuri.app.feature.backup.BackupViewModel
 import com.sumizuri.app.feature.backup.RestoreRow
+import com.sumizuri.app.feature.backup.restoredText
 import com.sumizuri.app.feature.browse.extensions.AddRepoDialog
 import com.sumizuri.app.feature.browse.extensions.ExtensionsViewModel
 import com.sumizuri.app.feature.browse.extensions.SourceFileImporter
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.backup_done_added
 import com.sumizuri.app.shared.resources.backup_done_matched
 import com.sumizuri.app.shared.resources.backup_matching
 import com.sumizuri.app.shared.resources.backup_migrate_now
 import com.sumizuri.app.shared.resources.backup_progress
 import com.sumizuri.app.shared.resources.backup_reading
 import com.sumizuri.app.shared.resources.extensions_add_repo
+import com.sumizuri.app.shared.resources.missing_added
 import com.sumizuri.app.shared.resources.onboarding_library_another
 import com.sumizuri.app.shared.resources.onboarding_library_done
 import com.sumizuri.app.shared.resources.onboarding_library_text
@@ -54,6 +60,8 @@ import com.sumizuri.app.shared.resources.onboarding_library_title
 import com.sumizuri.app.shared.resources.onboarding_library_waiting
 import com.sumizuri.app.shared.resources.onboarding_repo_hint
 import com.sumizuri.app.shared.resources.onboarding_repos_added
+import com.sumizuri.app.shared.resources.onboarding_sync_row
+import com.sumizuri.app.shared.resources.onboarding_sync_row_hint
 import com.sumizuri.app.ui.kit.art.DrawnCheck
 import com.sumizuri.app.ui.kit.art.ProgressRing
 import com.sumizuri.app.ui.kit.art.QuietButton
@@ -64,9 +72,6 @@ import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.material.icons.outlined.Sync
-import com.sumizuri.app.shared.resources.onboarding_sync_row
-import com.sumizuri.app.shared.resources.onboarding_sync_row_hint
 
 // A backup of this app or of another, brought in here. The way is the row of the backup page. While it works, a ring fills with the count of titles, and at the end a tick draws itself over what came in. Asking for a password or a yes uses the windows of the backup page.
 @Composable
@@ -76,7 +81,7 @@ internal fun LibraryStep(onMigrate: (List<Long>) -> Unit, onSync: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val calls = remember(model) {
         BackupCalls(
-            onBack = {}, onPicked = model::onPicked, onPassword = model::onPassword, onConfirm = model::onConfirm, onCancel = model::onCancel,
+            onBack = {}, onPicked = model::onPicked, onPassword = model::onPassword, onConfirm = model::onConfirm, onCancel = model::onCancel, onHide = model::onHide,
             onDismiss = model::onDismiss, onMigrate = onMigrate, onMake = { _, _ -> }, onSaved = {}, onMakeDismiss = {},
         )
     }
@@ -100,7 +105,7 @@ internal fun LibraryStep(onMigrate: (List<Long>) -> Unit, onSync: () -> Unit) {
                 row { SyncRow(onSync) }
             }
 
-            LibraryPhase.Working -> Working(state)
+            LibraryPhase.Working -> Working(state, calls)
 
             LibraryPhase.Done -> Finished(state as? BackupState.Done, onAnother = model::onDismiss, onMigrate = onMigrate)
         }
@@ -129,7 +134,7 @@ private fun BackupState.phase(): LibraryPhase = when (this) {
 }
 
 @Composable
-private fun Working(state: BackupState) {
+private fun Working(state: BackupState, calls: BackupCalls) {
     val running = state as? BackupState.Running
     val progress = running?.let { if (it.total > 0) it.done.toFloat() / it.total else 0f } ?: 0f
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -139,7 +144,14 @@ private fun Working(state: BackupState) {
             running.matching -> stringResource(Res.string.backup_matching, running.done, running.total)
             else -> stringResource(Res.string.backup_progress, running.done, running.total)
         }
-        Text(line, style = MaterialTheme.typography.titleMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(line, style = MaterialTheme.typography.titleMedium)
+            if (running != null) {
+                SlowSources(running.slow)
+                if (running.matching && !running.cancelling) QuietButton(stringResource(Res.string.backup_background), calls.onHide)
+                QuietButton(stringResource(if (running.cancelling) Res.string.backup_cancelling else Res.string.cancel), calls.onCancel)
+            }
+        }
     }
 }
 
@@ -149,8 +161,9 @@ private fun Finished(state: BackupState.Done?, onAnother: () -> Unit, onMigrate:
         Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) { DrawnCheck(Modifier.fillMaxSize()) }
         Text(stringResource(Res.string.onboarding_library_done), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         if (state != null) {
-            Text(stringResource(Res.string.backup_done_added, state.result.added, state.result.skipped), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(restoredText(state.result.added, state.result.skipped), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             state.matched?.let { Text(stringResource(Res.string.backup_done_matched, it), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
+            if (state.added.isNotEmpty()) Text(stringResource(Res.string.missing_added, state.added.joinToString(", ")), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (state.waiting.isNotEmpty()) Text(stringResource(Res.string.onboarding_library_waiting, state.waiting.size), color = MaterialTheme.colorScheme.outline, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

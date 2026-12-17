@@ -124,10 +124,15 @@ class TitleSync(
         }
         // The chapters a title brought from a backup or another source give way to the ones the source lists, with their marks moved over.
         val settling = carry.waiting(titleId)
-        val added = library.addChapters(titleId, chapters).also { carry.settle(titleId, chapters) }
-        if (added.isNotEmpty()) news.update { it + (titleId to (it[titleId] ?: 0) + added.size) }
-        // Chapters that take the place of brought ones, and the first list of a title, are not new chapters to save.
-        if (added.isNotEmpty() && !settling && added.size < chapters.size) auto.onNewChapters(titleId, added)
+        val allMoved = !settling && carry.allMoved(titleId, chapters)
+        val listedBefore = carry.isListed(titleId)
+        val added = library.addChapters(titleId, chapters)
+        if (settling) carry.settle(titleId, chapters) else carry.follow(titleId, chapters, allMoved)
+        // Chapters that take the place of brought or moved ones, and the first list of a title, are no news and not saved on their own.
+        if (added.isNotEmpty() && listedBefore && !allMoved) {
+            news.update { it + (titleId to (it[titleId] ?: 0) + added.size) }
+            auto.onNewChapters(titleId, added)
+        }
         if (detailsAlways || added.isNotEmpty() || library.lacksDetails(titleId)) {
             source.details(listed).valueOrNull()?.let { library.applyDetails(titleId, it) }
         }

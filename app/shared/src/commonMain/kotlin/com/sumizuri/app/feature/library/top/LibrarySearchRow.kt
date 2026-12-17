@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,10 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.library_search
+import com.sumizuri.app.shared.resources.library_search_elsewhere
 import com.sumizuri.app.shared.resources.library_search_help
 import com.sumizuri.app.shared.resources.library_search_help_text
 import com.sumizuri.app.shared.resources.library_search_sources
@@ -32,6 +35,7 @@ import com.sumizuri.app.ui.kit.card.ListChevron
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.setting.SettingIcon
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 // The search with a button beside it that says how to search.
@@ -61,20 +65,34 @@ internal fun LibrarySearchRow(query: String, onQuery: (String) -> Unit) {
     }
 }
 
+// A line under the search of the library that shows what the words also find outside of the open shelf, kind and filters.
+@Composable
+internal fun SearchElsewhereRow(count: Int, onClick: () -> Unit) = SearchMoreRow(
+    Icons.Outlined.CollectionsBookmark,
+    pluralStringResource(Res.plurals.library_search_elsewhere, count, count),
+    onClick,
+)
+
 // A line under the search of the library that looks for the same words in every source, for a title that is not saved yet.
+@Composable
+internal fun SearchSourcesRow(query: String, onClick: () -> Unit) = SearchMoreRow(
+    Icons.Outlined.TravelExplore,
+    stringResource(Res.string.library_search_sources, query.trim()),
+    onClick,
+)
 
 @Composable
-internal fun SearchSourcesRow(query: String, onClick: () -> Unit) {
+private fun SearchMoreRow(icon: ImageVector, text: String, onClick: () -> Unit) {
     AppCard(Modifier.fillMaxWidth(), onClick) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingIcon(Icons.Outlined.TravelExplore)
+            SettingIcon(icon)
 
             Text(
-                stringResource(Res.string.library_search_sources, query.trim()),
+                text,
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,

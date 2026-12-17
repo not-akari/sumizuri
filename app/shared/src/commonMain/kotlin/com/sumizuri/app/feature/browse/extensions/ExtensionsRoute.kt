@@ -40,6 +40,7 @@ internal class ReposCalls(
     val bulk: BulkCalls,
     // The titles of the library with no source: linking them to the same source, moving them, and the page that lists each.
     val onLinkMissing: (List<Title>) -> Unit,
+    val onStopLinking: () -> Unit,
     val onMigrate: (List<Long>) -> Unit,
     val onOpenMissing: () -> Unit,
 )
@@ -115,6 +116,7 @@ fun ReposRoute(
             ),
             bulk = BulkCalls(care::onPinMany, care::onEnabledMany, care::onRemoveMany, migrateFrom),
             onLinkMissing = container.matcher::linkAll,
+            onStopLinking = container.matcher::stopLinking,
             onMigrate = onMigrate,
             onOpenMissing = onOpenMissing,
         )

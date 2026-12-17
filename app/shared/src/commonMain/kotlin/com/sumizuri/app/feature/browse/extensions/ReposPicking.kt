@@ -29,10 +29,14 @@ import com.sumizuri.app.shared.resources.browse_pin
 import com.sumizuri.app.shared.resources.browse_turn_off
 import com.sumizuri.app.shared.resources.browse_turn_on
 import com.sumizuri.app.shared.resources.browse_unpin
+import com.sumizuri.app.shared.resources.busy_stop
+import com.sumizuri.app.shared.resources.missing_added
 import com.sumizuri.app.shared.resources.missing_detect
 import com.sumizuri.app.shared.resources.missing_detect_done
+import com.sumizuri.app.shared.resources.missing_detect_nothing
 import com.sumizuri.app.shared.resources.missing_detect_running
 import com.sumizuri.app.shared.resources.missing_migrate_all
+import com.sumizuri.app.shared.resources.missing_slow
 import com.sumizuri.app.shared.resources.missing_summary_body
 import com.sumizuri.app.shared.resources.missing_summary_title
 import com.sumizuri.app.shared.resources.pick_migrate
@@ -148,26 +152,65 @@ internal fun MissingPanel(missing: List<Title>, run: LinkRun, calls: ReposCalls,
             onAction = calls.onOpenMissing,
         )
         val checking = run.checking
-        val status = checking?.let { (done, total) -> stringResource(Res.string.missing_detect_running, done, total) }
-            ?: run.found?.let { (hits, total) -> stringResource(Res.string.missing_detect_done, hits, total) }
-        status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        linkStatus(
+            run,
+        )?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        SlowSources(run.slow)
+        AddedSources(run.added)
         FlowRow(
             Modifier.fillMaxWidth().padding(end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            InkButton({ calls.onLinkMissing(missing) }, Modifier.height(40.dp), enabled = checking == null) {
-                Text(stringResource(Res.string.missing_detect))
-            }
+            InkButton(
+                { if (checking == null) calls.onLinkMissing(missing) else calls.onStopLinking() },
+                Modifier.height(40.dp),
+            ) { Text(stringResource(if (checking == null) Res.string.missing_detect else Res.string.busy_stop)) }
             InkOutlinedButton(
                 { calls.onMigrate(missing.map { it.id }) },
                 Modifier.height(40.dp),
-                enabled =
-                checking == null,
+                enabled = checking == null,
             ) {
                 Icon(Icons.Outlined.SwapHoriz, null, Modifier.padding(end = 8.dp))
                 Text(pluralStringResource(Res.plurals.missing_migrate_all, missing.size, missing.size))
             }
         }
     }
+}
+
+// How far the look for sources is, or how it ended.
+@Composable
+internal fun linkStatus(run: LinkRun): String? {
+    run.checking?.let { (done, total) ->
+        return stringResource(Res.string.missing_detect_running, done, total, run.linked)
+    }
+    val (hits, total) = run.found ?: return null
+    return if (hits == 0) {
+        stringResource(Res.string.missing_detect_nothing, total)
+    } else {
+        stringResource(Res.string.missing_detect_done, hits, total)
+    }
+}
+
+// The sources a look waits for, so a slow site does not look like a stuck app.
+@Composable
+internal fun SlowSources(names: List<String>, modifier: Modifier = Modifier) {
+    if (names.isEmpty()) return
+    Text(
+        stringResource(Res.string.missing_slow, names.joinToString(", ")),
+        modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+// The sources a look for missing sources installed, by name.
+@Composable
+internal fun AddedSources(names: List<String>) {
+    if (names.isEmpty()) return
+    Text(
+        stringResource(Res.string.missing_added, names.joinToString(", ")),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

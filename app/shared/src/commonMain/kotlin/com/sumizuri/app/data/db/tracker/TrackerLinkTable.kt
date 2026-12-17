@@ -52,7 +52,7 @@ data class TrackerLinkEntity(
 )
 
 // A title of the library with no link to a tracker yet.
-data class LibraryTitle(val id: Long, val name: String, val kind: Int, val coverUrl: String?)
+data class LibraryTitle(val id: Long, val name: String, val kind: Int, val coverUrl: String?, val altNames: String)
 
 // The highest chapter or episode read of a linked title.
 data class ReadMark(val titleId: Long, val number: Double)
@@ -72,13 +72,13 @@ interface TrackerLinkDao {
     suspend fun allOf(tracker: String): List<TrackerLinkEntity>
 
     @Query(
-        "SELECT id, name, kind, coverUrl FROM title WHERE inLibrary = 1 AND id NOT IN " +
+        "SELECT id, name, kind, coverUrl, altNames FROM title WHERE inLibrary = 1 AND id NOT IN " +
             "(SELECT titleId FROM tracker_link WHERE tracker = :tracker) ORDER BY name COLLATE NOCASE",
     )
     fun observeUnlinked(tracker: String): Flow<List<LibraryTitle>>
 
     @Query(
-        "SELECT id, name, kind, coverUrl FROM title WHERE inLibrary = 1 AND id NOT IN " +
+        "SELECT id, name, kind, coverUrl, altNames FROM title WHERE inLibrary = 1 AND id NOT IN " +
             "(SELECT titleId FROM tracker_link WHERE tracker = :tracker)",
     )
     suspend fun unlinked(tracker: String): List<LibraryTitle>

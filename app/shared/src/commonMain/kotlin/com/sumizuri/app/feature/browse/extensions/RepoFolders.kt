@@ -41,7 +41,6 @@ import com.sumizuri.app.data.browse.renameBrowseFolder
 import com.sumizuri.app.data.browse.text
 import com.sumizuri.app.data.browse.withoutFolder
 import com.sumizuri.app.data.local.LocalSources
-import com.sumizuri.app.data.net.siteNameOf
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_by_folder
@@ -53,6 +52,7 @@ import com.sumizuri.app.shared.resources.selection_all
 import com.sumizuri.app.shared.resources.sources_count
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.categoryOf
+import com.sumizuri.app.source.repo.repoPlaceOf
 import com.sumizuri.app.ui.kit.card.SectionHead
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -276,7 +276,7 @@ private fun FolderHeader(folder: SourceFolder, onBack: () -> Unit) {
 internal fun folderTitle(key: FolderKey, name: String?): String = when (key) {
     is FolderKey.Factory -> stringResource(key.category.label)
     is FolderKey.Own -> name.orEmpty()
-    is FolderKey.Repo -> name?.takeIf { it.isNotBlank() } ?: siteNameOf(key.url)
+    is FolderKey.Repo -> name?.takeIf { it.isNotBlank() } ?: repoPlaceOf(key.url)
     FolderKey.None -> stringResource(Res.string.folder_none)
 }
 

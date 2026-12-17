@@ -6,8 +6,16 @@ import com.sumizuri.app.data.db.chapter.ChapterEntity
 import com.sumizuri.app.data.db.chapter.ChapterPlaceInList
 import com.sumizuri.app.data.migration.chapterNumbers
 import com.sumizuri.app.data.model.chapterTagsText
+import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.source.model.SourceChapter
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.days
+
+// How far back the first list of a title still counts as new chapters. A title from a backup or another source brings a long past with it, and what came out before this is no news.
+internal val NewsWindow = 30.days
+
+// The most chapters, each number once, that the first list of a title may bring to the updates page.
+private const val FirstNews = 5
 
 // Writes the chapters a source lists for a title, adding the new ones and bringing the saved ones up to date.
 internal class ChapterWriter(private val db: AppDatabase) {
@@ -37,6 +45,7 @@ internal class ChapterWriter(private val db: AppDatabase) {
         keepNames(titleId, chapters, rows)
         keepNumbers(titleId, chapters, rows, numbers)
         if (fresh.isEmpty()) return emptyList()
+        val news = if (rows.any { it.sourceOrder >= 0 }) null else firstNews(chapters, numbers)
         val added = db.chapters().insertAll(
             fresh.map { index ->
                 val chapter = chapters[index]
@@ -56,10 +65,24 @@ internal class ChapterWriter(private val db: AppDatabase) {
                     volume = chapter.volume,
                     tags = chapterTagsText(chapter.tags),
                     thumbnailUrl = chapter.thumbnailUrl,
+                    updateCleared = news != null && index !in news,
                 )
             },
         )
         return added.filter { it != -1L }
+    }
+
+    // The places in the first list of a title that may show on the updates page. That list fills in the past of the title, so it is only what came out lately, and of that the few highest numbers, as a site that loads its chapters anew gives hundreds of old ones the same late date.
+    private fun firstNews(chapters: List<SourceChapter>, numbers: List<Double>): Set<Int> {
+        val from = nowMillis() - NewsWindow.inWholeMilliseconds
+        val late = chapters.indices.filter { (chapters[it].uploadedAt ?: 0) >= from }
+        val newest = late
+            .map { numbers[it] }
+            .distinct()
+            .sortedDescending()
+            .take(FirstNews)
+            .toSet()
+        return late.filterTo(HashSet()) { numbers[it] in newest }
     }
 
     // Saved chapters take the place the source lists them at now, which is how the list is put in the order of the site. Only the places that moved are written, together, so a long list that changed is one write.

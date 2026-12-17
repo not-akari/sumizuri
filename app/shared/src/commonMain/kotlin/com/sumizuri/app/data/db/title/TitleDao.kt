@@ -114,7 +114,7 @@ interface TitleDao {
     suspend fun origin(id: Long): TitleOrigin?
 
     // The names of the library, to warn before the same title is saved twice.
-    @Query("SELECT id, name, kind, sourceId FROM title WHERE inLibrary = 1")
+    @Query("SELECT id, name, kind, sourceId, altNames FROM title WHERE inLibrary = 1")
     suspend fun libraryNames(): List<TitleName>
 
     // The entries of one source that are in the library, read from the index alone.
@@ -175,14 +175,38 @@ interface TitleDao {
     @Query("SELECT altNames FROM title WHERE id = :id")
     suspend fun altNamesOf(id: Long): String?
 
+    // Fills in only the details a title has none of.
+    @Query(
+        """
+        UPDATE title SET
+            status = CASE WHEN status = 0 THEN :status ELSE status END,
+            summary = CASE WHEN summary = '' THEN :summary ELSE summary END,
+            author = CASE WHEN author = '' THEN :author ELSE author END,
+            genres = CASE WHEN genres = '' THEN :genres ELSE genres END,
+            altNames = CASE WHEN altNames = '' THEN :altNames ELSE altNames END
+        WHERE id = :id
+        """,
+    )
+    suspend fun addMissing(id: Long, status: Int, summary: String, author: String, genres: String, altNames: String)
+
+    // The texts that may list other names, of the titles that have none yet.
+    @Query(
+        "SELECT id, summary FROM title WHERE altNames = '' AND (summary LIKE '%alt%name%' OR summary LIKE '%alt%title%' " +
+            "OR summary LIKE '%associated name%' OR summary LIKE '%other name%' OR summary LIKE '%synonym%')",
+    )
+    suspend fun textsWithoutNames(): List<TitleText>
+
     @Query("UPDATE title SET altNames = :names WHERE id = :id AND altNames IS NOT :names")
     suspend fun setAltNames(id: Long, names: String)
 
     @Query("SELECT id FROM title WHERE sourceId = :sourceId AND externalId = :externalId")
     suspend fun findId(sourceId: String, externalId: String): Long?
 
-    @Query("SELECT id FROM title WHERE sourceId = :sourceId AND externalId = :externalId AND inLibrary = 1")
-    suspend fun findLibraryId(sourceId: String, externalId: String): Long?
+    // The titles of the library from one source whose address lies between two texts, with their names.
+    @Query(
+        "SELECT id, name, altNames FROM title WHERE sourceId = :sourceId AND externalId >= :from AND externalId < :until AND inLibrary = 1",
+    )
+    suspend fun startingWith(sourceId: String, from: String, until: String): List<TitleNamesRow>
 
     // The id of the same title by volume, which follows the source as it learns of one.
     @Query("SELECT volumesId FROM title WHERE id = :id")

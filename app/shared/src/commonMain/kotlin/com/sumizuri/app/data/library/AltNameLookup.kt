@@ -1,9 +1,11 @@
 package com.sumizuri.app.data.library
 
+import androidx.room3.withWriteTransaction
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.model.AltName
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.text.nowMillis
 import io.ktor.client.HttpClient
@@ -28,6 +30,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 private const val Tag = "names"
+
+// Noted once the texts of the titles were read for other names.
+private const val TextsRead = "memo.names.texts"
 
 // How many titles one request to AniList asks for.
 private const val Batch = 6
@@ -73,6 +78,21 @@ class AltNameLookup(private val db: AppDatabase, private val edits: TitleEdits) 
             db.settings().put(SettingEntity(lookedKey(title.id), nowMillis().toString()))
         }
         return true
+    }
+
+    // Takes the other names out of the texts of the titles that came before the app read them there, once for each profile.
+    suspend fun readTexts() {
+        if (db.settings().get(TextsRead) != null) return
+        val found = db.titles().textsWithoutNames().associate { it.id to AltNames.inText(it.summary) }
+        db.withWriteTransaction {
+            for ((id, names) in found) {
+                if (names.isEmpty()) continue
+                db.titles().setAltNames(id, AltNames.write(names.map { it.copy(kept = true) }))
+            }
+            db.settings().put(SettingEntity(TextsRead, "true"))
+        }
+        val count = found.count { it.value.isNotEmpty() }
+        if (count > 0) AppLog.info(Tag, "other names of $count titles read from their texts")
     }
 
     // Looks up every title of the library not looked up yet, slowly, for when the names setting asks for a language.

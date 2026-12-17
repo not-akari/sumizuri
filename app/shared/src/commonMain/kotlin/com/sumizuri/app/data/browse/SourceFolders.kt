@@ -4,6 +4,8 @@ import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.SourceCategory
 import com.sumizuri.app.source.repo.categoryOf
+import com.sumizuri.app.source.repo.repoKey
+import com.sumizuri.app.source.repo.sameRepo
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -18,8 +20,14 @@ sealed interface FolderKey {
     data class Factory(val category: SourceCategory) : FolderKey
     data class Own(val id: String) : FolderKey
 
-    // The sources of one repo that gave them no category, by the address of the repo.
-    data class Repo(val url: String) : FolderKey
+    // The sources of one repo that gave them no category, by the address of the repo. Two ways to write the address of one repo make the same folder.
+    class Repo(val url: String) : FolderKey {
+        val key: String = repoKey(url)
+
+        override fun equals(other: Any?): Boolean = other is Repo && other.key == key
+
+        override fun hashCode(): Int = key.hashCode()
+    }
 
     // Sources with no repo at all, such as ones added from a file.
     data object None : FolderKey
@@ -77,11 +85,12 @@ fun foldersOf(
         val key = FolderKey.Own(folder.id)
         SourceFolder(key, folder.name, inFolder[key].orEmpty())
     }
-    val order = repos.keys.withIndex().associate { (index, url) -> url to index }
+    val order = repos.keys.withIndex().associate { (index, url) -> repoKey(url) to index }
+    val names = repos.mapKeys { repoKey(it.key) }
     val ofRepos = inFolder.keys
         .filterIsInstance<FolderKey.Repo>()
-        .sortedWith(compareBy<FolderKey.Repo> { order[it.url] ?: Int.MAX_VALUE }.thenBy { it.url })
-        .map { key -> SourceFolder(key, repos[key.url], inFolder.getValue(key)) }
+        .sortedWith(compareBy<FolderKey.Repo> { order[it.key] ?: Int.MAX_VALUE }.thenBy { it.url })
+        .map { key -> SourceFolder(key, names[key.key], inFolder.getValue(key)) }
     val none = inFolder[FolderKey.None]?.let { listOf(SourceFolder(FolderKey.None, null, it)) }.orEmpty()
     return mine + factory + ofRepos + none
 }
@@ -94,7 +103,7 @@ fun moveChoices(
 ): List<Pair<FolderKey, String?>> {
     val home = factoryFolderOf(source)
     val back = when (home) {
-        is FolderKey.Repo -> home to repos[home.url]
+        is FolderKey.Repo -> home to repos.entries.firstOrNull { sameRepo(it.key, home.url) }?.value
         FolderKey.None -> home to null
         else -> null
     }

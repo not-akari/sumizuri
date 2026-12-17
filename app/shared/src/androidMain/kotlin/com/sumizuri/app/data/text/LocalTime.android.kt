@@ -27,3 +27,5 @@ actual fun monthIndexOf(at: Long): Int = Calendar.getInstance().apply { timeInMi
         12 +
         it.get(Calendar.MONTH)
 }
+
+actual fun deviceLanguage(): String = Locale.getDefault().language

@@ -12,7 +12,12 @@ class MigrationOption(
     val score: MigrationScore,
     val chapterCount: Int?,
     val chapters: List<SourceChapter>? = null,
-)
+) {
+    val key: String get() = optionKey(source.id, entry.url)
+}
+
+// Tells the options of one title apart.
+fun optionKey(sourceId: String, url: String): String = "$sourceId $url"
 
 // One title of the work with what was found for it. A title that is not included is left out of every search and move.
 data class MigrationItem(
@@ -29,6 +34,9 @@ data class MigrationItem(
     // How many results the last search ruled out by the rules, and how many sources have been asked.
     val ruledOut: Int = 0,
     val asked: Int = 0,
+    // Whether the person picked the match, so a search does not change it, and the matches they said no to, so a search does not bring them back.
+    val byHand: Boolean = false,
+    val turnedDown: Set<String> = emptySet(),
     // The id of the title it became, once it is moved.
     val movedTo: Long? = null,
 ) {

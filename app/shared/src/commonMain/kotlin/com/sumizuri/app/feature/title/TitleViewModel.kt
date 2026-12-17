@@ -2,7 +2,7 @@ package com.sumizuri.app.feature.title
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sumizuri.app.data.backup.ImportedSources
+import com.sumizuri.app.data.backup.missingSourceName
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.library.AltNameLookup
@@ -30,7 +30,6 @@ import com.sumizuri.app.source.browser.ChallengeSolver
 import com.sumizuri.app.source.model.CastMember
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.repo.InstalledSource
-import com.sumizuri.app.source.repo.originIdOf
 import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -211,8 +210,7 @@ class TitleViewModel(
         viewModelScope.launch {
             val origin = library.origin(titleId)
             val found = sources.find(origin?.sourceId)
-            sourceName.value =
-                found?.name ?: origin?.let { ImportedSources.labelOf(it.sourceId) ?: originIdOf(it.sourceId) }
+            sourceName.value = found?.name ?: origin?.let { missingSourceName(it.sourceId) }
             // The comments tile shows when the code of the source says it has comments.
             if (origin != null) {
                 isVolumes.value = library.mainOfVolumes(origin.sourceId, origin.externalId) != null

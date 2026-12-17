@@ -22,13 +22,23 @@ import com.sumizuri.app.source.repo.RepoClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.seconds
 
 // How long a call of a draft in the editor may take, shorter than for a real source, so a stuck test gives its answer soon.
 private const val TestTimeoutMs = 30_000L
+
+// The longest a source may take to start.
+private val StartLimit = 45.seconds
 
 // Starts each installed source once and keeps it running, so a page does not pay for it twice.
 class SourceManager(
@@ -40,7 +50,11 @@ class SourceManager(
     // Opens a site in a window a person can see.
     private val opener: ChallengeSolver = ChallengeSolver {},
 ) {
-    private class Running(val version: Int, val source: ExtensionSource)
+    private class Running(val installed: InstalledSource, val source: ExtensionSource) {
+        // Whether this is the source as it is installed now. The same version can come with other code, such as from another repo.
+        fun runs(now: InstalledSource): Boolean = installed.version == now.version && installed.code == now.code &&
+            installed.extra == now.extra && installed.baseUrl == now.baseUrl
+    }
 
     private val broker = BrowserBroker(pages)
     private val lock = Mutex()
@@ -54,6 +68,7 @@ class SourceManager(
         }
     }
     private val running = mutableMapOf<String, Running>()
+    private val starts = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // The ids of the sources that are running, copied after every change so the performance overlay can read it from any thread.
     @Volatile
@@ -82,7 +97,7 @@ class SourceManager(
             return@withLock SourceResult.Ok(LocalSources.open(installed.id, localFolder))
         }
         val current = running[installed.id]
-        if (current != null && current.version == installed.version) return@withLock SourceResult.Ok(current.source)
+        if (current != null && current.runs(installed)) return@withLock SourceResult.Ok(current.source)
         current?.source?.close()
         running.remove(installed.id)
         runningIds = running.keys.toList()
@@ -112,9 +127,8 @@ class SourceManager(
                     solver = solver,
                     browserFirst = browserFirst,
                 )
-            val source = ExtensionSource.open(runnable(installed), engine, host)
-            source.fillHeaders()
-            running[installed.id] = Running(installed.version, source)
+            val source = inTime { ExtensionSource.open(runnable(installed), engine, host).also { it.fillHeaders() } }
+            running[installed.id] = Running(installed, source)
             runningIds = running.keys.toList()
             AppLog.info("sources", "started ${installed.id} version ${installed.version}")
             SourceResult.Ok(source)
@@ -123,6 +137,20 @@ class SourceManager(
         } catch (error: Throwable) {
             AppLog.error("sources", "could not start ${installed.id}", error)
             SourceResult.Err(SourceError.Script(error.message ?: "The source could not be started"))
+        }
+    }
+
+    // Starts a source apart from the one who asked, as a script that never ends while it loads cannot be called off and would keep every other source from starting. One that starts after all, with nobody waiting for it any more, is closed again.
+    private suspend fun inTime(start: suspend () -> ExtensionSource): ExtensionSource {
+        val starting = starts.async { start() }
+        var taken = false
+        try {
+            val source = withTimeoutOrNull(StartLimit) { starting.await() }
+                ?: throw IllegalStateException("It did not start within ${StartLimit.inWholeSeconds} seconds")
+            taken = true
+            return source
+        } finally {
+            if (!taken) starts.launch { runCatching { starting.await() }.getOrNull()?.close() }
         }
     }
 

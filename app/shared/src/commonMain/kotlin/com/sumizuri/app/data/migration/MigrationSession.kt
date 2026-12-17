@@ -1,7 +1,7 @@
 package com.sumizuri.app.data.migration
 
 import com.sumizuri.app.core.log.AppLog
-import com.sumizuri.app.data.backup.ImportedSources
+import com.sumizuri.app.data.backup.missingSourceName
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.data.sources.SourceRepository
@@ -10,11 +10,11 @@ import com.sumizuri.app.data.work.BusyWork
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.busy_migration_moving
 import com.sumizuri.app.shared.resources.busy_migration_source
+import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
-import com.sumizuri.app.source.repo.originIdOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,30 +65,34 @@ class MigrationSession(
         scope.launch { prefs.rules.collect { rules -> mutable.update { it.copy(rules = rules) } } }
     }
 
-    // Takes the titles with these ids, or the whole library with none, unless that is what is loaded already. A title of the whole library starts out included only when its source cannot be reached.
+    // Takes the titles with these ids, or the whole library with none, and keeps what was found for those that were loaded before, so coming back to the page takes in a source that was added or a title that was removed in the meantime. A title of the whole library starts out included only when its source cannot be reached.
     suspend fun load(ids: List<Long>) {
         val key = if (ids.isEmpty()) "library" else ids.sorted().joinToString(",")
-        if (working || (key == loadedKey && mutable.value.loaded)) return
+        if (working) return
+        val before = if (key == loadedKey) mutable.value.items.associateBy { it.id } else emptyMap()
+        // Other titles than last time start from nothing, so the old ones do not show while the new ones are read.
+        if (key != loadedKey) mutable.update { MigrationState(rules = it.rules) }
         loadedKey = key
         val installed = sourcesRepository.installed.first()
         val names = installed.associate { it.id to it.name }
         val wanted = ids.toSet()
         val entries = library.entries().first().filter { wanted.isEmpty() || it.title.id in wanted }
+        val here = installed.mapTo(HashSet()) { it.id }
         val items = entries.sortedBy { it.title.name.lowercase() }.map { entry ->
             val title = entry.title
-            MigrationItem(
-                title,
-                names[title.sourceId] ?: ImportedSources.labelOf(title.sourceId) ?: originIdOf(title.sourceId),
-                entry.categories,
-                included = wanted.isNotEmpty() || title.sourceState != SourceState.Ready,
-            )
+            val from = names[title.sourceId] ?: missingSourceName(title.sourceId)
+            before[title.id]?.refreshed(title, from, entry.categories, here)
+                ?: MigrationItem(title, from, entry.categories, included = wanted.isNotEmpty() || title.sourceState != SourceState.Ready)
         }
+        // A title that was moved is gone from the library and stays in the list, so the person still sees where it went.
+        val listed = items.mapTo(HashSet()) { it.id }
+        val moved = before.values.filter { it.status == MigrationStatus.Moved && it.id !in listed }
         subjectsLock.withLock { subjects.clear() }
         val kinds = items.map { it.title.kind }.toSet()
         val off = prefs.off()
         val order = prefs.order()
         val usable = installed.filter { it.kind in kinds }.sortedWith(compareBy({ order.indexOf(it.id).let { at -> if (at < 0) Int.MAX_VALUE else at } }, { it.name.lowercase() }))
-        mutable.update { it.copy(loaded = true, items = items, sources = usable.map { source -> SourceChoice(source, included = source.enabled && source.id !in off) }, processed = 0, total = 0, currentSource = null) }
+        mutable.update { it.copy(loaded = true, items = items + moved, sources = usable.map { source -> SourceChoice(source, included = source.enabled && source.id !in off) }, processed = 0, total = 0, currentSource = null) }
     }
 
     fun setRules(rules: MigrationRules) {
@@ -167,9 +171,11 @@ class MigrationSession(
     // The titles a source should be asked about: the ones of its kind that are included and still open, and with the best match of all kept, the ones that have a match too.
     private fun pendingFor(source: InstalledSource): List<Long> {
         val rules = mutable.value.rules
+        // A title is not looked for on the source it is on already, unless that is the only one asked.
+        val alone = mutable.value.sources.count { it.included && it.source.kind == source.kind } == 1
         return mutable.value.items
             .filter { item ->
-                item.included && item.title.kind == source.kind && when (item.status) {
+                item.included && !item.byHand && (alone || item.title.sourceId != source.id) && item.title.kind == source.kind && when (item.status) {
                     MigrationStatus.Queued, MigrationStatus.NotFound, MigrationStatus.Failed -> true
                     MigrationStatus.Found, MigrationStatus.Review -> rules.compareAll
                     else -> false
@@ -180,7 +186,8 @@ class MigrationSession(
     private suspend fun pass(installed: InstalledSource, todo: List<Long>) {
         val opened = when (val result = manager.open(installed)) {
             is SourceResult.Err -> {
-                for (id in todo) setItem(id) { it.copy(status = MigrationStatus.Failed, error = result.error.message) }
+                // A title that has matches from another source keeps them.
+                for (id in todo) setItem(id) { if (it.options.isEmpty()) it.copy(status = MigrationStatus.Failed, error = result.error.message) else it }
                 countSource(installed.id) { it.copy(failures = it.failures + todo.size, gaveUp = true) }
                 mutable.update { it.copy(processed = it.total) }
                 return
@@ -202,7 +209,7 @@ class MigrationSession(
                                 mutable.update { it.copy(processed = it.processed + 1) }
                                 return@withPermit
                             }
-                            val failed = searchOne(MigrationSearch(installed, opened, mutable.value.rules) { stopped }, installed, id)
+                            val failed = searchOne(installed, opened, id)
                             lock.withLock {
                                 streak = if (failed) streak + 1 else 0
                                 if (streak >= rules.giveUpAfter.coerceAtLeast(1) && !gaveUp) {
@@ -218,7 +225,7 @@ class MigrationSession(
     }
 
     // Searches one source for one title, and gives true when the source could not be searched.
-    private suspend fun searchOne(search: MigrationSearch, installed: InstalledSource, id: Long): Boolean {
+    private suspend fun searchOne(installed: InstalledSource, source: Source, id: Long): Boolean {
         val item = mutable.value.items.firstOrNull { it.id == id } ?: return false
         setItem(id) { it.copy(status = MigrationStatus.Searching) }
         val subject = subjectOf(id)
@@ -227,7 +234,10 @@ class MigrationSession(
             return false
         }
         val found = try {
-            search.find(subject, library.origin(id)?.externalId.orEmpty())
+            val address = library.origin(id)?.externalId.orEmpty()
+            val skipped = item.turnedDown.mapTo(HashSet()) { it.removePrefix(installed.id + " ") }
+            if (item.title.sourceId == installed.id) skipped += address
+            MigrationSearch(installed, source, mutable.value.rules, { stopped }, skipped).find(subject, address)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
@@ -275,13 +285,16 @@ class MigrationSession(
     private fun countSource(id: String, change: (SourceChoice) -> SourceChoice) = mutable.update { now -> now.copy(sources = now.sources.map { if (it.source.id == id) change(it) else it }) }
 
     // Chooses one of the options of a title as the place it moves to.
-    fun choose(id: Long, option: MigrationOption) = setItem(id) { it.copy(status = MigrationStatus.Found, chosen = option, error = null, problem = null) }
+    fun choose(id: Long, option: MigrationOption) = setItem(id) { it.copy(status = MigrationStatus.Found, chosen = option, byHand = true, error = null, problem = null) }
 
-    // Says no match is right for the title, so it is open to the next search.
-    fun reject(id: Long) = setItem(id) { it.copy(status = MigrationStatus.NotFound, chosen = null, options = emptyList(), error = null, problem = null) }
+    // Says no match is right for the title, so it is open to the next search, which leaves these out.
+    fun reject(id: Long) = setItem(id) {
+        val no = (it.options + listOfNotNull(it.chosen)).map(MigrationOption::key)
+        it.copy(status = MigrationStatus.NotFound, chosen = null, options = emptyList(), byHand = false, turnedDown = it.turnedDown + no, error = null, problem = null)
+    }
 
     // Puts titles back in the queue, such as the ones that failed.
-    fun requeue(ids: Set<Long>) = changeItems { if (it.id in ids && it.status != MigrationStatus.Moved) it.copy(status = MigrationStatus.Queued, error = null, problem = null) else it }
+    fun requeue(ids: Set<Long>) = changeItems { if (it.id in ids && it.status != MigrationStatus.Moved) it.copy(status = MigrationStatus.Queued, byHand = false, turnedDown = emptySet(), error = null, problem = null) else it }
 
     // Takes the best match of every title that has matches to review.
     fun acceptBest() = changeItems { item ->
@@ -291,17 +304,19 @@ class MigrationSession(
     // Takes the titles that were moved out of the list.
     fun clearMoved() = mutable.update { it.copy(items = it.items.filter { item -> item.status != MigrationStatus.Moved }) }
 
-    // Searches one source by hand, for a title the search did not find.
-    suspend fun manualSearch(installed: InstalledSource, query: String): SourceResult<List<SourceEntry>> = when (val opened = manager.open(installed)) {
+    // Searches one source by hand, for a title the search did not find. What is most like the title comes first.
+    suspend fun manualSearch(item: MigrationItem, installed: InstalledSource, query: String): SourceResult<List<SourceEntry>> = when (val opened = manager.open(installed)) {
         is SourceResult.Err -> opened
-        is SourceResult.Ok -> opened.value.search(query, 1)
+
+        is SourceResult.Ok -> when (val found = opened.value.search(query, 1)) {
+            is SourceResult.Err -> found
+            is SourceResult.Ok -> SourceResult.Ok(rankedByName(found.value, item.title, query).map { it.first })
+        }
     }
 
-    // Takes an entry found by hand as the place a title moves to. Its chapters are not read here, they come when the title is first opened after the move. Gives a message when it could not be taken, which is never now.
-    suspend fun manualMatch(id: Long, installed: InstalledSource, entry: SourceEntry): String? {
+    // Takes an entry found by hand as the place a title moves to. Its chapters are not read here, they come when the title is first opened after the move.
+    fun manualMatch(id: Long, installed: InstalledSource, entry: SourceEntry) =
         choose(id, MigrationOption(installed, entry, MigrationScore(1.0, 1.0, null), null))
-        return null
-    }
 
     // Moves every included title that has a chosen match, one after another.
     fun moveFound() {
@@ -341,6 +356,7 @@ class MigrationSession(
         val item = mutable.value.items.firstOrNull { it.id == id } ?: return
         val choice = item.chosen ?: return
         val rules = mutable.value.rules
+        if (sourcesRepository.find(choice.source.id) == null) return refuse(id, MoveProblem.SourceUnavailable)
         // Only a title that is in the library stands in the way. One that was saved only to read a chapter of it is taken over by the move.
         val savedId = library.libraryId(choice.source.id, choice.entry)
         if (savedId != null && savedId != id && !rules.allowMerge) return refuse(id, MoveProblem.AlreadyInLibrary)
@@ -357,5 +373,5 @@ class MigrationSession(
         }
     }
 
-    private fun refuse(id: Long, problem: MoveProblem, message: String? = null) = setItem(id) { it.copy(status = MigrationStatus.Failed, problem = problem, error = message) }
+    private fun refuse(id: Long, problem: MoveProblem) = setItem(id) { it.copy(status = MigrationStatus.Failed, problem = problem, error = null) }
 }

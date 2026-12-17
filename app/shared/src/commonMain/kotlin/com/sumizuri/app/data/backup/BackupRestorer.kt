@@ -13,6 +13,7 @@ import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.db.title.TitleEntity
 import com.sumizuri.app.data.library.CategoryRepository
 import com.sumizuri.app.data.library.ChapterCarry
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.model.library.SortRule
@@ -55,9 +56,12 @@ class BackupRestorer(
                     }
                     val sourceId = own ?: title.sourceId?.takeIf { ImportedSources.isImported(it) } ?: ImportedSources.idOf(backup.app, title.sourceName)
                     val existing = db.titles().findId(sourceId, title.url)
-                    // A title from another app that is there already was imported before, so it is left as it is.
+                    // A title from another app that is there already was imported before, so only the details it lacks are added.
                     if (existing != null && backup.app != BackupApp.Sumizuri) {
+                        addMissing(existing, title)
                         skipped++
+                        // It has no source yet, such as when the last restore was ended before the look for sources was done.
+                        candidates += SourceCandidate(existing, title.kind, title.url, title.sourceName)
                     } else {
                         // One title is written at once, which is much quicker than a write for each row and leaves no title half put in.
                         val id = db.withWriteTransaction {
@@ -66,7 +70,7 @@ class BackupRestorer(
                             id
                         }
                         if (existing == null) added++ else skipped++
-                        if (existing == null && own == null) candidates += SourceCandidate(id, title.kind, title.url, title.sourceName)
+                        if (own == null) candidates += SourceCandidate(id, title.kind, title.url, title.sourceName)
                     }
                 }
             } catch (error: CancellationException) {
@@ -104,6 +108,15 @@ class BackupRestorer(
         AppLog.info("backup", "restored ${extras.sources.size} sources, ${extras.repos.size} repos, ${extras.values.size} source values, ${extras.cookies.size} sign ins, ${if (withSettings) extras.settings.size else 0} settings")
     }
 
+    private suspend fun addMissing(id: Long, title: ImportedTitle) = db.titles().addMissing(
+        id = id,
+        status = (title.status ?: Status.Unknown).code,
+        summary = title.summary,
+        author = title.author,
+        genres = title.genres.joinToString("\n"),
+        altNames = AltNames.write(AltNames.inText(title.summary).map { it.copy(kept = true) }),
+    )
+
     internal suspend fun insert(title: ImportedTitle, sourceId: String): Long {
         val now = nowMillis()
         return db.titles().insert(
@@ -123,6 +136,7 @@ class BackupRestorer(
                 rating = title.rating,
                 webUrl = title.webUrl,
                 favorite = title.favorite,
+                altNames = AltNames.write(AltNames.inText(title.summary).map { it.copy(kept = true) }),
             ),
         )
     }

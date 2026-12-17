@@ -31,7 +31,6 @@ import com.sumizuri.app.data.backup.LinkRun
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.data.model.Title
-import com.sumizuri.app.data.net.siteNameOf
 import com.sumizuri.app.feature.settings.system.AgeLimitButton
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_turned_off
@@ -53,6 +52,8 @@ import com.sumizuri.app.shared.resources.sources_update_all
 import com.sumizuri.app.shared.resources.sources_updates
 import com.sumizuri.app.shared.resources.sources_updates_notice
 import com.sumizuri.app.source.repo.InstalledSource
+import com.sumizuri.app.source.repo.repoKey
+import com.sumizuri.app.source.repo.repoPlaceOf
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.card.SectionHead
 import com.sumizuri.app.ui.kit.input.AppSearchBar
@@ -111,7 +112,7 @@ internal fun ReposScreen(
         },
         onSet = { picked = it },
     )
-    HidingBarFrame(top = { Bar(state, calls, folders) { picking = true } }) {
+    HidingBarFrame(top = { Bar(state, installed.any { it.repoUrl != null }, calls, folders) { picking = true } }) {
         PageList(gap = 14.dp) {
             item(key = "find") {
                 AppSearchBar(
@@ -252,7 +253,7 @@ private fun ShelfHead(
     SectionHead(
         repo.name,
         modifier,
-        note = siteNameOf(repo.url) + " · " + count,
+        note = if (shelf.sources.isEmpty()) repoPlaceOf(repo.url) else count + " · " + repoPlaceOf(repo.url),
         action = all ?: stringResource(Res.string.repos_get_sources),
         onAction = if (all != null) pickAll else ({ calls.onOpenRepo(repo) }),
     ) { RepoMenu(repo, canMove, calls) }
@@ -260,7 +261,13 @@ private fun ShelfHead(
 
 // The name of the page, what the last look for updates found, and the buttons that look again and add.
 @Composable
-private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders, onPick: () -> Unit) {
+private fun Bar(
+    state: ExtensionsState,
+    fromRepos: Boolean,
+    calls: ReposCalls,
+    folders: RepoFolders,
+    onPick: () -> Unit,
+) {
     val updates = state.updates
     val subtitle = when {
         updates.updates.isNotEmpty() -> pluralStringResource(
@@ -269,7 +276,7 @@ private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders,
             updates.updates.size,
         )
 
-        updates.checked && !updates.checking -> stringResource(Res.string.sources_up_to_date)
+        updates.checked && !updates.checking && fromRepos -> stringResource(Res.string.sources_up_to_date)
 
         else -> null
     }
@@ -295,12 +302,12 @@ private const val DeviceShelf = "device"
 // The turned on sources under the repo they came from, in the order the repos were added, then the ones added by hand or from a repo that is gone, then the ones on the device. Each shelf is by name.
 private fun shelvesOf(installed: List<InstalledSource>, repos: List<Repo>): List<Shelf> {
     val on = installed.filter { it.enabled }.sortedBy { it.name.lowercase() }
-    val urls = repos.mapTo(HashSet()) { it.url }
-    val byRepo = on.groupBy { it.repoUrl }
-    val hand = on.filter { !LocalSources.isLocal(it.id) && it.repoUrl !in urls }
+    val keys = repos.mapTo(HashSet()) { repoKey(it.url) }
+    val byRepo = on.groupBy { source -> source.repoUrl?.let(::repoKey) }
+    val hand = on.filter { !LocalSources.isLocal(it.id) && it.repoUrl?.let(::repoKey) !in keys }
     val device = on.filter { LocalSources.isLocal(it.id) }
     return buildList {
-        for (repo in repos) add(Shelf("repo:${repo.url}", repo, byRepo[repo.url].orEmpty()))
+        for (repo in repos) add(Shelf("repo:${repo.url}", repo, byRepo[repoKey(repo.url)].orEmpty()))
         if (hand.isNotEmpty()) add(Shelf(HandShelf, null, hand))
         if (device.isNotEmpty()) add(Shelf(DeviceShelf, null, device))
     }

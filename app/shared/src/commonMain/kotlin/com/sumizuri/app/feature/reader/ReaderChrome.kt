@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.data.model.inLanguage
 import com.sumizuri.app.data.model.reader.ReaderControls
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.data.model.reader.ReaderProgressBar
@@ -109,11 +110,14 @@ internal fun BoxWithConstraintsScope.ReaderChrome(
             ?.number
             ?.numberText()
     }
-    // How many chapters come after this one, said under its name.
-    val ahead = state.chapters.firstOrNull { it.id == state.chapterId }?.let { now ->
-        state.chapters.count {
-            it.number >
-                now.number
+    // How many chapters come after this one in its language, each number once, said under its name.
+    val ahead = remember(state.chapters, state.chapterId) {
+        state.chapters.firstOrNull { it.id == state.chapterId }?.let { now ->
+            state.chapters
+                .inLanguage(now.language) { it.language }
+                .filter { it.number > now.number }
+                .distinctBy { it.season to it.number }
+                .size
         }
     }
     val chaptersLeft = when (ahead) {

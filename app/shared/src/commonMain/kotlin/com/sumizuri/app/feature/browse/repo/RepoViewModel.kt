@@ -12,6 +12,7 @@ import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.RepoSource
 import com.sumizuri.app.source.repo.installIdFor
 import com.sumizuri.app.source.repo.originId
+import com.sumizuri.app.source.repo.sameRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -34,7 +35,7 @@ class RepoViewModel(
         viewModelScope.launch {
             sources.installed.collect { list ->
                 all = list
-                val here = list.filter { source -> source.repoUrl == mutableState.value.repo.url }
+                val here = list.filter { source -> sameRepo(source.repoUrl, mutableState.value.repo.url) }
                 mutableState.update {
                     it.copy(
                         installed = here.associate { source ->

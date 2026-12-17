@@ -57,6 +57,7 @@ import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.page.ToolLine
 import com.sumizuri.app.shared.resources.sources_update_all
 import com.sumizuri.app.shared.resources.sources_updates_notice
+import com.sumizuri.app.source.repo.repoPlaceOf
 
 // The sources one repo lists, under a heading for each language, with the kinds as tabs, a field that narrows them by name and the languages as chips, each tile with the one thing to do with it. Everything uses the whole width like Browse.
 @Composable
@@ -66,7 +67,7 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
     val groups = state.groups
     val updates = state.updates
     HidingBarFrame(top = {
-        PageTopBar(state.repo.name, subtitle = state.repo.url, onBack = actions.onBack) {
+        PageTopBar(state.repo.name, subtitle = repoPlaceOf(state.repo.url), onBack = actions.onBack) {
             IconButton(
                 actions.onCopyAddress,
             ) { Icon(Icons.Outlined.ContentCopy, stringResource(Res.string.repo_copy_address)) }

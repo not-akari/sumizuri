@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.title
 
+import com.sumizuri.app.data.model.names
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,7 +38,7 @@ fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit,
             // A title out of the library is checked for one of the same name before it goes back in. Taking one out needs no question.
             onToggleLibrary = {
                 val title = viewModel.state.value.title
-                if (title != null && !title.inLibrary) guard(title.name, title.kind, title.id, viewModel::onToggleLibrary) else viewModel.onToggleLibrary()
+                if (title != null && !title.inLibrary) guard(title.names, title.kind, title.id, viewModel::onToggleLibrary) else viewModel.onToggleLibrary()
             },
             onToggleFavorite = viewModel::onToggleFavorite,
             onMarkAll = viewModel.chapters::onMarkAll,

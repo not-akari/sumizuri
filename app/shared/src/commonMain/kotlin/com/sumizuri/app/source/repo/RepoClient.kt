@@ -16,7 +16,15 @@ class RepoClient(private val http: HttpHost) {
 
     // The address of a repo is tried with the name of its index after it, as the format lays a repo out, then as it is.
     suspend fun fetchIndex(url: String): SourceResult<RepoIndex> = guarded {
-        val tried = if (url.endsWith(".json")) listOf(url) else listOf("${url.trimEnd('/')}/versioning.json", url)
+        val tried = when {
+            url.endsWith(".json") && filesOnGitHub(url) == null -> listOf(url)
+
+            else -> listOfNotNull(
+                filesOnGitHub(url)?.let { "$it/versioning.json" },
+                "${url.trimEnd('/')}/versioning.json",
+                url,
+            )
+        }
         var first: Exception? = null
         for (address in tried) {
             try {
