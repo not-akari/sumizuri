@@ -44,20 +44,15 @@ fun PageTopBar(
     onBack: (() -> Unit)? = null,
     // A small picture before the name, such as the icon of a source.
     leading: (@Composable () -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val onBack = if (LocalHideBack.current) null else onBack ?: LocalPageBack.current
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(
-                start = if (onBack !=
-                    null
-                ) {
-                    4.dp
-                } else {
-                    PageGutter
-                },
-                end = 4.dp,
+                start = if (onBack != null) 4.dp else PageGutter,
+                // Buttons have room of their own, and without them the text keeps clear of the edge.
+                end = if (actions != null) 4.dp else PageGutter,
                 top = 8.dp,
                 bottom = 4.dp,
             ),
@@ -82,7 +77,7 @@ fun PageTopBar(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            actions()
+            actions?.invoke(this)
         }
         val ms = motionMs(AppMotion.Fast)
         AnimatedVisibility(progress != null, enter = fadeIn(tween(ms)), exit = fadeOut(tween(ms))) {

@@ -32,21 +32,22 @@ import com.sumizuri.app.ui.motion.motionMs
 // The steps as one slim bar cut into a segment for each: the ones done filled, the one now filling in with a soft glow round it, and the ones to come faint, with each name small under its segment. A tap on a step opens it when the caller allows it.
 @Composable
 fun StepTrack(labels: List<String>, current: Int, modifier: Modifier = Modifier, onPick: ((Int) -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         labels.forEachIndexed { index, label ->
-            val pick = if (onPick !=
+            val pick = if (onPick ==
                 null
             ) {
-                Modifier.clip(MaterialTheme.shapes.small).clickable { onPick(index) }
-            } else {
                 Modifier
+            } else {
+                Modifier.clip(MaterialTheme.shapes.small).clickable { onPick(index) }
             }
             Segment(
                 label,
                 done = index < current,
                 now = index == current,
                 busy = false,
-                modifier = Modifier.weight(1f).then(pick),
+                // The room above and below lies inside the part that takes the tap, so its round corners stay clear of the bar.
+                modifier = Modifier.weight(1f).then(pick).padding(vertical = 6.dp),
             )
         }
     }
@@ -67,15 +68,7 @@ private fun Segment(label: String?, done: Boolean, now: Boolean, busy: Boolean, 
     val colors = MaterialTheme.colorScheme
     val ms = motionMs(AppMotion.Page)
     Column(
-        modifier.padding(
-            bottom = if (label ==
-                null
-            ) {
-                0.dp
-            } else {
-                2.dp
-            },
-        ),
+        modifier.padding(bottom = if (label == null) 0.dp else 2.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         if (now && busy) {
