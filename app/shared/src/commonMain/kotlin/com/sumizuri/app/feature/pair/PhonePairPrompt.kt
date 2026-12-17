@@ -48,6 +48,7 @@ import com.sumizuri.app.shared.resources.pair_title
 import com.sumizuri.app.shared.resources.pair_to
 import com.sumizuri.app.shared.resources.pair_trackers
 import com.sumizuri.app.source.repo.originId
+import com.sumizuri.app.source.repo.sameRepo
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
@@ -89,7 +90,7 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val home = isHomeAddress(link.address)
     val chosen = repos.map { it.url }.filter { it !in left }
-    val videos = installed.filter { it.kind == Kind.Anime && it.repoUrl in chosen }
+    val videos = installed.filter { it.kind == Kind.Anime && chosen.any { repo -> sameRepo(repo, it.repoUrl) } }
     val send: () -> Unit = {
         stage = Sending.Busy
         val sync = account

@@ -4,6 +4,14 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+// The most names of one title that are compared, and how alike two other names must be to count.
+private const val MostNames = 12
+private const val NearlySame = 0.9
+
+// How alike two words of an author must be to be one word, and how long a name is that two titles do not share by chance.
+private const val SameWord = 0.8
+private const val LongName = 20
+
 // How much two titles look like one title, from their names, authors and chapter numbers. The words that only describe a release are left out of a name, accents are folded, and numbers in a name must agree.
 object MatchScoring {
     private val noise =
@@ -68,6 +76,14 @@ object MatchScoring {
         return score.coerceIn(0.0, 1.0)
     }
 
+    // How alike a title and an entry of a source are by every name they have, the main one first. A site may list a title under another of its names, but those only count when they are nearly the same, so a short one inside a longer name makes no match.
+    fun nameFit(title: List<String>, entry: List<String>): Double {
+        val main = titleSimilarity(title.first(), entry.first())
+        if (main == 1.0 || (title.size == 1 && entry.size == 1)) return main
+        val best = title.take(MostNames).maxOf { name -> entry.take(MostNames).maxOf { titleSimilarity(name, it) } }
+        return if (best >= NearlySame) max(main, best) else main
+    }
+
     // How much of the chapters the title has are in the candidate, or null when either side has none to compare. A candidate that stops before the chapter the reader is at counts for less than half.
     fun chapterFit(subject: MigrationSubject, candidate: Set<Double>?): Double? {
         if (candidate.isNullOrEmpty() || subject.chapterNumbers.isEmpty()) return null
@@ -78,13 +94,26 @@ object MatchScoring {
         return shared
     }
 
+    private fun sameWord(a: String, b: String): Boolean =
+        a == b || (min(a.length, b.length) >= 4 && editSimilarity(a, b) >= SameWord)
+
+    // Whether two sites name the same author, or null when one of them names none. Sites write a name in another order, spell it a little differently or list the artist too, so one word that is nearly the same is enough.
+    fun sameAuthor(a: String?, b: String?): Boolean? {
+        val mine = normalize(a.orEmpty()).split(' ').filter { it.length > 1 }
+        val theirs = normalize(b.orEmpty()).split(' ').filter { it.length > 1 }
+        if (mine.isEmpty() || theirs.isEmpty()) return null
+        return mine.any { x -> theirs.any { y -> sameWord(x, y) } }
+    }
+
     // The score of a candidate for a title: its name, with the author and the chapters counted in when both are known.
     fun score(subject: MigrationSubject, candidate: MigrationCandidate): MigrationScore {
-        var title = titleSimilarity(subject.title, candidate.title)
-        val a = subject.author?.trim()?.lowercase()
-        val b = candidate.author?.trim()?.lowercase()
-        // Two different named authors make a match doubtful, and agreeing authors help a little.
-        if (!a.isNullOrEmpty() && !b.isNullOrEmpty()) title = if (a == b) min(1.0, title + 0.05) else title * 0.8
+        var title = nameFit(subject.names, candidate.names)
+        // Two different named authors make a match doubtful, and agreeing authors help a little. One site may name the writer and the other the artist, so a long name that is exactly the same weighs more than that.
+        when (sameAuthor(subject.author, candidate.author)) {
+            true -> title = min(1.0, title + 0.05)
+            false -> title *= if (title == 1.0 && normalize(subject.title).length >= LongName) 0.95 else 0.8
+            null -> Unit
+        }
         val chapters = chapterFit(subject, candidate.chapterNumbers)
         val total = if (chapters == null) title else 0.6 * title + 0.4 * chapters
         return MigrationScore(total, title, chapters)

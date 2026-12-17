@@ -89,6 +89,8 @@ fun AppSearchBar(
     }
     val history = historyPlace?.let { rememberSearchHistory(it, text) }
     var focused by remember { mutableStateOf(false) }
+    // Also on while one of the kept searches has the focus. Pressing one with a mouse takes the focus from the field, and they would be gone before the press is let go.
+    var inside by remember { mutableStateOf(false) }
     val requester = remember { FocusRequester() }
     // Listed while it is on screen, so the shortcut for the search can put the cursor here. A bar on a kept tab out of sight is not.
     val inSight = LocalTabShown.current
@@ -96,7 +98,7 @@ fun AppSearchBar(
         if (inSight) SearchFocus.add(requester)
         onDispose { SearchFocus.remove(requester) }
     }
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().onFocusChanged { inside = it.hasFocus }) {
         Surface(
             Modifier.fillMaxWidth().height(44.dp),
             shape = MaterialTheme.shapes.small,
@@ -147,6 +149,15 @@ fun AppSearchBar(
                 }
             }
         }
-        if (history != null && focused && text.isEmpty()) SearchHistoryChips(history, onPick = change)
+        if (history != null && inside && text.isEmpty()) {
+            // The cursor goes back to the field, so typing goes on from the picked words.
+            SearchHistoryChips(history, onPick = {
+                change(it)
+                requester.requestFocus()
+            }, onClear = {
+                history.clear()
+                requester.requestFocus()
+            })
+        }
     }
 }

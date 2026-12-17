@@ -22,10 +22,22 @@ sealed interface BackupState {
     data class Confirm(val app: BackupApp, val titles: Int, val shelves: Int, val settings: Int = 0) : BackupState
 
     // Putting titles in, or looking for the sources of those that have none.
-    data class Running(val matching: Boolean, val done: Int, val total: Int, val cancelling: Boolean) : BackupState
+    data class Running(
+        val matching: Boolean,
+        val done: Int,
+        val total: Int,
+        val cancelling: Boolean,
+        // The sources the look waits for now, as they take long to answer.
+        val slow: List<String> = emptyList(),
+    ) : BackupState
 
     // Finished or stopped. Matched is null when no title was left to look a source for, and waiting holds the titles that still have no source, which can be taken to the page that moves them.
-    data class Done(val result: RestoreResult, val matched: Int?, val waiting: List<Long> = emptyList()) : BackupState
+    data class Done(
+        val result: RestoreResult,
+        val matched: Int?,
+        val waiting: List<Long> = emptyList(),
+        val added: List<String> = emptyList(),
+    ) : BackupState
 
     data class Failed(val problem: BackupProblem) : BackupState
 }
@@ -59,6 +71,8 @@ internal class BackupCalls(
     val onPassword: (String) -> Unit,
     val onConfirm: (withSettings: Boolean) -> Unit,
     val onCancel: () -> Unit,
+    // Leaves the look for sources to go on by itself.
+    val onHide: () -> Unit,
     val onDismiss: () -> Unit,
     val onMigrate: (List<Long>) -> Unit,
     val onMake: (MakeChoices, password: String?) -> Unit,

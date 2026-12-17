@@ -17,3 +17,6 @@ expect fun dateText(at: Long): String
 
 // The month of a moment counted in months since the year 0, so two moments of one month share a number.
 expect fun monthIndexOf(at: Long): Int
+
+// The language of the device in two letters, such as en.
+expect fun deviceLanguage(): String

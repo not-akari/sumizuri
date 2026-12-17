@@ -5,6 +5,7 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.backup_problem_damaged
 import com.sumizuri.app.shared.resources.backup_problem_not_backup
 import com.sumizuri.app.shared.resources.backup_problem_password
+import com.sumizuri.app.shared.resources.backup_problem_stopped
 import com.sumizuri.app.shared.resources.backup_problem_version
 import okio.FileSystem
 import okio.Path
@@ -56,6 +57,9 @@ enum class BackupProblem(val text: StringResource) {
     NewerVersion(Res.string.backup_problem_version),
     WrongPassword(Res.string.backup_problem_password),
     Damaged(Res.string.backup_problem_damaged),
+
+    // The restore ended on an error halfway.
+    Stopped(Res.string.backup_problem_stopped),
 }
 
 class BackupUnreadable(val problem: BackupProblem, cause: Throwable? = null) : Exception(problem.name, cause)

@@ -20,6 +20,9 @@ import kotlin.time.Duration.Companion.seconds
 private const val GuessAfterSteps = 3
 private const val GuessAfterMs = 4_000L
 
+// A count that stood still this long waits for something, so the pace it had before says nothing about what is left.
+private const val StillMs = 15_000L
+
 private const val MinuteMs = 60_000L
 private const val HourMs = 60 * MinuteMs
 
@@ -32,18 +35,21 @@ class ProgressClock {
     private var startDone = 0
     private var lastDone = 0
     private var lastTotal = -1
+    private var movedAt = 0L
 
     fun read(done: Int, total: Int, now: Long): ProgressTime {
         if (start < 0 || total != lastTotal || done < lastDone) {
             start = now
             startDone = done
+            movedAt = now
         }
+        if (done != lastDone) movedAt = now
         lastDone = done
         lastTotal = total
         val elapsed = now - start
         val steps = done - startDone
         val left = if (steps >= GuessAfterSteps && elapsed >= GuessAfterMs &&
-            done < total
+            done < total && now - movedAt < StillMs
         ) {
             elapsed * (total - done) / steps
         } else {

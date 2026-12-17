@@ -19,6 +19,11 @@ data class LibraryState(
     val kind: Kind? = null,
     // The titles as they are shown, narrowed by the kind, the shelf, the quick filters and the search, and put in order.
     val titles: List<Title> = emptyList(),
+    // How many titles match the search outside of the open kind, shelf and filters, and whether they are shown with the others.
+    val elsewhere: Int = 0,
+    val everywhere: Boolean = false,
+    // True while the titles for adults are hidden, so a search that finds nothing can say so.
+    val hidesAdult: Boolean = false,
     // How many titles the library holds before anything narrows it down.
     val total: Int = 0,
     // How many titles have a source that is gone or switched off, and whether only they are shown.

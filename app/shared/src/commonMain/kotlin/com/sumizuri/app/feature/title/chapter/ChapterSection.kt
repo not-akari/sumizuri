@@ -128,7 +128,7 @@ internal fun LazyListScope.chapterSection(
                             chapter,
                             art,
                             state.preview,
-                            chapter.id == state.target?.id,
+                            state.isNext(chapter),
                             state.selecting,
                             chapter.id in state.selected,
                             calls.chapters,
@@ -174,7 +174,7 @@ internal fun LazyListScope.chapterSection(
                         chapter,
                         title.kind,
                         state.preview,
-                        chapter.id == state.target?.id,
+                        state.isNext(chapter),
                         calls.chapters,
                         calls.downloads?.let { RowDownload(state.downloads[chapter.id], it) },
                         art,
@@ -185,7 +185,7 @@ internal fun LazyListScope.chapterSection(
                     SwipeableChapterRow(
                         chapter,
                         title.kind,
-                        chapter.id == state.target?.id,
+                        state.isNext(chapter),
                         calls.chapters,
                         calls.downloads?.let {
                             RowDownload(state.downloads[chapter.id], it)

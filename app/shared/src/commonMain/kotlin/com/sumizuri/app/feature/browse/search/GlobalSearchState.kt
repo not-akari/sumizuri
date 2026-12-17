@@ -16,11 +16,14 @@ data class GlobalSearchState(
     val noSources: Boolean get() = loaded && (kinds.isEmpty() || (kind != null && kind !in kinds))
 }
 
-// What one source answered: its first results, the addresses of those already in the library, or the message of the source when it could not be searched. Loading until it answers.
+// What one source answered: its results so far, the addresses of those already in the library, or the message of the source when it could not be searched. Loading until it answers. There may be more pages, which are read as the end of the row comes near.
 data class SourceResults(
     val source: InstalledSource,
     val entries: List<SourceEntry> = emptyList(),
     val saved: Set<String> = emptySet(),
     val loading: Boolean = true,
     val error: String? = null,
+    val page: Int = 1,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
 )

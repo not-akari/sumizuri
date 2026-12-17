@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.migration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +24,6 @@ import com.sumizuri.app.shared.resources.mig_bar_searching
 import com.sumizuri.app.shared.resources.mig_bar_sources
 import com.sumizuri.app.shared.resources.mig_bar_start
 import com.sumizuri.app.shared.resources.mig_bar_stop
-import com.sumizuri.app.shared.resources.mig_bar_summary
 import com.sumizuri.app.shared.resources.mig_next
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
@@ -86,13 +86,12 @@ internal fun MigrationBar(
                     state.sources.size,
                 )
 
-                else -> stringResource(
-                    Res.string.mig_bar_summary,
-                    found,
-                    state.count(MigrationStatus.Review),
-                    state.count(MigrationStatus.NotFound),
-                    open,
-                )
+                else ->
+                    MigrationStatus.entries
+                        .map { it to state.count(it) }
+                        .filter { (_, count) -> count > 0 }
+                        .map { (status, count) -> "${stringResource(status.label())} $count" }
+                        .joinToString(" · ")
             }
             Text(note, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 2)
             when {
@@ -116,13 +115,21 @@ internal fun MigrationBar(
                 }
 
                 else -> {
-                    if (found > 0) {
-                        InkTonalButton({ session.moveFound() }) { Text(stringResource(Res.string.mig_bar_move, found)) }
-                    }
+                    // What was found is the main thing to do, and another search steps back beside it.
                     if (open > 0) {
-                        InkButton({ session.start() }, enabled = canSearch) {
-                            Text(stringResource(Res.string.mig_bar_start, open))
+                        val search: @Composable RowScope.() -> Unit = {
+                            Text(
+                                stringResource(Res.string.mig_bar_start, open),
+                            )
                         }
+                        if (found > 0) {
+                            InkTonalButton({ session.start() }, enabled = canSearch, content = search)
+                        } else {
+                            InkButton({ session.start() }, enabled = canSearch, content = search)
+                        }
+                    }
+                    if (found > 0) {
+                        InkButton({ session.moveFound() }) { Text(stringResource(Res.string.mig_bar_move, found)) }
                     }
                 }
             }

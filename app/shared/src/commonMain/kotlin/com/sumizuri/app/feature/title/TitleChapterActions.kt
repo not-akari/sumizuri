@@ -109,14 +109,17 @@ class TitleChapterActions internal constructor(
         }
     }
 
-    // Marks everything before the highest chapter picked as read.
+    // Marks everything that is read before the furthest chapter picked, season by season, so a later season counts the ones before it too. Copies of that chapter are left as they are.
     fun onMarkBelowRead() {
-        val chapters = state().chapters
-        val picked = chapters.filter { it.id in look.value.selected }
-        val top = picked.maxOfOrNull { it.number } ?: return
+        val ordered = state().ordered
+        val top = ordered.lastOrNull { it.id in look.value.selected } ?: return
+        val ids = ordered
+            .takeWhile { it.id != top.id }
+            .filterNot { it.number == top.number && it.season == top.season }
+            .map { it.id }
         scope.launch {
-            library.markBelowRead(listId.value, top)
-            auto.onMarkedRead(listId.value, chapters.filter { it.number < top }.map { it.id })
+            library.setReadMany(listId.value, ids, true)
+            auto.onMarkedRead(listId.value, ids)
             onClearSelection()
         }
     }

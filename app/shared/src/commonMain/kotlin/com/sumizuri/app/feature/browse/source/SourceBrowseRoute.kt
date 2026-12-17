@@ -12,6 +12,7 @@ import com.sumizuri.app.data.text.enumNamed
 import com.sumizuri.app.feature.title.rememberDuplicateGuard
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
+import com.sumizuri.app.source.model.names
 import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -59,7 +60,7 @@ fun SourceBrowseRoute(
             onOpenEntry = { entry ->
                 // An entry that is saved already opens as the saved title.
                 scope.launch {
-                    val saved = container.library.savedId(source.id, entry)
+                    val saved = container.library.savedId(source.id, entry, moved = true)
                     if (saved != null) onOpenSaved(saved) else onOpenPreview(source, entry)
                 }
             },
@@ -72,7 +73,7 @@ fun SourceBrowseRoute(
             onPreference = viewModel::onPreference,
             onClosePreferences = viewModel::onClosePreferences,
             onEditCode = onEditCode,
-            onQuickAdd = { entry -> guard(entry.title, source.kind, -1L) { viewModel.onQuickAdd(entry) } },
+            onQuickAdd = { entry -> guard(entry.names, source.kind, -1L) { viewModel.onQuickAdd(entry) } },
             onImport = viewModel::onImport,
             onStyle = { scope.launch { container.settings.setText(SettingKey.BrowseStyle, it.name) } },
             onRemove = viewModel::onRemove,

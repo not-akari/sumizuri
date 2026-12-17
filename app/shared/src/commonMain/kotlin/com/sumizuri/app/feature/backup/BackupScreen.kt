@@ -18,8 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.feature.browse.extensions.SlowSources
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.backup_background
 import com.sumizuri.app.shared.resources.backup_cancelling
 import com.sumizuri.app.shared.resources.backup_confirm_action
 import com.sumizuri.app.shared.resources.backup_confirm_message
@@ -29,6 +31,7 @@ import com.sumizuri.app.shared.resources.backup_create_section
 import com.sumizuri.app.shared.resources.backup_create_title
 import com.sumizuri.app.shared.resources.backup_done_added
 import com.sumizuri.app.shared.resources.backup_done_failed
+import com.sumizuri.app.shared.resources.backup_done_known
 import com.sumizuri.app.shared.resources.backup_done_matched
 import com.sumizuri.app.shared.resources.backup_done_title
 import com.sumizuri.app.shared.resources.backup_matching
@@ -45,6 +48,7 @@ import com.sumizuri.app.shared.resources.backup_section
 import com.sumizuri.app.shared.resources.backup_stopped_title
 import com.sumizuri.app.shared.resources.backup_unlock
 import com.sumizuri.app.shared.resources.cancel
+import com.sumizuri.app.shared.resources.missing_added
 import com.sumizuri.app.shared.resources.ok
 import com.sumizuri.app.shared.resources.settings_backup
 import com.sumizuri.app.shared.resources.settings_backup_hint
@@ -57,6 +61,7 @@ import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.input.CheckRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.text.progressTimeText
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 // The page where a library is brought back from a backup: one row that opens a file, whose kind the app reads from the file itself.
@@ -189,6 +194,12 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
                     progressTimeText(state.done, state.total)?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                     }
+                    if (state.matching) SlowSources(state.slow, Modifier.padding(top = 8.dp))
+                    if (state.matching && !state.cancelling) {
+                        InkTextButton(calls.onHide, Modifier.padding(top = 8.dp)) {
+                            Text(stringResource(Res.string.backup_background))
+                        }
+                    }
                     InkTextButton(calls.onCancel, enabled = !state.cancelling) {
                         Text(stringResource(if (state.cancelling) Res.string.backup_cancelling else Res.string.cancel))
                     }
@@ -210,13 +221,16 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement
                         .spacedBy(8.dp),
                 ) {
-                    Text(stringResource(Res.string.backup_done_added, state.result.added, state.result.skipped))
+                    Text(restoredText(state.result.added, state.result.skipped))
                     if (state.result.failed >
                         0
                     ) {
                         Text(stringResource(Res.string.backup_done_failed, state.result.failed))
                     }
                     state.matched?.let { Text(stringResource(Res.string.backup_done_matched, it)) }
+                    if (state.added.isNotEmpty()) {
+                        Text(stringResource(Res.string.missing_added, state.added.joinToString(", ")))
+                    }
                     if (state.waiting.isNotEmpty()) {
                         Text(
                             stringResource(Res.string.backup_migrate_ask, state.waiting.size),
@@ -252,3 +266,10 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
         )
     }
 }
+
+// How many titles a restore added, and how many the library had already when there were any.
+@Composable
+internal fun restoredText(added: Int, known: Int): String = listOfNotNull(
+    pluralStringResource(Res.plurals.backup_done_added, added, added),
+    if (known > 0) pluralStringResource(Res.plurals.backup_done_known, known, known) else null,
+).joinToString(" ")

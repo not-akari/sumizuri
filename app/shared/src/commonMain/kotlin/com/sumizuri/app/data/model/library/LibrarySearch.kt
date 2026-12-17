@@ -46,10 +46,10 @@ class LibrarySearch private constructor(private val terms: List<Term>) {
                 val start = at
                 var inQuotes = false
                 while (at < input.length && (inQuotes || input[at] != ' ')) {
-                    if (input[at] == '"') inQuotes = !inQuotes
+                    if (plainMark(input[at]) == '"') inQuotes = !inQuotes
                     at++
                 }
-                val word = input.substring(start, at).replace("\"", "").lowercase()
+                val word = searchText(input.substring(start, at)).replace("\"", "")
                 if (word.isEmpty()) continue
                 val colon = word.indexOf(':')
                 val field = if (colon > 0) word.substring(0, colon).takeIf { it in Fields } else null
@@ -61,7 +61,19 @@ class LibrarySearch private constructor(private val terms: List<Term>) {
     }
 }
 
-// What a search looks at in one title of the library. The words are lower case.
+// Text as the search compares it: small letters, with curly quotes and long dashes made plain, since a keyboard and a source often write them in different ways.
+internal fun searchText(text: String): String = buildString(text.length) {
+    for (char in text.lowercase()) append(plainMark(char))
+}
+
+private fun plainMark(char: Char): Char = when (char) {
+    '\u2018', '\u2019', '\u02BC', '\u00B4', '`' -> '\''
+    '\u201C', '\u201D', '\u201E' -> '"'
+    in '\u2010'..'\u2015', '\u2212' -> '-'
+    else -> char
+}
+
+// What a search looks at in one title of the library. The words are as the search compares them.
 class SearchTarget(
     val name: String,
     val author: String,

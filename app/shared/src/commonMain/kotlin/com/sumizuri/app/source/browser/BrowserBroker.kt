@@ -33,6 +33,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration
@@ -41,6 +42,10 @@ import kotlin.time.TimeSource
 
 // How long a site that could not be found is not tried again in a page of its own.
 private val UnreachableQuiet = 15.seconds
+
+// The longest a new page may take to open, and one to close.
+private val PageOpenLimit = 40.seconds
+private val PageCloseLimit = 10.seconds
 
 // The words of a page that could not be loaded because the site could not be found or there was no connection at all.
 private val UnreachableWords =
@@ -160,7 +165,7 @@ class BrowserBroker(
         AppLog.info(TAG, "opening a hidden page for $site")
         val started = TimeSource.Monotonic.markNow()
         val page = try {
-            factory.open(null)
+            newPage(null)
         } catch (error: Throwable) {
             AppLog.error(TAG, "the hidden page for $site could not be opened", error)
             throw error
@@ -178,7 +183,11 @@ class BrowserBroker(
                     "The site did not finish loading, waited ${request.timeout.inWholeSeconds} seconds",
                 )
             }
-            ChallengeWaiter.settle(page)
+            // A page that stopped answering would never tell whether its check is over.
+            withTimeoutOrNull(ChallengeSettleBudget + 10.seconds) {
+                ChallengeWaiter.settle(page)
+                true
+            } ?: throw PageLoadException("The page stopped answering")
             AppLog.info(TAG, "the page for $site is ready after ${started.elapsedNow().inWholeMilliseconds} ms")
         } catch (error: Throwable) {
             AppLog.warn(TAG, "the page for $site was closed: ${error.briefTrace()}")
@@ -221,15 +230,20 @@ class BrowserBroker(
     private suspend fun closeQuietly(page: RenderPage) {
         withContext(NonCancellable) {
             try {
-                page.close()
+                withTimeoutOrNull(PageCloseLimit) { page.close() }
             } catch (_: Exception) {
             }
         }
     }
 
+    // A browser that never opens its page would keep the place of every other site.
+    private suspend fun newPage(userAgent: String?): RenderPage =
+        withTimeoutOrNull(PageOpenLimit) { factory.open(userAgent) }
+            ?: throw PageLoadException("The hidden browser did not open a page in time")
+
     // Opens a page, runs the body on it under a timeout, and always closes it.
     private suspend fun <T> open(userAgent: String?, timeout: Duration, body: suspend (RenderPage) -> T): T {
-        val page = factory.open(userAgent)
+        val page = newPage(userAgent)
         try {
             return withTimeout(timeout + ChallengeSettleBudget + 15.seconds) { body(page) }
         } catch (error: TimeoutCancellationException) {

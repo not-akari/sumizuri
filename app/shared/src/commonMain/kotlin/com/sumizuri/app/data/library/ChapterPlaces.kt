@@ -10,14 +10,15 @@ import com.sumizuri.app.data.model.ChapterSort
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.OrderKey
 import com.sumizuri.app.data.model.TriFilter
-import com.sumizuri.app.data.model.chapterTags
 import com.sumizuri.app.data.model.facetsFrom
-import com.sumizuri.app.data.model.facetsOf
+import com.sumizuri.app.data.model.inLanguage
 import com.sumizuri.app.data.model.readingOrder
+import com.sumizuri.app.data.settings.ChapterSortKey
 import com.sumizuri.app.data.settings.FilterBookmarkedKey
 import com.sumizuri.app.data.settings.FilterDownloadedKey
 import com.sumizuri.app.data.settings.FilterUnreadKey
 import com.sumizuri.app.data.settings.HiddenFacetsPrefix
+import com.sumizuri.app.data.settings.HideDuplicatesKey
 import com.sumizuri.app.data.settings.SettingKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -46,22 +47,24 @@ internal class ChapterPlaces(private val db: AppDatabase) {
         )
     }
 
-    // The chapters before and after this one, in the order the title page lists them: the order of the site, the numbers or the dates, season by season, so the last episode of a season leads to the first of the next. With repeats hidden, a number that is listed twice is passed through once, as the list shows it.
+    // The chapters before and after this one, in the order the title page lists them: the order of the site, the numbers or the dates, season by season, so the last episode of a season leads to the first of the next. With repeats hidden, a number that is listed twice is passed through once, as the list shows it. Reading stays in the language of this chapter.
     private suspend fun neighbours(ref: ChapterRef): Pair<Long?, Long?> {
-        val hiding = db.settings().get(HideRepeatsKey) == "true"
+        val hiding = db.settings().get(HideDuplicatesKey) == "true"
         val sort = ChapterSort.of(db.settings().get(ChapterSortKey))
         // The groups, languages and labels the title hides are as good as not there, so they go before a copy of each number is picked.
         val hidden = facetsFrom(db.settings().get(HiddenFacetsPrefix + ref.titleId))
-        val slots = db.chapters().slotsOf(ref.titleId).let { all ->
-            if (hidden.isEmpty()) {
-                all
-            } else {
-                all.filter {
-                    it.id == ref.id ||
-                        facetsOf(it.scanlator, it.language, chapterTags(it.tags)).none(hidden::contains)
+        val slots = db
+            .chapters()
+            .slotsOf(ref.titleId)
+            .let { all ->
+                if (hidden.isEmpty()) {
+                    all
+                } else {
+                    all.filter { it.id == ref.id || !it.hiddenBy(hidden) }
                 }
+            }.let { all ->
+                all.inLanguage(all.firstOrNull { it.id == ref.id }?.language) { it.language }
             }
-        }
         val kept = (
             if (hiding) {
                 oneOfEach(

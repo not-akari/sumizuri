@@ -82,7 +82,14 @@ class HidingBarState internal constructor() {
     internal fun move(list: ScrollableState, by: Float, top: Int, first: Boolean) {
         covering = list.canScrollBackward
         fromTop = top
-        if (by == 0f && !first) return
+        if (by == 0f && !first) {
+            // A list that came back to its top without a scroll, such as when its rows changed, brings the bar back too.
+            if (top == 0 && hidden > 0f) {
+                active = list
+                moves++
+            }
+            return
+        }
         active = list
         if (!hold) hidden = (hidden + by).coerceIn(0f, height.toFloat())
         moves++
@@ -217,7 +224,7 @@ fun FollowHidingBar(list: ScrollableState) {
             }
             return@LaunchedEffect
         }
-        var before = emptyMap<Any, Int>()
+        var before = emptyMap<Any, Spot>()
         var index = 0
         snapshotFlow { spots(list) }.collect { now ->
             val first = now?.firstOrNull() ?: return@collect
@@ -225,7 +232,10 @@ fun FollowHidingBar(list: ScrollableState) {
             val by = when {
                 before.isEmpty() -> 0f
 
-                same != null -> (before.getValue(same.key) - same.offset).toFloat()
+                // Rows that came in or changed places above it moved it, and not a scroll.
+                same != null && before.getValue(same.key).index != same.index -> 0f
+
+                same != null -> (before.getValue(same.key).offset - same.offset).toFloat()
 
                 // A jump too far to measure, such as a tap that goes back to the top, moves it all the way.
                 first.index > index -> bar.height.toFloat()
@@ -233,7 +243,7 @@ fun FollowHidingBar(list: ScrollableState) {
                 else -> -bar.height.toFloat()
             }
             val firstTime = before.isEmpty()
-            before = now.associate { it.key to it.offset }
+            before = now.associateBy { it.key }
             index = first.index
             bar.move(list, by, fromTop(list), firstTime)
         }

@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.library
 
+import com.sumizuri.app.core.plainName
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.model.AltName
@@ -93,39 +94,21 @@ class TitleEdits(private val db: AppDatabase) {
 
     // Gives the source its say again. The name it gave comes back at once, and the rest with the next look at the source.
     suspend fun reset(titleId: Long) {
-        db.settings().get(nameKey(titleId))?.let { name ->
-            val now = db.titles().get(titleId)
-            if (now !=
-                null
-            ) {
-                db.titles().setDetails(titleId, name, now.author, now.summary, now.status, now.genres, nowMillis())
-            }
+        resetName(titleId)
+        db.settings().delete(editedKey(titleId))
+    }
+
+    private suspend fun resetName(titleId: Long) {
+        val name = db.settings().get(nameKey(titleId)) ?: return
+        db.titles().get(titleId)?.let { now ->
+            db.titles().setDetails(titleId, name, now.author, now.summary, now.status, now.genres, nowMillis())
         }
         db.settings().delete(nameKey(titleId))
-        db.settings().delete(editedKey(titleId))
     }
 
     // Gives the source its say again over one part. The name it gave comes back at once, and the rest with the next look at the source.
     suspend fun resetPart(titleId: Long, part: EditedPart) {
-        if (part == EditedPart.Name) {
-            db.settings().get(nameKey(titleId))?.let { name ->
-                val now = db.titles().get(titleId)
-                if (now !=
-                    null
-                ) {
-                    db.titles().setDetails(
-                        titleId,
-                        name,
-                        now.author,
-                        now.summary,
-                        now.status,
-                        now.genres,
-                        nowMillis(),
-                    )
-                }
-            }
-            db.settings().delete(nameKey(titleId))
-        }
+        if (part == EditedPart.Name) resetName(titleId)
         val left = partsOf(db.settings().get(editedKey(titleId))) - part
         if (left.isEmpty()) {
             db.settings().delete(editedKey(titleId))
@@ -161,25 +144,91 @@ class TitleEdits(private val db: AppDatabase) {
         )
         saveCast(titleId, entry.cast)
         // The name the source gives is one of the names too, so it stays in the list once the title shows another.
-        val given = listOfNotNull(entry.title.takeIf { it.isNotBlank() }?.let(::AltName)) + entry.altNames
-        if (entry.altNames.isNotEmpty() || EditedPart.Name in edited) mergeAltNames(titleId, given, fromAniList = false)
+        val others = AltNames.of(entry.altNames, entry.description)
+        val given = listOfNotNull(entry.title.takeIf { it.isNotBlank() }?.let(::AltName)) + others
+        if (others.isNotEmpty() || EditedPart.Name in edited) mergeAltNames(titleId, given, fromAniList = false)
     }
 
-    // Keeps a name among the other names, for the name a title had before it was given another.
-    private suspend fun keepAltName(titleId: Long, name: String) {
-        val now = AltNames.read(db.titles().altNamesOf(titleId))
-        if (now.none { it.name.equals(name, ignoreCase = true) }) {
-            db.titles().setAltNames(titleId, AltNames.write(listOf(AltName(name)) + now))
+    // Keeps a name the source lists a title under, when the title is not known by it yet.
+    suspend fun learnName(titleId: Long, name: String) {
+        if (name.isNotBlank() &&
+            plainName(name) != plainName(db.titles().nameOf(titleId).orEmpty())
+        ) {
+            keepAltName(titleId, name)
         }
     }
 
-    // Puts in the other names one place found, in place of what that place said before, and keeps those of the other place.
+    private suspend fun keepAltName(titleId: Long, name: String) = keepNames(titleId, listOf(AltName(name)))
+
+    // Keeps names among the other names whatever the source says later, such as the one a title had before it was given another or moved.
+    suspend fun keepNames(titleId: Long, names: List<AltName>) {
+        val now = AltNames.read(db.titles().altNamesOf(titleId))
+        val known = now.mapTo(HashSet()) { it.name.trim().lowercase() }
+        val fresh = names
+            .filter { it.name.isNotBlank() && known.add(it.name.trim().lowercase()) }
+            .map { it.copy(kept = !it.fromAniList) }
+        if (fresh.isNotEmpty()) db.titles().setAltNames(titleId, AltNames.write(fresh + now))
+    }
+
+    // Puts in the other names one place found, in place of what that place said before, and keeps those of the other place and the ones to keep.
     suspend fun mergeAltNames(titleId: Long, names: List<AltName>, fromAniList: Boolean) {
         val now = AltNames.read(db.titles().altNamesOf(titleId))
         val given = names.map { it.copy(fromAniList = fromAniList) }
-        val kept = now.filter { it.fromAniList != fromAniList }
+        val kept = now.filter { it.kept || it.fromAniList != fromAniList }
         val merged = if (fromAniList) kept + given else given + kept
-        db.titles().setAltNames(titleId, AltNames.write(AltNames.distinct(merged, besides = "")))
+        val lasting = now.filter { it.kept }.mapTo(HashSet()) { it.name.trim().lowercase() }
+        val names = AltNames.distinct(merged, besides = "").map {
+            if (it.name.trim().lowercase() in
+                lasting
+            ) {
+                it.copy(kept = true)
+            } else {
+                it
+            }
+        }
+        db.titles().setAltNames(titleId, AltNames.write(names))
+    }
+
+    // Gives what the person wrote and chose for a title to the one that takes its place, with every name it was known by. What was written for the other one by hand stays.
+    suspend fun carryOver(from: Long, to: Long, forget: Boolean) {
+        val old = db.titles().get(from) ?: return
+        val now = db.titles().get(to) ?: return
+        val theirs = partsOf(db.settings().get(editedKey(to)))
+        val parts = partsOf(db.settings().get(editedKey(from))) - theirs
+        if (parts.isNotEmpty()) {
+            if (EditedPart.Name in parts) db.settings().put(SettingEntity(nameKey(to), now.name))
+            db.titles().setDetails(
+                id = to,
+                name = if (EditedPart.Name in parts) old.name else now.name,
+                author = if (EditedPart.Author in parts) old.author else now.author,
+                summary = if (EditedPart.Summary in parts) old.summary else now.summary,
+                status = if (EditedPart.Status in parts) old.status else now.status,
+                genres = if (EditedPart.Genres in parts) old.genres else now.genres,
+                now = nowMillis(),
+            )
+            db.settings().put(SettingEntity(editedKey(to), (theirs + parts).joinToString(",") { it.name }))
+        }
+        val cover = old.coverUrl
+        // A picture from the device is a file of the one title, so it goes along only when that title goes away.
+        val shareable = forget || cover?.startsWith("http") == true
+        if (cover != null && shareable && db.settings().get(customCoverKey(from)) == "true" &&
+            db.settings().get(customCoverKey(to)) != "true"
+        ) {
+            setCustomCover(to, cover)
+        }
+        val before = listOfNotNull(old.name, db.settings().get(nameKey(from))).map { AltName(it) }
+        keepNames(to, before + AltNames.read(old.altNames))
+        // The details show at once and not only after the new source is asked.
+        db.titles().addMissing(to, old.status, old.summary, old.author, old.genres, altNames = "")
+        if (!forget) return
+        for (key in listOf(
+            editedKey(from),
+            nameKey(from),
+            customCoverKey(from),
+            castKey(from),
+        )) {
+            db.settings().delete(key)
+        }
     }
 
     // Shows one of the other names as the name of the title, marked as written by hand so a change of the names setting leaves it as it is.

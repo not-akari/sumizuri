@@ -14,6 +14,8 @@ import com.sumizuri.app.data.backup.BackupSummary
 import com.sumizuri.app.data.backup.BackupUnreadable
 import com.sumizuri.app.data.backup.BackupWriter
 import com.sumizuri.app.data.backup.ImportedBackup
+import com.sumizuri.app.data.backup.Linked
+import com.sumizuri.app.data.backup.SourceCandidate
 import com.sumizuri.app.data.backup.SourceMatcher
 import com.sumizuri.app.data.backup.backupFileName
 import com.sumizuri.app.data.backup.boundlessNeedsPassword
@@ -33,6 +35,8 @@ import com.sumizuri.app.data.work.BusyWork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -67,6 +71,7 @@ class BackupViewModel(
     private var sealedIsBoundless = false
     private var ready: ImportedBackup? = null
     private var cancelled = false
+    private var restoring: Job? = null
 
     @Volatile
     private var stopMaking = false
@@ -125,6 +130,10 @@ class BackupViewModel(
                     "could not read the file, ${error.problem.name} ${error.cause?.message.orEmpty()}",
                 )
                 mutable.value = BackupState.Failed(error.problem)
+            } catch (error: Throwable) {
+                // Without this the window that says the file is being read would stay for ever.
+                AppLog.error("backup", "reading the file ended on an error", error)
+                mutable.value = BackupState.Failed(BackupProblem.Damaged)
             }
         }
     }
@@ -151,6 +160,9 @@ class BackupViewModel(
                     } else {
                         BackupState.Failed(error.problem)
                     }
+            } catch (error: Throwable) {
+                AppLog.error("backup", "opening the file ended on an error", error)
+                mutable.value = BackupState.Failed(BackupProblem.Damaged)
             }
         }
     }
@@ -172,7 +184,14 @@ class BackupViewModel(
 
     fun onCancel() {
         cancelled = true
+        if ((mutable.value as? BackupState.Running)?.matching == true) matcher.stopLinking()
         mutable.update { if (it is BackupState.Running) it.copy(cancelling = true) else it }
+    }
+
+    // Closes the window while the look for sources goes on by itself. The page of missing sources shows how far it is.
+    fun onHide() {
+        restoring?.cancel()
+        onDismiss()
     }
 
     // Closes a window, or gives up on a file that waits.
@@ -193,40 +212,51 @@ class BackupViewModel(
         ready = null
         cancelled = false
         mutable.value = BackupState.Running(matching = false, done = 0, total = backup.titles.size, cancelling = false)
-        viewModelScope.launch {
-            // The restore goes on while the app is out of sight, with a notice that shows how far it got and can cancel it.
-            BusyWork.keep(
-                BusyKind.Restore,
-                { (mutable.value as? BackupState.Running)?.let { it.done to it.total } },
-                ::onCancel,
-            ) {
-                val result = restorer.restore(backup, { done, total ->
-                    mutable.update { current ->
-                        (current as? BackupState.Running)?.copy(done = done, total = total)
-                            ?: current
-                    }
-                }, { cancelled }, withSettings)
-                // Titles whose own source is installed here are linked to it. The rest wait for the page that moves titles, which the end of the restore offers.
-                var matched: Int? = null
-                if (result.candidates.isNotEmpty() && !cancelled) {
-                    mutable.value =
-                        BackupState.Running(
-                            matching = true,
-                            done = 0,
-                            total = result.candidates.size,
-                            cancelling = false,
-                        )
-                    matched =
-                        matcher.match(result.candidates, { done, total ->
-                            mutable.update { current ->
-                                (current as? BackupState.Running)?.copy(done = done, total = total)
-                                    ?: current
-                            }
-                        }, { cancelled })
+        restoring = viewModelScope.launch {
+            try {
+                // The restore goes on while the app is out of sight, with a notice that shows how far it got and can cancel it.
+                val result = BusyWork.keep(
+                    BusyKind.Restore,
+                    { (mutable.value as? BackupState.Running)?.let { it.done to it.total } },
+                    ::onCancel,
+                ) {
+                    restorer.restore(backup, { done, total ->
+                        mutable.update { (it as? BackupState.Running)?.copy(done = done, total = total) ?: it }
+                    }, { cancelled }, withSettings)
                 }
-                mutable.value = BackupState.Done(result, matched, matcher.waiting(result.candidates))
+                val matched = if (result.candidates.isEmpty() || cancelled) null else link(result.candidates)
+                // A title that was linked by an earlier restore comes in as new and then joins the saved one.
+                val known = (matched?.joined ?: 0).coerceAtMost(result.added)
+                mutable.value =
+                    BackupState.Done(
+                        result.copy(added = result.added - known, skipped = result.skipped + known),
+                        matched?.count,
+                        matcher.waiting(result.candidates),
+                        matched?.added.orEmpty(),
+                    )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                AppLog.error("backup", "the restore ended on an error", error)
+                mutable.value = BackupState.Failed(BackupProblem.Stopped)
             }
         }
+    }
+
+    // Titles whose own source is installed here, or offered by a repo, are linked to it. The rest wait for the page that moves titles, which the end of the restore offers. The look belongs to the app, so it goes on when this page is left.
+    private suspend fun link(candidates: List<SourceCandidate>): Linked = coroutineScope {
+        mutable.value =
+            BackupState.Running(matching = true, done = 0, total = candidates.size, cancelling = false)
+        val linking = matcher.link(candidates)
+        val watching = launch {
+            matcher.linking.collect { run ->
+                val (done, total) = run.checking ?: return@collect
+                mutable.update {
+                    (it as? BackupState.Running)?.copy(done = done, total = total, slow = run.slow) ?: it
+                }
+            }
+        }
+        linking.await().also { watching.cancel() }
     }
 
     // Writes a backup with these choices into a temporary file, which the page then offers to save where the person wants.

@@ -54,7 +54,7 @@ internal fun SettingsPageFrame(
     maxWidth: Dp = ReadableWidth,
     refresh: PageRefresh? = null,
     jumps: List<String> = emptyList(),
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) = SettingsPageFrame(
     stringResource(title),
@@ -82,7 +82,7 @@ internal fun SettingsPageFrame(
     // The names of the parts of a long page, shown as pills under the bar that jump to each part.
     jumps: List<String> = emptyList(),
     // Buttons of the page at the right of its bar, such as Save on a page that edits something.
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -112,14 +112,16 @@ internal fun SettingsPageFrame(
                     // The line about the page sits under its name, as the list beside it says the same.
                     subtitle = subtitle,
                     onBack = onBack,
-                    actions = {
-                        actions()
-                        if (onReset !=
-                            null
-                        ) {
-                            IconButton(
-                                { asking = true },
-                            ) { Icon(Icons.Outlined.RestartAlt, stringResource(Res.string.settings_reset_page)) }
+                    actions = if (actions == null && onReset == null) {
+                        null
+                    } else {
+                        {
+                            actions?.invoke(this)
+                            if (onReset != null) {
+                                IconButton({ asking = true }) {
+                                    Icon(Icons.Outlined.RestartAlt, stringResource(Res.string.settings_reset_page))
+                                }
+                            }
                         }
                     },
                 )

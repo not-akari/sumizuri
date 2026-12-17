@@ -3,6 +3,7 @@ package com.sumizuri.app.navigation
 import com.sumizuri.app.data.nearby.NearbyCode
 import com.sumizuri.app.data.nearby.nearbySupported
 import com.sumizuri.app.data.pair.PairLink
+import com.sumizuri.app.source.repo.repoAddressOf
 import io.ktor.http.Url
 import io.ktor.http.parseQueryString
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,10 +30,7 @@ object AppLinks {
                 ?: return false
         return when (url.host.lowercase()) {
             "add-repo" -> {
-                val address =
-                    url.parameters["url"]?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                        ?: return false
-                repo.value = address
+                repo.value = url.parameters["url"]?.let(::repoAddressOf) ?: return false
                 true
             }
 

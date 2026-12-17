@@ -12,6 +12,7 @@ import com.sumizuri.app.data.browse.foldersOf
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.ShowRules
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.model.names
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.sources.RepoRepository
 import com.sumizuri.app.data.sources.SourceRepository
@@ -127,7 +128,7 @@ internal class DiscoverViewModel(
 
     // The names of the library as they are compared, which only change with the library.
     private val owned = library.library
-        .map { titles -> titles.mapTo(HashSet()) { sameName(it.name) } }
+        .map { titles -> titles.flatMapTo(HashSet()) { title -> title.names.map(::sameName) } }
         .flowOn(Dispatchers.Default)
 
     private val base = combine(shelf, owned, source) { now, names, id ->

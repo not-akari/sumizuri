@@ -1,5 +1,9 @@
 package com.sumizuri.app.data.db.chapter
 
+import com.sumizuri.app.data.model.Facet
+import com.sumizuri.app.data.model.chapterTags
+import com.sumizuri.app.data.model.facetsOf
+
 // What the reader needs to ask the source for a chapter's pages.
 data class ChapterRef(
     val id: Long,
@@ -66,7 +70,10 @@ data class ChapterSlot(
     val scanlator: String? = null,
     val language: String? = null,
     val tags: String? = null,
-)
+) {
+    // Whether its group, its language or one of its labels is among the ones a title hides.
+    fun hiddenBy(hidden: Set<Facet>): Boolean = facetsOf(scanlator, language, chapterTags(tags)).any(hidden::contains)
+}
 
 // The place a saved chapter has in the list of its source, its name and its number, by its address.
 data class ChapterPlaceInList(val url: String, val sourceOrder: Int, val name: String?, val number: Double)

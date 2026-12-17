@@ -12,6 +12,7 @@ import com.sumizuri.app.shared.resources.migrate_checking
 import com.sumizuri.app.shared.resources.migrate_confirm_title
 import com.sumizuri.app.shared.resources.migrate_counts
 import com.sumizuri.app.shared.resources.migrate_failed
+import com.sumizuri.app.shared.resources.migrate_joins
 import com.sumizuri.app.shared.resources.migrate_keep_old
 import com.sumizuri.app.shared.resources.migrate_move
 import com.sumizuri.app.shared.resources.migrate_plan
@@ -53,9 +54,10 @@ fun MigrateConfirmDialog(state: MigrateState, onToggleKeep: () -> Unit, onConfir
                         if (plan.matched < plan.marked) {
                             Text(
                                 stringResource(Res.string.migrate_plan_lost, plan.marked - plan.matched),
-                                color = MaterialTheme.colorScheme.error,
+                                color = MaterialTheme.colorScheme.outline,
                             )
                         }
+                        if (choice.joins) Text(stringResource(Res.string.migrate_joins))
                         Text(
                             stringResource(Res.string.migrate_counts, plan.newChapters, plan.oldChapters),
                             color = MaterialTheme.colorScheme.outline,

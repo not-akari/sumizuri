@@ -10,6 +10,7 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.comments.CommentsTarget
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
+import com.sumizuri.app.source.model.names
 import com.sumizuri.app.source.repo.InstalledSource
 
 @Composable
@@ -55,7 +56,7 @@ fun PreviewRoute(
             onSort = viewModel::onSort,
             onHideFacets = viewModel::onHideFacets,
             onSwitchVolumes = viewModel::onSwitchVolumes,
-            onToggleLibrary = { guard(entry.title, source.kind, -1L) { viewModel.onAdd(onSaved) } },
+            onToggleLibrary = { guard(entry.names, source.kind, -1L) { viewModel.onAdd(onSaved) } },
             onToggleFavorite = {},
             onMarkAll = {},
             onComments = onOpenComments,

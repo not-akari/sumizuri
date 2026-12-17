@@ -147,9 +147,9 @@ private fun aboutFacts(state: TitleState, title: Title): List<Fact> {
             )
     }
     // What is worked out from every chapter is kept until the chapters change, as the panel is drawn again whenever anything on the page changes.
-    val latest = remember(state.chapters) { state.chapters.maxOfOrNull { it.at } ?: 0L }
+    val latest = remember(state.chapters, state.hidden) { state.visible.maxOfOrNull { it.at } ?: 0L }
     if (latest > 0) rows += Triple(Icons.Outlined.Update, Res.string.title_info_latest, agoText(latest))
-    val day = remember(state.chapters) { guessReleaseDay(state.chapters.map { it.at }) }
+    val day = remember(state.chapters, state.hidden) { guessReleaseDay(state.visible.map { it.at }) }
     val tagOf = remember(state.chapters) { seasonTags(state.chapters) }
     if (day != null &&
         title.status != Status.Completed
@@ -176,8 +176,8 @@ private fun aboutFacts(state: TitleState, title: Title): List<Fact> {
 // When the latest chapter came and the day chapters usually come, as short words for the line under the name. A finished title has no usual day.
 @Composable
 internal fun releaseFacts(state: TitleState, title: Title): List<String> {
-    val latest = remember(state.chapters) { state.chapters.maxOfOrNull { it.at } ?: 0L }
-    val day = remember(state.chapters) { guessReleaseDay(state.chapters.map { it.at }) }
+    val latest = remember(state.chapters, state.hidden) { state.visible.maxOfOrNull { it.at } ?: 0L }
+    val day = remember(state.chapters, state.hidden) { guessReleaseDay(state.visible.map { it.at }) }
     return buildList {
         if (latest > 0) add(stringResource(Res.string.title_fact_new, agoText(latest)))
         if (day != null &&

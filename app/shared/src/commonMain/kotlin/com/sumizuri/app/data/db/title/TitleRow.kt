@@ -24,7 +24,7 @@ data class TitleRow(
 data class TitleOrigin(val sourceId: String, val externalId: String)
 
 // The name of a saved title and its source, to find a title saved twice.
-data class TitleName(val id: Long, val name: String, val kind: Int, val sourceId: String)
+data class TitleName(val id: Long, val name: String, val kind: Int, val sourceId: String, val altNames: String)
 
 // How many titles of the library one source holds.
 data class SourceCount(val sourceId: String, val count: Int)
@@ -34,3 +34,9 @@ data class TitleKey(val id: Long, val sourceId: String, val externalId: String)
 
 // The unread chapters of one title and how many chapters it has, worked out apart from the titles.
 data class UnreadCount(val titleId: Long, val unread: Int, val total: Int)
+
+// A title with every name it is known by.
+data class TitleNamesRow(val id: Long, val name: String, val altNames: String)
+
+// The text of a title.
+data class TitleText(val id: Long, val summary: String)

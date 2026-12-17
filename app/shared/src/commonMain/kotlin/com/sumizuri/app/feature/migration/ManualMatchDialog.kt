@@ -70,6 +70,7 @@ internal fun ManualMatchDialog(
                     }
                 }
                 AppTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true)
+                NameChips(item.title, query) { query = it }
                 if (loading) InkCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 message?.let {
                     Text(
@@ -92,12 +93,8 @@ internal fun ManualMatchDialog(
                                     .fillMaxWidth()
                                     .clickable {
                                         val chosen = source ?: return@clickable
-                                        loading = true
-                                        scope.launch {
-                                            val failure = session.manualMatch(item.id, chosen, entry)
-                                            loading = false
-                                            if (failure == null) onDismiss() else message = failure
-                                        }
+                                        session.manualMatch(item.id, chosen, entry)
+                                        onDismiss()
                                     }.padding(vertical = 8.dp),
                             ) {
                                 Text(
@@ -129,7 +126,7 @@ internal fun ManualMatchDialog(
                 loading = true
                 message = null
                 scope.launch {
-                    when (val answer = session.manualSearch(chosen, query.trim())) {
+                    when (val answer = session.manualSearch(item, chosen, query.trim())) {
                         is SourceResult.Ok -> results = answer.value
                         is SourceResult.Err -> message = answer.error.message
                     }

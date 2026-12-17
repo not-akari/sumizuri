@@ -34,3 +34,5 @@ actual fun monthIndexOf(at: Long): Int {
     val parts = NSCalendar.currentCalendar.components(NSCalendarUnitYear or NSCalendarUnitMonth, fromDate = dateOf(at))
     return parts.year.toInt() * 12 + (parts.month.toInt() - 1)
 }
+
+actual fun deviceLanguage(): String = NSLocale.currentLocale.languageCode

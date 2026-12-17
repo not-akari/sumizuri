@@ -19,6 +19,7 @@ import com.sumizuri.app.data.db.buildDatabase
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.DownloadFiles
 import com.sumizuri.app.data.download.Downloader
+import com.sumizuri.app.data.download.SavedChapterMoves
 import com.sumizuri.app.data.download.downloadFolder
 import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.CategoryRepository
@@ -130,7 +131,9 @@ class AppContainer(
     val solver: ChallengeSolver get() = manager.solver
 
     val repos = RepoRepository(database, manager.repos)
-    val carry = ChapterCarry(database)
+    private val downloadFiles = DownloadFiles(downloadFolder(databasePath))
+    private val savedMoves = SavedChapterMoves(database, downloadFiles)
+    val carry = ChapterCarry(database, savedMoves)
     private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Saved chapters are kept next to the database of the profile, in a folder of their own for each profile.
@@ -141,7 +144,7 @@ class AppContainer(
             sources,
             manager,
             settings,
-            DownloadFiles(downloadFolder(databasePath)),
+            downloadFiles,
             work,
             PlayerPrefsRepository(database),
         )
@@ -166,7 +169,7 @@ class AppContainer(
     val sync = TitleSync(library, sources, manager, settings, carry, autoDownloads)
     val updates = SourceUpdates(sources, repos, manager.repos, settings)
     val focus = CoverFocusRepository(database)
-    val migration = TitleMigration(database, library, reading, focus, carry)
+    val migration = TitleMigration(database, library, reading, focus, carry, savedMoves)
     val migrationPrefs = MigrationPrefsRepository(settings)
     val playerPrefs = PlayerPrefsRepository(database)
     val migrations = MigrationSession(library, sources, manager, migration, migrationPrefs)
@@ -184,7 +187,7 @@ class AppContainer(
     val showRules = ShowRulesRepository(database)
     val restorer = BackupRestorer(database, categories, sources, carry)
     val backupWriter = BackupWriter(database)
-    val matcher = SourceMatcher(database, library, sources, manager, carry)
+    val matcher = SourceMatcher(database, library, sources, manager, carry, migration, repos)
 
     // The backups the app makes by itself, in a folder beside the library.
     val autoBackups = AutoBackups(backupWriter, settings, backupFolder(databasePath))
@@ -237,6 +240,7 @@ class AppContainer(
         // Covers ask again with the headers a source fills from its settings once they change.
         shared.launch { FilledHeaders.bySource.collect { SourceReferers.filledBySource = it } }
         work.launch { repos.addOfficialOnce(settings) }
+        work.launch { altNames.readTexts() }
         // While the names setting asks for a language and AniList may be asked, the titles of the library get their other names, slowly and once each.
         work.launch {
             combine(settings.text(SettingKey.TitleNames), settings.flag(SettingKey.AniListNames, true)) { names, on ->
@@ -262,6 +266,7 @@ class AppContainer(
         sweeper.cancel()
         shared.cancel()
         work.cancel()
+        matcher.close()
         manager.shutdown()
         database.close()
     }

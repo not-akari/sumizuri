@@ -105,6 +105,9 @@ data class TitleState(
         }
     }
 
+    // Whether a chapter is the one to read next. With everything read there is none, though the continue button still opens the last.
+    fun isNext(chapter: ChapterItem): Boolean = !chapter.read && chapter.id == target?.id
+
     // The counted chapters in the order they are read, from the first.
     val reading: List<ChapterItem> by lazy {
         ChapterWork.of(chapters, Triple(sort, hidden, hideDuplicates)) { watchOrder(counted, sort) }

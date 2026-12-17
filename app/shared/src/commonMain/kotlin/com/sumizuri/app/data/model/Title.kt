@@ -41,3 +41,6 @@ data class Title(
         null
     }
 }
+
+// Every name a title is known by, its own first.
+val Title.names: List<String> get() = listOf(name, savedName) + altNames.map { it.name }

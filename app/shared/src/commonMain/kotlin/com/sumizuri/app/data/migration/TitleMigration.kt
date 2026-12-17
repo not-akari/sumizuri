@@ -4,9 +4,12 @@ import androidx.room3.withWriteTransaction
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.category.TitleCategoryEntity
 import com.sumizuri.app.data.db.chapter.ChapterEntity
-import com.sumizuri.app.data.db.progress.ProgressEntity
+import com.sumizuri.app.data.download.SavedChapterMoves
+import com.sumizuri.app.data.download.SavedMove
 import com.sumizuri.app.data.library.ChapterCarry
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.movedTo
+import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.CoverFocusRepository
 import com.sumizuri.app.data.settings.ReaderSettingsRepository
@@ -23,6 +26,7 @@ class TitleMigration(
     private val reading: ReaderSettingsRepository,
     private val focus: CoverFocusRepository,
     private val carry: ChapterCarry,
+    private val saved: SavedChapterMoves,
 ) {
     suspend fun plan(titleId: Long, target: List<SourceChapter>): MigrationPlan {
         val chapters = db.chapters().allOf(titleId)
@@ -52,21 +56,17 @@ class TitleMigration(
             .progress()
             .allOf(titleId)
             .filter { it.read }
-            .map { it.chapterId }
-            .toSet()
+            .mapTo(HashSet()) { it.chapterId }
         return MigrationSubject(
             title.name,
             title.author.ifBlank { null },
             chapters.map { it.number }.toSet(),
-            chapters
-                .filter {
-                    it.id in
-                        read
-                }.maxOfOrNull { it.number },
+            chapters.filter { it.id in read }.maxOfOrNull { it.number },
+            AltNames.namesIn(title.altNames),
         )
     }
 
-    // Gives the id of the title to open afterwards. Without keepOld the old title is removed. The shelves and the star of the old title go with it unless told not to. It is all written at once or not at all, so a move that is stopped or fails halfway leaves the old title as it was and no second one. Chapters are the ones the new source lists, when they were read already. Without them nothing is asked of the source: the title brings its chapters that hold a mark or a bookmark, and the source's own take their place when the title is next opened or checked. A title that has chapters already, as one moved into, takes the marks at once.
+    // Gives the id of the title to open afterwards. Without keepOld the old title is removed. The shelves and the star of the old title go with it unless told not to, and its links to the trackers, its names, what the person wrote for it and its saved chapters always do. It is all written at once or not at all, so a move that is stopped or fails halfway leaves the old title as it was and no second one. Chapters are the ones the new source lists, when they were read already. Without them nothing is asked of the source: the title brings its chapters that hold a mark or a bookmark, and the source's own take their place when the title is next opened or checked. A title that has chapters already, as one moved into, takes the marks at once.
     suspend fun migrate(
         titleId: Long,
         sourceId: String,
@@ -76,49 +76,58 @@ class TitleMigration(
         keepOld: Boolean,
         keepShelves: Boolean = true,
         keepFavorite: Boolean = true,
-    ): Long = db.withWriteTransaction {
-        val old = db.titles().get(titleId) ?: return@withWriteTransaction titleId
-        if (old.sourceId == sourceId && old.externalId == entry.url) return@withWriteTransaction titleId
-        val existing = library.savedId(sourceId, entry)?.let { db.titles().get(it) }
-        val newId = library.addFromSource(sourceId, kind, entry, chapters.orEmpty())
+    ): Long {
+        val moves = ArrayList<SavedMove>()
+        val newId = db.withWriteTransaction {
+            move(titleId, sourceId, kind, entry, chapters, keepOld, keepShelves, keepFavorite, moves)
+        }
+        saved.files(moves)
+        return newId
+    }
+
+    private suspend fun move(
+        titleId: Long,
+        sourceId: String,
+        kind: Kind,
+        entry: SourceEntry,
+        chapters: List<SourceChapter>?,
+        keepOld: Boolean,
+        keepShelves: Boolean,
+        keepFavorite: Boolean,
+        moves: MutableList<SavedMove>,
+    ): Long {
+        val old = db.titles().get(titleId) ?: return titleId
+        if (old.sourceId == sourceId && old.externalId == entry.url) return titleId
+        // A title saved from there under an older form of its address is the one moved into, and it keeps that address. The title itself does not count, as moving it to its new address mends one whose old address is gone.
+        val existing =
+            library.savedId(sourceId, entry, moved = true)?.takeIf { it != titleId }?.let { db.titles().get(it) }
+        val target = if (existing == null) entry else entry.copy(url = existing.externalId)
+        val newId = library.addFromSource(sourceId, kind, target, chapters.orEmpty())
         if (existing == null && !old.inLibrary) library.setInLibrary(newId, false)
         // The title keeps the time it was added, so it does not show as new. Moved into a title that was in the library already, it keeps the earlier of the two.
-        db.titles().setAddedAt(
-            newId,
-            if (existing?.inLibrary ==
-                true
-            ) {
-                minOf(existing.addedAt, old.addedAt)
-            } else {
-                old.addedAt
-            },
-        )
+        val addedAt = if (existing?.inLibrary == true) minOf(existing.addedAt, old.addedAt) else old.addedAt
+        db.titles().setAddedAt(newId, addedAt)
         val newChapters = db.chapters().allOf(newId)
         if (newChapters.isEmpty()) {
-            carry.bring(titleId, newId)
+            moves += carry.bring(titleId, newId, withSaved = !keepOld)
         } else {
             val oldChapters = db.chapters().allOf(titleId)
             val match = matchChapters(oldChapters, newChapters)
             // A chapter that already has a mark in the new title keeps it.
-            val taken = db
-                .progress()
-                .allOf(newId)
-                .map { it.chapterId }
-                .toSet()
-            db.progress().putAll(
-                db.progress().allOf(titleId).mapNotNull { mark ->
-                    val target = match[mark.chapterId]?.takeIf { it !in taken } ?: return@mapNotNull null
-                    ProgressEntity(target, newId, mark.read, mark.readAt, mark.position)
-                },
-            )
+            db.progress().putAll(db.progress().allOf(titleId).movedTo(newId, match, taken = touchedIds(newId)))
             for (chapter in oldChapters.filter { it.bookmarked }) {
-                match[chapter.id]?.let {
-                    db.chapters().setBookmarked(
-                        it,
-                        true,
-                    )
-                }
+                match[chapter.id]?.let { db.chapters().setBookmarked(it, true) }
             }
+            carry.keepCleared(oldChapters, match)
+            if (!keepOld) moves += saved.rows(match, newId)
+            // What found no chapter there is brought as it is, so no mark is lost by joining two titles.
+            val left = oldChapters.filter { it.id !in match }.mapTo(HashSet()) { it.id }
+            if (left.isNotEmpty()) moves += carry.bring(titleId, newId, only = left, withSaved = !keepOld)
+        }
+        library.edits.carryOver(titleId, newId, forget = !keepOld)
+        // The links to the trackers go along, so the title stays in step with them.
+        for (link in db.trackerLinks().ofTitles(listOf(titleId))) {
+            if (db.trackerLinks().get(newId, link.tracker) == null) db.trackerLinks().put(link.copy(titleId = newId))
         }
         // A removed title takes its choices with it, so none are left behind under its id.
         reading.carryOver(titleId, newId, forget = !keepOld)
@@ -132,12 +141,9 @@ class TitleMigration(
             db.titles().delete(titleId)
             carry.forget(titleId)
         }
-        newId
+        return newId
     }
 
-    private suspend fun touchedIds(titleId: Long): Set<Long> = db
-        .progress()
-        .allOf(titleId)
-        .map { it.chapterId }
-        .toSet()
+    private suspend fun touchedIds(titleId: Long): Set<Long> =
+        db.progress().allOf(titleId).mapTo(HashSet()) { it.chapterId }
 }

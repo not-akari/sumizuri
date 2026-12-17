@@ -2,6 +2,8 @@ package com.sumizuri.app.feature.title.chapter
 
 import com.sumizuri.app.data.model.ChapterSort
 import com.sumizuri.app.data.model.OrderKey
+import com.sumizuri.app.data.model.inLanguage
+import com.sumizuri.app.data.model.languageRead
 import com.sumizuri.app.data.model.readingOrder
 import com.sumizuri.app.data.model.seasonOrder
 import com.sumizuri.app.feature.title.ChapterItem
@@ -12,7 +14,7 @@ private const val RecentMs = 7L * 24 * 60 * 60 * 1000
 // The season a chapter is in, for naming it next to its number. Only titles with seasons have one.
 data class SeasonTag(val key: String?, val name: String?, val isFirst: Boolean)
 
-// What the continue button opens, which is always the chapter after the furthest read. The other chapter, when there is one, is the chapter that was begun or read lately, to pick up again from.
+// What the continue button opens, which is always the chapter after the furthest read, in the same language when the source lists several. The other chapter, when there is one, is the chapter that was begun or read lately, to pick up again from.
 data class ContinueTarget(
     val id: Long,
     val number: Double,
@@ -27,7 +29,10 @@ data class ContinueTarget(
 
 fun continueTargetOf(chapters: List<ChapterItem>, now: Long, sort: ChapterSort = ChapterSort.Number): ContinueTarget? {
     if (chapters.isEmpty()) return null
-    val ordered = watchOrder(chapters, sort)
+    val all = watchOrder(chapters, sort)
+    val ordered = all.inLanguage(
+        all.languageRead({ it.read }, { it.season to it.number }) { it.language },
+    ) { it.language }
     val tagOf = seasonTags(chapters)
     val lastRead = ordered.indexOfLast { it.read }
     // Copies of the furthest read chapter that come after it are passed over, so the next one is a new number.
@@ -39,7 +44,7 @@ fun continueTargetOf(chapters: List<ChapterItem>, now: Long, sort: ChapterSort =
         ordered.drop(lastRead + 1).firstOrNull { !sameSpot(it, ordered[lastRead]) }
             ?: ordered.last()
     }
-    val recent = begun(ordered) ?: afterLatestRead(ordered, now)
+    val recent = begun(all) ?: afterLatestRead(ordered, now)
     if (recent == null ||
         recent.id == furthest.id
     ) {

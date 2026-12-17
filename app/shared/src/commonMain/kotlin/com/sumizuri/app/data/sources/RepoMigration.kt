@@ -9,6 +9,9 @@ import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.RepoClient
 import com.sumizuri.app.source.repo.RepoSource
+import com.sumizuri.app.source.repo.installIdFor
+import com.sumizuri.app.source.repo.originId
+import com.sumizuri.app.source.repo.sameRepo
 import kotlinx.coroutines.flow.first
 
 // How a source of the old repo was found in the new one: by the same id, by the same site under another id, by the same name, or not at all.
@@ -40,9 +43,9 @@ class RepoMigration(
             is SourceResult.Err -> return read
             is SourceResult.Ok -> read.value
         }
-        val mine = sources.installed.first().filter { it.repoUrl == from.url }
+        val mine = sources.installed.first().filter { sameRepo(it.repoUrl, from.url) }
         val items = mine.map { source ->
-            val byId = index.sources.firstOrNull { it.id == source.id }
+            val byId = index.sources.firstOrNull { it.id == source.originId }
             val bySite = index.sources.firstOrNull {
                 it.kind == source.kind && siteOf(it.baseUrl) != null &&
                     siteOf(it.baseUrl) == siteOf(source.baseUrl)
@@ -76,10 +79,16 @@ class RepoMigration(
                 is SourceResult.Err -> failed += item.installed.name
 
                 is SourceResult.Ok -> {
-                    sources.save(got.value)
+                    // A source with the same id takes the place of the old one, under the id that one is installed with.
+                    val id = if (item.how == RepoMatch.SameId) {
+                        item.installed.id
+                    } else {
+                        installIdFor(plan.to.url, target.id, sources.installed.first())
+                    }
+                    sources.save(got.value.copy(id = id))
                     moved++
-                    if (target.id != item.installed.id) {
-                        val went = db.titles().moveSource(item.installed.id, target.id, nowMillis())
+                    if (id != item.installed.id) {
+                        val went = db.titles().moveSource(item.installed.id, id, nowMillis())
                         titlesMoved += went
                         titlesKept += item.titles - went
                     }

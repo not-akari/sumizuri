@@ -31,10 +31,8 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.LibraryEntry
-import com.sumizuri.app.data.text.nowMillis
+import com.sumizuri.app.feature.library.continueTargetOf
 import com.sumizuri.app.feature.title.chapter.ContinueTarget
-import com.sumizuri.app.feature.title.chapter.continueTargetOf
-import com.sumizuri.app.feature.title.toItem
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.tv_details
 import com.sumizuri.app.shared.resources.tv_episodes_left
@@ -77,13 +75,7 @@ internal fun TvHero(item: HeroItem, onPlay: (Long) -> Unit, onDetails: () -> Uni
     // The episode to go on with is read from the chapters, the same way the page of the title works it out.
     val next by produceState<ContinueTarget?>(null, item.key) {
         if (owned == null) return@produceState
-        value =
-            runCatching {
-                continueTargetOf(
-                    library.chapters(title.id).first().map { it.toItem() },
-                    nowMillis(),
-                )
-            }.getOrNull()
+        value = runCatching { continueTargetOf(library, title.id) }.getOrNull()
     }
     // The rows of the library leave the summary out, so it is read for the one title shown here.
     val summary by produceState(offered?.entry?.description.orEmpty(), item.key) {

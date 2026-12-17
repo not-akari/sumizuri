@@ -2,6 +2,8 @@ package com.sumizuri.app.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -12,9 +14,11 @@ import com.sumizuri.app.feature.library.top.LibraryControls
 import com.sumizuri.app.feature.library.top.LibrarySearchRow
 import com.sumizuri.app.feature.library.top.MissingSourcesNotice
 import com.sumizuri.app.feature.library.top.NoticeAction
+import com.sumizuri.app.feature.library.top.SearchElsewhereRow
 import com.sumizuri.app.feature.library.top.SearchSourcesRow
 import com.sumizuri.app.feature.library.top.ShelfTabs
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.library_search_everywhere
 import com.sumizuri.app.shared.resources.library_show_all
 import com.sumizuri.app.shared.resources.library_show_them
 import com.sumizuri.app.shared.resources.library_unreachable
@@ -63,6 +67,17 @@ internal fun LibraryHeader(
         }
         Unfold(showSearch) {
             LibrarySearchRow(state.query, calls.onQuery)
+        }
+        // A match outside of the open shelf, kind and filters is told about, so a saved title never seems to be gone.
+        Unfold(state.elsewhere > 0 && !state.everywhere && !state.selecting) {
+            SearchElsewhereRow(state.elsewhere, calls.onSearchEverywhere)
+        }
+        Unfold(state.everywhere) {
+            Text(
+                stringResource(Res.string.library_search_everywhere),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         // The same words can be looked for in every source, for a title the library does not have yet.
         Unfold(showSearch && state.query.isNotBlank() && !state.selecting) {

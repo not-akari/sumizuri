@@ -9,6 +9,10 @@ class ProtoMessage private constructor(private val fields: List<Field>) {
             it.number == number && it.value is ByteArray
         }?.let { (it.value as ByteArray).decodeToString() }
 
+    // Every text of a field that can come more than once.
+    fun texts(number: Int): List<String> =
+        fields.filter { it.number == number }.mapNotNull { (it.value as? ByteArray)?.decodeToString() }
+
     fun number(number: Int): Long? = fields.firstOrNull { it.number == number && it.value is Long }?.value as Long?
 
     // True when the field is there at all, for a yes or no that protobuf leaves out when it is no.

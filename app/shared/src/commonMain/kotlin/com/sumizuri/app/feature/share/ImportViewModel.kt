@@ -21,6 +21,7 @@ import com.sumizuri.app.data.share.ShareUnreadable
 import com.sumizuri.app.data.share.SharedThing
 import com.sumizuri.app.data.share.identify
 import com.sumizuri.app.data.share.reposOf
+import com.sumizuri.app.data.sources.RepoProblem
 import com.sumizuri.app.data.sources.RepoRepository
 import com.sumizuri.app.feature.theme.newThemeId
 import com.sumizuri.app.shared.resources.Res
@@ -171,29 +172,10 @@ class ImportViewModel(
         // Each new repo is checked over the network, so they are added side by side.
         ShareKind.Repos -> {
             val wanted = reposOf(thing).map { it.url }.distinct()
-            val had = repos.repos
-                .first()
-                .map { it.url }
-                .toSet()
-            val added = coroutineScope {
-                wanted
-                    .filterNot { it in had }
-                    .map { url ->
-                        async {
-                            url.takeIf {
-                                repos.add(
-                                    it,
-                                ) == null
-                            }
-                        }
-                    }.awaitAll()
-                    .filterNotNull()
-            }
-            ImportState.Done(
-                thing,
-                added.size + wanted.count { it in had },
-                wanted.size,
-            ) { added.forEach { repos.remove(it) } }
+            val answers = coroutineScope { wanted.map { url -> async { url to repos.add(url) } }.awaitAll() }
+            val added = answers.filter { (_, problem) -> problem == null }.map { (url, _) -> url }
+            val had = answers.count { (_, problem) -> problem is RepoProblem.AlreadyAdded }
+            ImportState.Done(thing, added.size + had, wanted.size) { added.forEach { repos.remove(it) } }
         }
 
         // A shared list is always saved as a new list, so nothing the person has is changed, and undo deletes it again.

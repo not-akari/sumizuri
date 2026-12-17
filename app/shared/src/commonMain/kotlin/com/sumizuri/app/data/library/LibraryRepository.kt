@@ -10,6 +10,7 @@ import com.sumizuri.app.data.db.title.TitleKey
 import com.sumizuri.app.data.db.title.TitleOrigin
 import com.sumizuri.app.data.db.title.TitleRow
 import com.sumizuri.app.data.db.title.UnreadCount
+import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Chapter
 import com.sumizuri.app.data.model.ChapterPlace
@@ -21,6 +22,8 @@ import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.chapterTags
+import com.sumizuri.app.data.model.facetsFrom
+import com.sumizuri.app.data.model.facetsOf
 import com.sumizuri.app.data.model.library.Category
 import com.sumizuri.app.data.model.library.LibraryEntry
 import com.sumizuri.app.data.model.library.LibrarySortField
@@ -28,6 +31,8 @@ import com.sumizuri.app.data.model.library.shelf.ShelfConditions
 import com.sumizuri.app.data.model.library.shelf.ShelfContext
 import com.sumizuri.app.data.model.readingOrder
 import com.sumizuri.app.data.model.sourceStateOf
+import com.sumizuri.app.data.settings.ChapterSortKey
+import com.sumizuri.app.data.settings.HiddenFacetsPrefix
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.text.statusFromText
 import com.sumizuri.app.source.model.SourceChapter
@@ -36,6 +41,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -44,13 +50,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.flow.WhileSubscribed
 
 private const val FeedLimit = 40
-
-// The setting that hides repeated chapters, which the counts follow.
-internal const val HideRepeatsKey = "session.hideDuplicates"
-internal const val ChapterSortKey = "session.chapterSort"
 
 // How many reads the history page looks at.
 private const val ReadingsLimit = 400
@@ -71,24 +72,18 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     // What the person changed by hand, which the sources leave as it is.
     val edits = TitleEdits(db)
 
-    // Titles load alone and the unread counts join in later, so the grid never waits for the counts. With repeated chapters hidden, each chapter number counts once, so the numbers on the covers match the list on the title page.
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val unread: Flow<Map<Long, UnreadCount>> =
-        db
-            .settings()
-            .observe(HideRepeatsKey)
-            .map { it == "true" }
-            .distinctUntilChanged()
-            .flatMapLatest { once -> if (once) db.titles().observeUnreadCountsOnce() else db.titles().observeUnreadCounts() }
-            .map { counts -> counts.associateBy { it.titleId } }
-            .shareHere()
+    private val counts = UnreadCounts(db)
+
+    // Titles load alone and the unread counts join in later, so the grid never waits for the counts.
+    private val unread: Flow<Map<Long, UnreadCount>> = counts.all.shareHere()
 
     // Which installed sources are switched on, so a title can tell when its source is off or gone.
     private val sourcesOn: Flow<Map<String, Boolean>> =
         db
             .sources()
             .observeAll()
-            .map { rows -> rows.associate { it.id to it.enabled } }
+            // The files on the device are read by the app itself, so they are always there.
+            .map { rows -> rows.associate { it.id to it.enabled } + LocalSources.all.associate { it.id to true } }
             .shareHere()
 
     // The sources that are on, the name every title shows, and the titles renamed by hand, which keep the name they were given.
@@ -125,7 +120,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     suspend fun leftOutOfUpdate(completed: Boolean, notStarted: Boolean, unread: Boolean = false): Set<Long> = buildSet {
         if (completed) addAll(db.titles().libraryIdsWithStatus(Status.Completed.code))
         if (notStarted) addAll(db.titles().libraryIdsNeverRead())
-        if (unread) addAll(db.titles().libraryIdsWithUnread())
+        if (unread) addAll(counts.withUnread())
     }
 
     // The titles whose next chapter is not expected yet, by the rhythm of their past chapters.
@@ -191,16 +186,16 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     val updates: Flow<List<FeedItem>> = feed(db.chapters().observeUpdates(FeedLimit))
 
     // The newest chapters that are not read, for the updates page, of the titles whose source can be asked.
-    val unreadUpdates: Flow<List<UpdateRow>> = db.chapters().observeUnreadUpdates(UpdatesLimit)
+    val unreadUpdates: Flow<List<UpdateRow>> = counts.shown(db.chapters().observeUnreadUpdates(UpdatesLimit))
 
     // How many titles with chapters not read the updates page leaves out, because their source is missing or off.
     val unreachableUnreadTitles: Flow<Int> = db.chapters().observeUnreachableUnreadTitles()
 
     // The number for the badge of the updates tab, counted the way the page shows them.
-    val unreadUpdateCount: Flow<Int> = db.chapters().observeUnreadUpdateCount().shareHere()
+    val unreadUpdateCount: Flow<Int> = counts.shownNumber(db.chapters().observeUnreadUpdateCount()).shareHere()
 
     // The badge number on a TV, which counts the new episodes of videos only.
-    val unreadVideoUpdateCount: Flow<Int> = db.chapters().observeUnreadUpdateCountOfKind(Kind.Anime.code).shareHere()
+    val unreadVideoUpdateCount: Flow<Int> = counts.shownNumber(db.chapters().observeUnreadUpdateCountOfKind(Kind.Anime.code), Kind.Anime.code).shareHere()
 
     val history: Flow<List<FeedItem>> = feed(db.progress().observeHistory(FeedLimit))
 
@@ -222,29 +217,32 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         for ((id, at) in times) db.progress().setReadAt(id, at)
     }
 
-    fun title(id: Long): Flow<Title?> = combine(db.titles().observe(id), db.titles().observeUnreadCount(id), look) { row, count, on -> row?.let { toTitle(it, count, on) } }
+    fun title(id: Long): Flow<Title?> = combine(db.titles().observe(id), counts.of(id), look) { row, count, on -> row?.let { toTitle(it, count, on) } }
 
     fun chapters(titleId: Long): Flow<List<Chapter>> = db.chapters().observeOf(titleId).map { rows ->
         rows.map { Chapter(it.id, it.number, it.name, it.publishedAt, it.read, it.bookmarked, it.readAt, it.position, it.season, it.seasonName, it.seasonCoverUrl, it.sourceOrder, it.scanlator, it.language, it.volume, chapterTags(it.tags), it.thumbnailUrl) }
     }
 
-    // The chapters of a title in the order they are read, by the order the person chose for every title, so the reader and the player list them as the title page does.
-    fun chaptersInOrder(titleId: Long): Flow<List<Chapter>> = combine(
+    // The order the person chose for the chapters of every title.
+    val chapterSort: Flow<ChapterSort> = db.settings().observe(ChapterSortKey).map { ChapterSort.of(it) }.distinctUntilChanged()
+
+    // The chapters of a title in the order they are read, so the reader, the player and the downloads go by the list of the title page. The groups, languages and labels the title hides are left out, but not the chapter that is open.
+    fun chaptersInOrder(titleId: Long, open: Long? = null): Flow<List<Chapter>> = combine(
         chapters(titleId),
-        db
-            .settings()
-            .observe(ChapterSortKey)
-            .map { ChapterSort.of(it) }
-            .distinctUntilChanged(),
-    ) { all, sort ->
-        readingOrder(all, sort) { OrderKey(it.id, it.number, it.sourceOrder, it.publishedAt, it.season, it.name) }
+        chapterSort,
+        db.settings().observe(HiddenFacetsPrefix + titleId).map(::facetsFrom).distinctUntilChanged(),
+    ) { all, sort, hidden ->
+        val shown = all.filter { it.id == open || facetsOf(it.scanlator, it.language, it.tags).none(hidden::contains) }
+        readingOrder(shown, sort) { OrderKey(it.id, it.number, it.sourceOrder, it.publishedAt, it.season, it.name) }
     }
 
-    // The id of a title already saved from this source entry, or null when there is none.
-    suspend fun savedId(sourceId: String, entry: SourceEntry): Long? = db.titles().findId(sourceId, entry.url)
+    // The id of a title already saved from this source entry, or null when there is none. When asked, one saved under an older form of the address counts too.
+    suspend fun savedId(sourceId: String, entry: SourceEntry, moved: Boolean = false): Long? =
+        if (moved) db.sameTitle(sourceId, entry) else db.titles().findId(sourceId, entry.url)
 
-    // The id of the title of this source entry when it is in the library. A title saved only to read a chapter of it does not count.
-    suspend fun libraryId(sourceId: String, entry: SourceEntry): Long? = db.titles().findLibraryId(sourceId, entry.url)
+    // The id of the title of this source entry when it is in the library, also under an older form of its address. A title saved only to read a chapter of it does not count.
+    suspend fun libraryId(sourceId: String, entry: SourceEntry): Long? =
+        db.sameTitle(sourceId, entry)?.takeIf { db.titles().get(it)?.inLibrary == true }
 
     // Saves a source entry with its chapters into the library. Saving it again only adds what is new. One saved only to read a chapter stays out of the library, and one already in it stays there.
     suspend fun addFromSource(sourceId: String, kind: Kind, entry: SourceEntry, chapters: List<SourceChapter>, inLibrary: Boolean = true): Long {
@@ -269,7 +267,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
                 webUrl = entry.webUrl,
                 volumesId = entry.volumesId,
                 ageRating = entry.ageRating,
-                altNames = AltNames.write(entry.altNames),
+                altNames = AltNames.write(AltNames.of(entry.altNames, entry.description)),
             ),
         )
         if (existing != null && inLibrary) db.titles().setInLibrary(id, true, now)
@@ -291,6 +289,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     // Takes in what a source says about a title it already has. A cover the person chose and the details they wrote are not replaced.
     suspend fun applyDetails(titleId: Long, entry: SourceEntry) = edits.applyDetails(titleId, entry)
+    suspend fun learnName(titleId: Long, name: String) = edits.learnName(titleId, name)
 
     // The id of the same title by volume, while the source offers one.
     fun volumesIdOf(titleId: Long): Flow<String?> = db.titles().observeVolumesId(titleId)
@@ -304,7 +303,6 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     suspend fun origin(titleId: Long): TitleOrigin? = db.titles().origin(titleId)
 
     suspend fun lacksDetails(titleId: Long): Boolean = db.titles().lacksDetails(titleId) ?: false
-
     suspend fun nameOf(titleId: Long): String = db.titles().nameOf(titleId).orEmpty()
 
     // The cover of a title, for the notice of its new chapters.
@@ -343,20 +341,18 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     suspend fun setBookmarkedMany(chapterIds: Collection<Long>, bookmarked: Boolean) = chapterIds.chunked(BulkChunk).forEach { db.chapters().setBookmarkedMany(it, bookmarked) }
 
-    // Marks many chapters read or unread at once. Unread forgets the place in the chapter too.
+    // Marks many chapters read or unread at once. One read already keeps the time it was read. Unread forgets the place in the chapter too.
     suspend fun setReadMany(titleId: Long, chapterIds: Collection<Long>, read: Boolean) {
         val now = nowMillis()
         for (part in chapterIds.chunked(BulkChunk)) {
             if (read) {
-                db.progress().putAll(part.map { ProgressEntity(it, titleId, read = true, readAt = now, position = null) })
+                val fresh = part - db.progress().readAmong(part).toSet()
+                db.progress().putAll(fresh.map { ProgressEntity(it, titleId, read = true, readAt = now, position = null) })
             } else {
                 db.progress().clearMany(part)
             }
         }
     }
-
-    // Marks every chapter with a lower number than this one as read.
-    suspend fun markBelowRead(titleId: Long, number: Double) = setReadMany(titleId, db.chapters().idsBelow(titleId, number), true)
 
     // Takes chapters off the updates page without reading them, or puts them back for the undo.
     suspend fun setUpdatesCleared(chapterIds: Collection<Long>, cleared: Boolean) {

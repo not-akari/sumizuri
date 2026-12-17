@@ -133,9 +133,18 @@ interface ChapterDao {
     )
     suspend fun unreadUpdateIds(): List<Long>
 
-    // The chapters of a title with a lower number than this one.
-    @Query("SELECT id FROM chapter WHERE titleId = :titleId AND number < :number")
-    suspend fun idsBelow(titleId: Long, number: Double): List<Long>
+    // The same for some titles only, and of one kind, or of every kind when it is below zero.
+    @Query(
+        """
+        SELECT c.id FROM title t
+        JOIN chapter c ON c.titleId = t.id AND c.publishedAt >= t.addedAt - 86400000 AND c.publishedAt > 0
+        WHERE t.inLibrary = 1 AND t.id IN (:titleIds) AND (:kind < 0 OR t.kind = :kind)
+        AND t.sourceId IN (SELECT id FROM source WHERE enabled = 1)
+        AND NOT EXISTS (SELECT 1 FROM progress p WHERE p.chapterId = c.id AND p.read = 1)
+        AND c.updateCleared = 0
+        """,
+    )
+    suspend fun unreadUpdateIdsOf(titleIds: List<Long>, kind: Int): List<Long>
 
     @Query("SELECT id FROM chapter WHERE titleId = :titleId")
     suspend fun idsOf(titleId: Long): List<Long>
@@ -190,6 +199,10 @@ interface ChapterDao {
     // The addresses of the chapters a title already has with their places in the list of the source, their names and their numbers.
     @Query("SELECT url, sourceOrder, name, number FROM chapter WHERE titleId = :titleId")
     suspend fun placesOf(titleId: Long): List<ChapterPlaceInList>
+
+    // Whether the source of a title has listed its chapters before, and not only a backup or another source.
+    @Query("SELECT EXISTS(SELECT 1 FROM chapter WHERE titleId = :titleId AND sourceOrder >= 0)")
+    suspend fun isListed(titleId: Long): Boolean
 
     @Query("UPDATE chapter SET sourceOrder = :sourceOrder WHERE titleId = :titleId AND url = :url")
     suspend fun setSourceOrder(titleId: Long, url: String, sourceOrder: Int)

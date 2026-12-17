@@ -48,6 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun MigrationScreen(
     state: MigrationState,
+    ready: Boolean,
     shelves: List<Category>,
     session: MigrationSession,
     onBack: () -> Unit,
@@ -57,8 +58,8 @@ internal fun MigrationScreen(
     var rules by rememberSaveable { mutableStateOf(false) }
     var placed by rememberSaveable { mutableStateOf(false) }
     // Work that is running or has results when the page opens starts on the last step.
-    LaunchedEffect(state.loaded) {
-        if (state.loaded && !placed) {
+    LaunchedEffect(ready, state.loaded) {
+        if (ready && state.loaded && !placed) {
             placed = true
             if (state.busy || state.items.any { it.included && it.status != MigrationStatus.Queued }) {
                 step = MigrationStep.Search
@@ -118,7 +119,7 @@ internal fun MigrationScreen(
                             label = "step",
                         ) { shown ->
                             when {
-                                !state.loaded -> InkCircularProgressIndicator(Modifier.padding(24.dp))
+                                !state.loaded || !placed -> InkCircularProgressIndicator(Modifier.padding(24.dp))
                                 shown == MigrationStep.Titles -> MigrationTitlesTab(state, shelves, session)
                                 shown == MigrationStep.Sources -> MigrationSourcesTab(state, session)
                                 else -> MigrationResultsTab(state, session, onOpenTitle)

@@ -288,7 +288,7 @@ class ReaderViewModel(
         chapterList = viewModelScope.launch {
             // The reader only shows which chapters are read and bookmarked. The place in each is left out, so saving the place while reading does not change the state and draw the whole reader again.
             library
-                .chaptersInOrder(here.titleId)
+                .chaptersInOrder(here.titleId, open = here.id)
                 .map { all -> all.map { it.copy(position = null, readAt = null) } }
                 .distinctUntilChanged()
                 .collect { all -> mutableState.update { it.copy(chapters = all) } }

@@ -75,7 +75,7 @@ class PreviewViewModel(
             }
         }
         viewModelScope.launch {
-            val id = library.savedId(installed.id, entry)
+            val id = library.savedId(installed.id, entry, moved = true)
             if (id != null) mutableSaved.value = id else load()
         }
     }

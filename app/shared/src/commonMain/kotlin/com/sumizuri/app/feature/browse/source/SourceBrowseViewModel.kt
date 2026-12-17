@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.browse.source
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.recognize
 import com.sumizuri.app.data.local.LocalImport
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.local.importLocalFiles
@@ -222,7 +223,7 @@ class SourceBrowseViewModel(
     // Adds an entry to the library from its cover, with its details and chapters when the source gives them, without opening it. One that is saved or being added already is left alone.
     fun onQuickAdd(entry: SourceEntry) {
         val now = mutableState.value
-        if (entry.url in now.inLibrary || entry.url in now.adding) return
+        if (entry.url in now.inLibrary || entry.url in now.moved || entry.url in now.adding) return
         mutableState.update { it.copy(adding = it.adding + entry.url) }
         viewModelScope.launch {
             try {
@@ -340,12 +341,14 @@ class SourceBrowseViewModel(
 
             is SourceResult.Ok -> {
                 page = number
+                val moved = library.recognize(now.source.id, result.value)
                 mutableState.update { current ->
                     val known = current.entries.mapTo(HashSet()) { it.url }
                     val fresh = result.value.filter { known.add(it.url) }
                     // A page with nothing new ends the list, which also stops a source that repeats its last page.
                     current.copy(
                         entries = current.entries + fresh,
+                        moved = current.moved + moved,
                         loading = false,
                         hasMore = fresh.isNotEmpty(),
                         repeated = number > 1 && fresh.isEmpty() && result.value.isNotEmpty(),

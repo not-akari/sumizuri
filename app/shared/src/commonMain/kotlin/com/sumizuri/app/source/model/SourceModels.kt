@@ -1,6 +1,7 @@
 package com.sumizuri.app.source.model
 
 import com.sumizuri.app.data.model.AltName
+import com.sumizuri.app.data.model.AltNames
 import kotlinx.serialization.Serializable
 
 // A title as a source lists it.
@@ -24,6 +25,9 @@ data class SourceEntry(
     // The people of the title in billing order, as the title page shows them.
     val cast: List<CastMember> = emptyList(),
 )
+
+// Every name the source gives an entry, its own first.
+val SourceEntry.names: List<String> get() = listOf(title) + AltNames.of(altNames, description).map { it.name }
 
 // One person of a title: a name, a photo, the part they play or their job, and the list of the source that holds their other titles.
 @Serializable
