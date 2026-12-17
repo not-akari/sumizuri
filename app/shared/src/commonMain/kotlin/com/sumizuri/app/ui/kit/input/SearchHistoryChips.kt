@@ -61,7 +61,7 @@ internal fun rememberSearchHistory(place: String, text: String): SearchHistoryOf
 
 // The searches of the place as chips under the empty field. A tap searches again, and the button at the end forgets them all.
 @Composable
-internal fun SearchHistoryChips(history: SearchHistoryOf, onPick: (String) -> Unit) {
+internal fun SearchHistoryChips(history: SearchHistoryOf, onPick: (String) -> Unit, onClear: () -> Unit) {
     if (history.recent.isEmpty()) return
     ChipRow(Modifier.padding(top = 8.dp)) {
         for (words in history.recent) {
@@ -71,6 +71,6 @@ internal fun SearchHistoryChips(history: SearchHistoryOf, onPick: (String) -> Un
                 leadingIcon = { Icon(Icons.Outlined.History, null) },
             )
         }
-        TextButton(history::clear) { Text(stringResource(Res.string.search_history_clear)) }
+        TextButton(onClear) { Text(stringResource(Res.string.search_history_clear)) }
     }
 }
