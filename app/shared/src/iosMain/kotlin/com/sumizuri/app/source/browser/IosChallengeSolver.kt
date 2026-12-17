@@ -12,6 +12,7 @@ import platform.Foundation.*
 import platform.UIKit.*
 import platform.darwin.*
 
+@OptIn(BetaInteropApi::class)
 private class Closer(private val onClose: () -> Unit) : NSObject() {
     @ObjCAction
     fun close() = onClose()

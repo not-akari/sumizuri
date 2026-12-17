@@ -13,6 +13,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -69,8 +70,12 @@ class EpisodeStills {
             recent[name]?.takeIf { now - it.first < KeepMs }?.let { return it.second as List<T> }
         }
         // A failed ask is not kept, so the next visit asks again instead of showing nothing for half an hour.
-        val got = runCatching { ask() }.getOrElse {
-            AppLog.info(Tag, "Episode pictures for $name could not be read: ${it.message}")
+        val got = try {
+            ask()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            AppLog.info(Tag, "Episode pictures for $name could not be read: ${error.message}")
             return emptyList()
         }
         lock.withLock { recent[name] = now to got }

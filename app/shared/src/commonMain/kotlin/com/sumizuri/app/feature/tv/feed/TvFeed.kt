@@ -48,13 +48,11 @@ import com.sumizuri.app.feature.updates.row.feedChapterText
 import com.sumizuri.app.feature.updates.row.feedHeadingText
 import com.sumizuri.app.feature.updates.row.feedSpanText
 import com.sumizuri.app.feature.updates.row.groupByHeading
-import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.focus.focusAlignment
 import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFocus
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
 // How wide an episode card is.
