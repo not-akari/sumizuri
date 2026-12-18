@@ -65,6 +65,9 @@ import com.sumizuri.app.data.tracker.TrackerApis
 import com.sumizuri.app.data.tracker.TrackerSync
 import com.sumizuri.app.data.tracker.TrackerUse
 import com.sumizuri.app.data.tracker.Trackers
+import com.sumizuri.app.data.translate.models.ModelStore
+import com.sumizuri.app.data.translate.models.modelFolder
+import com.sumizuri.app.data.translate.page.PageModels
 import com.sumizuri.app.feature.title.chapter.ChapterPictures
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.browser.ChallengeSolver
@@ -148,6 +151,9 @@ class AppContainer(
             work,
             PlayerPrefsRepository(database),
         )
+
+    // The models that read the words on manga pages, fetched only once the person asks for them.
+    val pageModels = ModelStore(PageModels.pack, modelFolder(databasePath), work)
     val categories = CategoryRepository(database)
     val lists = ListRepository(database)
     val autoDownloads = AutoDownloads(library, categories, downloads, settings, work)

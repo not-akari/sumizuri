@@ -90,6 +90,8 @@ kotlin {
         getByName("jvmSharedMain").dependencies {
             implementation(libs.jsch)
             implementation(libs.zxing)
+            // The same code on both, from a library of its own for each.
+            compileOnly(libs.onnxruntime)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -101,6 +103,7 @@ kotlin {
             implementation(libs.media3.hls)
             implementation(libs.media3.okhttp)
             implementation(libs.media3.ui)
+            implementation(libs.onnxruntime.android)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -136,6 +139,7 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.kcef)
             implementation(libs.pdfbox)
+            implementation(libs.onnxruntime)
             // Plays video through libmpv, which comes with the app on Windows and is the one the system has elsewhere, called through JNA.
             implementation(libs.jna)
             // The embedded browser draws off screen through these native libraries, one set for each desktop system.

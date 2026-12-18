@@ -21,6 +21,7 @@
 -keep class com.jogamp.** { *; }
 -keep class jogamp.** { *; }
 -keep class com.jetbrains.** { *; }
+-keep class ai.onnxruntime.** { *; }
 
 # Libraries that find their own parts by name or through service files.
 -keep class androidx.room3.** { *; }

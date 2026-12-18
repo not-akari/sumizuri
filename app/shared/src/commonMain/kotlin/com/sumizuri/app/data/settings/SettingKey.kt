@@ -13,6 +13,9 @@ object SettingKey {
     // Whether the page of features still being tried out shows in the settings. It is off at first.
     const val ShowExperimental = "debug.showExperimental"
 
+    // Whether manga pages can be translated, with the models that read them on the device.
+    const val PageTranslation = "experimental.pageTranslation"
+
     // The banner of covers on the profile was tried out behind this switch. A layout saved before the page had tops shows the banner when it was on.
     const val ProfileBanner = "experimental.profileBanner"
 

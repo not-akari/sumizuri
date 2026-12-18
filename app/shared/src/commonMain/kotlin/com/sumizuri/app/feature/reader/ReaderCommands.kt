@@ -4,7 +4,7 @@ import com.sumizuri.app.data.model.controls.ReaderAction
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.feature.reader.controls.DockPanel
-import com.sumizuri.app.feature.reader.translate.NovelTranslator
+import com.sumizuri.app.feature.reader.translate.ReaderTranslator
 import kotlin.math.roundToInt
 
 // The slowest and the fastest the auto scroll goes, in dp each second.
@@ -35,7 +35,7 @@ internal class ReaderCommands(
     val total: Int,
     val jumpTo: (Int) -> Unit,
     val fullscreen: (() -> Unit)?,
-    val translator: NovelTranslator?,
+    val translator: ReaderTranslator?,
 ) {
     private val settings: ReaderSettings get() = state.settings
 

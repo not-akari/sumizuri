@@ -1064,6 +1064,7 @@
     <string name="busy_restore">Restoring a backup</string>
     <string name="busy_sources">Updating sources</string>
     <string name="busy_sync">Syncing the library</string>
+    <string name="busy_models">Getting the reading models</string>
     <string name="busy_progress">%1$d of %2$d</string>
     <string name="busy_more">and %1$d more</string>
     <string name="busy_stop">Stop</string>
@@ -1177,6 +1178,7 @@
     <string name="privacy_leaves_repos">Repos are read to install and update their sources. The official repo is added on the first start, which reads it once from GitHub.</string>
     <string name="privacy_leaves_updates">The app asks GitHub for new versions of Sumizuri. You can turn this off in App updates.</string>
     <string name="privacy_leaves_lookup">A word you look up in the reader goes to Wiktionary or Jisho. Web search opens Google.</string>
+    <string name="privacy_leaves_translate">When you translate a chapter, its words go to Google Translate. Manga pages are read on your device, so their pictures are not sent. The models that read them come from Hugging Face, once you ask for them in Early features.</string>
     <string name="privacy_leaves_browser">On desktop, the first time a source needs it, the app downloads the browser it uses for sites with a bot check.</string>
     <string name="privacy_leaves_sync">Sync happens only if you sign in, and only with the server you chose. Your library is locked on your device before it is sent, so the server cannot read it. The server keeps your username, and the name, type, app version and last seen time of your devices.</string>
     <string name="privacy_control_title">Your control</string>
@@ -2070,7 +2072,16 @@
     <string name="settings_experimental_hint">Features still being tried out. They may be slow, look rough or change.</string>
     <string name="experimental_show">Show the experimental page</string>
     <string name="experimental_show_hint">Adds a page to the settings with features still being tried out.</string>
-    <string name="experimental_empty">Nothing is being tried out right now.</string>
+    <string name="experimental_pages">Translate manga pages</string>
+    <string name="experimental_pages_hint">Adds the translate button to chapters with pictures. The new words are drawn over the page.</string>
+    <string name="experimental_pages_note">The speech bubbles are found and read on this device, and only their words go to Google Translate. Sounds drawn into the art stay as they are. It reads Japanese, Korean, Chinese, Russian, Vietnamese and most languages in Latin letters, such as English, Spanish and French. A page takes a few seconds, and more on a slow phone.</string>
+    <string name="experimental_models">Reading models</string>
+    <string name="experimental_models_missing">Needed before it works. A download of %1$d MB.</string>
+    <string name="experimental_models_fetching">%1$d of %2$d MB</string>
+    <string name="experimental_models_ready">On this device, %1$d MB</string>
+    <string name="experimental_models_failed">The download did not finish. What came in is kept, so you can try again.</string>
+    <string name="experimental_models_get">Download</string>
+    <string name="experimental_models_stop">Stop</string>
     <string name="profile_top">Top of the page</string>
     <string name="profile_top_card">Card</string>
     <string name="profile_top_plain">Plain</string>
@@ -3451,6 +3462,8 @@
     <string name="download_err_no_video">The source gave no video for this episode</string>
     <string name="reader_translate">Translate chapter</string>
     <string name="reader_translate_off">Show the original text</string>
+    <string name="reader_pages_setup">Translate pages?</string>
+    <string name="reader_pages_setup_hint">The app reads the speech bubbles on this device, which needs one download of %1$d MB. Only the words go to Google Translate. It reads Japanese, Korean, Chinese, Russian, Vietnamese and most languages in Latin letters, such as English, Spanish and French.</string>
     <string name="lists_title">Lists</string>
     <string name="lists_hint">Lists hold titles by name, to keep or to share. Opening a title finds it in your library or your sources.</string>
     <string name="lists_new">New list</string>

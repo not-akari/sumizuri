@@ -13,7 +13,9 @@ fun ownNatives(): List<String> {
         else -> listOf("linux")
     }
     val universal = if ("mac" in system) listOf("macosx-universal") else emptyList()
-    return systems.flatMap { name -> processors.flatMap { listOf("$name-$it", "${name}_$it") } } + universal
+    // One library names its folder win alone, which needs the slash before it, as the end of darwin reads the same.
+    val short = if ("win" in system) processors.map { "/win-$it" } else emptyList()
+    return systems.flatMap { name -> processors.flatMap { listOf("$name-$it", "${name}_$it") } } + universal + short
 }
 
 // The release keeps only the native files of the system and processor it is built on, which is the only one the package runs on. The jars hold them for every system, from 32 bit Windows to BSD and Solaris, and that was about 20 MB of each package.
@@ -23,8 +25,10 @@ tasks.matching { it.name == "proguardReleaseJars" }.configureEach {
     doLast {
         val native = Regex("\\.(so|dylib|jnilib|dll)$")
         val system = Regex("win|linux|darwin|mac|osx|bsd|sunos|aix", RegexOption.IGNORE_CASE)
-        fun foreign(path: String) =
-            native.containsMatchIn(path) && system.containsMatchIn(path) && own.none { it in path.lowercase() }
+
+        // A Mac library may bring the notes its makers search faults with, which are larger than itself and never used here.
+        fun foreign(path: String) = ".dSYM/" in path ||
+            (native.containsMatchIn(path) && system.containsMatchIn(path) && own.none { it in path.lowercase() })
         val dir = outputs.files.files.first { it.isDirectory }
         val jars = dir.walkTopDown().filter { it.isFile && it.name.endsWith(".jar") }.toList()
         val before = jars.sumOf { it.length() }

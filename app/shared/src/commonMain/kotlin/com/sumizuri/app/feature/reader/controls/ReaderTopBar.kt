@@ -1,5 +1,8 @@
 package com.sumizuri.app.feature.reader.controls
 
+import com.sumizuri.app.feature.reader.translate.page.points.color
+import com.sumizuri.app.feature.reader.translate.TranslateStatus
+import com.sumizuri.app.feature.reader.translate.ReaderTranslator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.feature.reader.ReaderState
-import com.sumizuri.app.feature.reader.translate.NovelTranslator
-import com.sumizuri.app.feature.reader.translate.TranslateStatus
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.bookmark_add
 import com.sumizuri.app.shared.resources.bookmark_remove
@@ -58,8 +59,8 @@ fun ReaderTopBar(
     onComments: (() -> Unit)? = null,
     // How far the title goes on after this chapter, such as 12 chapters left, said after its name.
     left: String? = null,
-    // Translates the words of a novel, or null where there are none.
-    translator: NovelTranslator? = null,
+    // Translates the chapter, or null where it cannot be.
+    translator: ReaderTranslator? = null,
 ) {
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BackButton(onBack)
@@ -104,7 +105,7 @@ fun ReaderTopBar(
 
 // Turns the translation of the words on and off. It turns while the translation is made, takes the main color while it is on, and the color of errors when the service did not answer, where a tap tries again.
 @Composable
-private fun TranslateButton(translator: NovelTranslator) {
+private fun TranslateButton(translator: ReaderTranslator) {
     IconButton(translator::toggle) {
         if (translator.status == TranslateStatus.Working) {
             InkCircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

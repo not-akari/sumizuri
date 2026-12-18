@@ -13,7 +13,8 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":app:shared"))
+    // A TV shows no manga pages, so the library that reads them stays out, which is most of 20 MB.
+    implementation(project(":app:shared")) { exclude(group = "com.microsoft.onnxruntime") }
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)

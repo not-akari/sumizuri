@@ -19,8 +19,13 @@ internal val Libraries = listOf(
     "Okio" to "Block, Inc.",
     "QuickJS for Kotlin" to "dokar3 and contributors",
     "cryptography-kotlin" to "Oleg Yukhnevich and contributors",
+    "ONNX Runtime" to "Microsoft and contributors",
+    "ascon-bubble" to "drmzero",
+    "baberu-ocr" to "genshiai-daichi",
+    "PaddleOCR" to "PaddlePaddle and contributors",
     "QRose" to "Alexander Zhirkevich and contributors",
     "OpenDyslexic" to "Abbie Gonzalez",
+    "Comic Neue" to "Craig Rozynski and contributors",
 )
 
 // The page of the open source work the app stands on. Each library keeps its own license.

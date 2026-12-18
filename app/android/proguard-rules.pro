@@ -13,3 +13,7 @@
 -dontwarn com.sun.jna.**
 -dontwarn org.apache.logging.log4j.**
 -dontwarn org.slf4j.**
+
+# The library that runs the models of the page translation is reached from its native code by name. The app for TV leaves it out, as it shows no pages.
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**

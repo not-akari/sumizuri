@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
+import com.sumizuri.app.feature.reader.translate.page.KeptPages
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.storage_copy_path
 import com.sumizuri.app.shared.resources.storage_free
@@ -184,6 +185,7 @@ internal fun clearImageCaches(context: PlatformContext) {
     loader.diskCache?.clear()
     loader.memoryCache?.clear()
     PageImages.get(context).diskCache?.clear()
+    KeptPages.clear()
 }
 
 // The words for a size in megabytes, in gigabytes from one up.
