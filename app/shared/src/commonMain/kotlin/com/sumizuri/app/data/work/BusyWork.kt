@@ -7,6 +7,7 @@ import com.sumizuri.app.shared.resources.busy_downloads
 import com.sumizuri.app.shared.resources.busy_library
 import com.sumizuri.app.shared.resources.busy_linking
 import com.sumizuri.app.shared.resources.busy_migration
+import com.sumizuri.app.shared.resources.busy_models
 import com.sumizuri.app.shared.resources.busy_restore
 import com.sumizuri.app.shared.resources.busy_sources
 import com.sumizuri.app.shared.resources.busy_sync
@@ -25,6 +26,7 @@ enum class BusyKind(val label: StringResource) {
     Restore(Res.string.busy_restore),
     Sources(Res.string.busy_sources),
     Sync(Res.string.busy_sync),
+    Models(Res.string.busy_models),
 }
 
 // One piece of work that is running: how far it got as done and total when that is known, and what stops it.

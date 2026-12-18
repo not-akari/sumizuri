@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onSizeChanged
@@ -37,6 +39,8 @@ fun SlicedImage(
     fit: ImageFit = ImageFit.Width,
     bias: Float = 0.5f,
     visibleRangePx: (() -> ClosedFloatingPointRange<Float>?)? = null,
+    // Drawn over the picture, told where in the room it sits.
+    front: (DrawScope.(Rect) -> Unit)? = null,
 ) {
     val width = slices.first().width
     val height = slices.sumOf { it.height }
@@ -53,7 +57,18 @@ fun SlicedImage(
     val range by rememberUpdatedState(visibleRangePx)
     var drawn by remember { mutableStateOf(Size.Zero) }
     val inView by remember(slices) { derivedStateOf { range?.let { slicesInView(slices, width, height, drawn, it()) } } }
-    Spacer(sized.onSizeChanged { drawn = it.toSize() }.drawBehind { drawSlices(slices, width, height, bias, filter, inView) })
+    Spacer(
+        sized.onSizeChanged { drawn = it.toSize() }.drawBehind {
+            drawSlices(slices, width, height, bias, filter, inView)
+            front?.invoke(this, pictureIn(size, width, height, bias))
+        },
+    )
+}
+
+// Where a picture sits in the room it is drawn in, as large as fits whole.
+private fun pictureIn(room: Size, width: Int, height: Int, bias: Float): Rect {
+    val scale = min(room.width / width, room.height / height)
+    return Rect(Offset((room.width - width * scale) * bias, (room.height - height * scale) / 2f), Size(width * scale, height * scale))
 }
 
 // A color change laid over the pictures of the reader, such as gray or turned around, or null for the pictures as they are.

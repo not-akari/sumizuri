@@ -40,6 +40,7 @@ import com.sumizuri.app.shared.resources.privacy_leaves_repos
 import com.sumizuri.app.shared.resources.privacy_leaves_sources
 import com.sumizuri.app.shared.resources.privacy_leaves_sync
 import com.sumizuri.app.shared.resources.privacy_leaves_title
+import com.sumizuri.app.shared.resources.privacy_leaves_translate
 import com.sumizuri.app.shared.resources.privacy_leaves_updates
 import com.sumizuri.app.shared.resources.privacy_short_1
 import com.sumizuri.app.shared.resources.privacy_short_title
@@ -68,6 +69,7 @@ internal val PrivacyParts = listOf(
         Res.string.privacy_leaves_repos,
         Res.string.privacy_leaves_updates,
         Res.string.privacy_leaves_lookup,
+        Res.string.privacy_leaves_translate,
         Res.string.privacy_leaves_browser,
         Res.string.privacy_leaves_sync,
     ),

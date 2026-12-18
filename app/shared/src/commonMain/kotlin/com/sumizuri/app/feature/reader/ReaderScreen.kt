@@ -45,6 +45,11 @@ import com.sumizuri.app.feature.reader.lookup.WordLookupPanel
 import com.sumizuri.app.feature.reader.lookup.webSearchFor
 import com.sumizuri.app.feature.reader.novel.NovelPagedReader
 import com.sumizuri.app.feature.reader.translate.NovelTranslator
+import com.sumizuri.app.feature.reader.translate.ReaderTranslator
+import com.sumizuri.app.feature.reader.translate.page.PageTranslating
+import com.sumizuri.app.feature.reader.translate.page.PageTranslator
+import com.sumizuri.app.feature.reader.translate.page.draw.LocalPageWords
+import com.sumizuri.app.feature.reader.translate.page.rememberPageTranslator
 import com.sumizuri.app.feature.reader.translate.translatedWith
 import com.sumizuri.app.feature.reader.view.ContinuousReader
 import com.sumizuri.app.feature.reader.view.LocalPageShown
@@ -92,7 +97,7 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
             CompositionLocalProvider(LocalPageShown provides { drawn = true }) {
                 val translations = translator.translations.takeIf { translator.active }.orEmpty()
                 val shown = remember(state, translations) { state.translatedWith(translations) }
-                Reader(shown, actions, translator.takeIf { state.isText })
+                Reader(shown, actions, if (state.isText) translator else rememberPageTranslator(state))
             }
         } else if (quiet) {
             Box(
@@ -108,7 +113,7 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
 private const val FirstPageWaitMs = 4000L
 
 @Composable
-private fun Reader(state: ReaderState, actions: ReaderActions, translator: NovelTranslator?) {
+private fun Reader(state: ReaderState, actions: ReaderActions, translator: ReaderTranslator?) {
     val settings = state.settings
     val rootChapterId = state.segments.firstOrNull()?.chapterId ?: state.chapterId
     // The number of pages the viewer made, which for words in pages is not the number the source gave.
@@ -210,13 +215,21 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
         PageSnapshots.save(imageContext, state.titleId, url, state.imageHeaders)
     }
     LaunchedEffect(page) { actions.onActive(page) }
+    // A chapter of pictures is translated from the page in view on, and its words are drawn over the pages.
+    val pageTranslator = translator as? PageTranslator
+    if (pageTranslator != null) PageTranslating(pageTranslator, state, page)
+    val pageWords = remember(pageTranslator) { pageTranslator?.let { it::wordsOf } }
 
     ReaderSystemUi(settings.hideSystemBars, settings.keepScreenOn, settings.orientation)
     val pageFilter =
         remember(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast) {
             pageFilterOf(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast)
         }
-    CompositionLocalProvider(LocalWordLookup provides lookup, LocalPageFilter provides pageFilter) {
+    CompositionLocalProvider(
+        LocalWordLookup provides lookup,
+        LocalPageFilter provides pageFilter,
+        LocalPageWords provides pageWords,
+    ) {
         // What each panel of the dock shows. Closing one, or picking a chapter in it, folds the dock back.
         val close = { panel = DockPanel.None }
         val panelView: @Composable (DockPanel) -> Unit = { shown ->
