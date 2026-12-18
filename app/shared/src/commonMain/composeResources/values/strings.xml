@@ -3845,6 +3845,8 @@
     <string name="bind_use_setting">Use the value from the settings</string>
     <string name="mouse_wheel_up">Wheel up</string>
     <string name="mouse_wheel_down">Wheel down</string>
+    <string name="mouse_scroll_left">Scroll left</string>
+    <string name="mouse_scroll_right">Scroll right</string>
     <string name="nearby_title">Nearby devices</string>
     <string name="nearby_hint">Sync with your other devices on the same network, with no server.</string>
     <string name="nearby_unsupported">Not on this device yet</string>
