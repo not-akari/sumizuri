@@ -94,8 +94,8 @@ workflows:
     max_build_duration: 120
     environment:
       groups:
-        - github_release
-        - build_keys
+        # The variables are kept in one group named Git in the Codemagic app settings.
+        - Git
       xcode: latest
       java: 21
     scripts:
@@ -147,8 +147,8 @@ workflows:
     max_build_duration: 90
     environment:
       groups:
-        - github_release
-        - build_keys
+        # The variables are kept in one group named Git in the Codemagic app settings.
+        - Git
       java: 21
     scripts:
       - *pick_version
