@@ -86,3 +86,88 @@ workflows:
           - Sumizuri Dev
           - Sumizuri External Testers
         submit_to_app_store: false
+
+  # The Mac and iPhone files of a release, built here when GitHub has no Apple chip Mac free. Started by hand on main, after the version tag is pushed. Each one finds the newest version tag, builds the same files as the GitHub release jobs and puts them on that release, in place of any older copy.
+  release-iphone:
+    name: Release iPhone files
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      groups:
+        - github_release
+        - build_keys
+      xcode: latest
+      java: 21
+    scripts:
+      - &pick_version
+        name: Pick the version
+        script: |
+          set -eu
+          git fetch --tags --force --quiet
+          tag=${CM_TAG:-$(git describe --tags --abbrev=0)}
+          out=$(mktemp)
+          GITHUB_REF="refs/tags/$tag" GITHUB_REF_NAME="$tag" GITHUB_OUTPUT="$out" bash scripts/release-version.sh
+          echo "RELEASE_TAG=$tag" >> "$CM_ENV"
+          echo "RELEASE_VERSION=$(sed -n 's/^name=//p' "$out")" >> "$CM_ENV"
+          echo "RELEASE_CODE=$(sed -n 's/.*app.versionCode=\([0-9]*\).*/\1/p' "$out")" >> "$CM_ENV"
+      - name: Give Gradle the version
+        script: |
+          set -eu
+          mkdir -p "$HOME/.gradle"
+          printf 'app.version=%s\norg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx1g\n' "$RELEASE_VERSION" >> "$HOME/.gradle/gradle.properties"
+      - name: Build the Kotlin framework
+        script: ./gradlew :app:shared:linkReleaseFrameworkIosArm64 --console=plain
+      - name: Build the app
+        script: |
+          set -eu
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install xcodegen
+          cd iosApp
+          xcodegen
+          xcodebuild -project Sumizuri.xcodeproj -scheme Sumizuri -configuration Release -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION="${RELEASE_VERSION%%-*}" CURRENT_PROJECT_VERSION="$RELEASE_CODE" build
+      - name: Pack the .ipa and the store source
+        script: |
+          set -eu
+          rm -rf Payload
+          mkdir Payload
+          cp -R iosApp/build/Build/Products/Release-iphoneos/Sumizuri.app Payload/
+          bash scripts/ios-share-group.sh Payload/Sumizuri.app
+          zip -qry Sumizuri-ios-unsigned.ipa Payload
+          VERSION="$RELEASE_VERSION" CODE="app.versionCode=$RELEASE_CODE" node scripts/altstore-source.js
+          ls -l Sumizuri-*
+      - name: Put the files on the release
+        script: node scripts/release-upload.js "$RELEASE_TAG" Sumizuri-ios-unsigned.ipa Sumizuri-altstore.json
+    artifacts:
+      - Sumizuri-*
+
+  release-mac:
+    name: Release Mac files
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - github_release
+        - build_keys
+      java: 21
+    scripts:
+      - *pick_version
+      - name: Set up Rust
+        script: |
+          set -eu
+          if ! command -v rustup >/dev/null; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          echo "PATH=$PATH" >> "$CM_ENV"
+          rustup toolchain install stable --profile minimal
+      - name: Build the disk image
+        script: |
+          set -eu
+          ./gradlew :app:desktop:packageReleaseDmg -Papp.version="$RELEASE_VERSION" -Papp.versionCode="$RELEASE_CODE" --console=plain
+          cp app/desktop/build/compose/binaries/main-release/dmg/*.dmg Sumizuri-macos-arm64.dmg
+          ls -l Sumizuri-*
+      - name: Put the files on the release
+        script: node scripts/release-upload.js "$RELEASE_TAG" Sumizuri-macos-arm64.dmg
+    artifacts:
+      - Sumizuri-*
