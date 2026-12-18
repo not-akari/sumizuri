@@ -22,8 +22,11 @@ import com.sumizuri.app.data.model.controls.ReaderAction
 import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.controls.readerActionOf
 import com.sumizuri.app.feature.reader.at
+import com.sumizuri.app.ui.controls.KeyChord
 import com.sumizuri.app.ui.controls.LocalKeyBinds
 import com.sumizuri.app.ui.controls.LocalReaderControls
+import com.sumizuri.app.ui.controls.ScrollLeft
+import com.sumizuri.app.ui.controls.ScrollRight
 import com.sumizuri.app.ui.controls.mouseChords
 import com.sumizuri.app.ui.controls.toChord
 import kotlinx.coroutines.Job
@@ -49,8 +52,14 @@ fun Modifier.readerInput(
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
     return this
-        .mouseChords { chord -> runBind(binds.find(KeyPlace.Reader, chord), act) }
-        .focusRequester(focus)
+        .mouseChords(
+            holdsSwipe = { binds.find(KeyPlace.Reader, it) != null || turnsBySwipe(layout, it) != null },
+        ) { chord ->
+            val bind = binds.find(KeyPlace.Reader, chord)
+            // A sideways swipe with nothing bound to it turns the pages that lie side by side, the way it moves them.
+            val turn = if (bind == null) turnsBySwipe(layout, chord) else null
+            if (turn != null) act(turn, false, null) else runBind(bind, act)
+        }.focusRequester(focus)
         .focusable()
         .onPreviewKeyEvent { event ->
             // The volume keys are taken whole while they turn pages, so the phone does not change its volume as well.
@@ -85,6 +94,16 @@ fun Modifier.readerInput(
                 )
             }
         }
+}
+
+// The turn a sideways swipe makes when nothing is bound to it: to the page on the side it goes to, only where pages are turned and with no key held.
+private fun turnsBySwipe(layout: TapLayout, chord: KeyChord): ReaderAction? {
+    if (layout != TapLayout.Paged || chord.ctrl || chord.alt || chord.meta || chord.shift) return null
+    return when (chord.key) {
+        ScrollRight -> ReaderAction.PageRight
+        ScrollLeft -> ReaderAction.PageLeft
+        else -> null
+    }
 }
 
 // Runs the steps of a binding of the reader in turn, and says whether any of them was done.
