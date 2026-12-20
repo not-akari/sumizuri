@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Sumizuri moved to [github.com/Sumizuri/sumizuri](https://github.com/Sumizuri/sumizuri).** New code, issues and releases happen there. This copy stays so older links and older app versions keep working.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
