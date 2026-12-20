@@ -87,6 +87,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         put(scope + "width", settings.width.name)
         put(scope + "customWidth", settings.customWidth.toString())
         put(scope + "dual", settings.dual.name)
+        put(scope + "dualWide", settings.dualWideAlone.toString())
         put(scope + "invert", settings.invertTaps.toString())
         put(scope + "font", settings.font.name)
         put(scope + "fontSize", settings.fontSize.toString())
@@ -145,6 +146,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             read("customWidth")?.toIntOrNull()?.coerceIn(ReaderWidth.CustomLeast, ReaderWidth.CustomMost)
                 ?: usual.customWidth,
             dual = enumNamed<ReaderDual>(read("dual")) ?: usual.dual,
+            dualWideAlone = read("dualWide")?.toBooleanStrictOrNull() ?: usual.dualWideAlone,
             invertTaps = read("invert") == "true",
             font = enumNamed<ReaderFont>(read("font")) ?: usual.font,
             fontSize = read("fontSize")?.toIntOrNull()?.coerceIn(12, 40) ?: usual.fontSize,

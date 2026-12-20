@@ -13,6 +13,8 @@ data class ReaderSettings(
     // The width of the long scroll in dp when its width is Custom.
     val customWidth: Int = 800,
     val dual: ReaderDual = ReaderDual.Off,
+    // Whether a wide page stands alone in dual page, with the pages around it paired without it.
+    val dualWideAlone: Boolean = false,
     val invertTaps: Boolean = false,
     val font: ReaderFont = ReaderFont.System,
     // The size of text in sp, the line height as a multiple of it, and the space between paragraphs in dp.

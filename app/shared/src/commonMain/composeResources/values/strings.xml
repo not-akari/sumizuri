@@ -250,6 +250,8 @@
     <string name="reader_dual_off">Off</string>
     <string name="reader_dual_on">On</string>
     <string name="reader_dual_cover">On, cover shown alone</string>
+    <string name="reader_dual_wide">Wide pages alone</string>
+    <string name="reader_dual_wide_hint">A page wider than it is tall, such as a spread, gets a screen of its own</string>
     <string name="reader_progress_bar">Page slider</string>
     <string name="reader_controls">Controls</string>
     <string name="reader_controls_island">Bottom</string>

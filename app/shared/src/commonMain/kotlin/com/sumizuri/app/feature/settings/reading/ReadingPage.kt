@@ -43,6 +43,8 @@ import com.sumizuri.app.shared.resources.reader_crop_borders
 import com.sumizuri.app.shared.resources.reader_crop_borders_hint
 import com.sumizuri.app.shared.resources.reader_default_mode
 import com.sumizuri.app.shared.resources.reader_dual
+import com.sumizuri.app.shared.resources.reader_dual_wide
+import com.sumizuri.app.shared.resources.reader_dual_wide_hint
 import com.sumizuri.app.shared.resources.reader_font
 import com.sumizuri.app.shared.resources.reader_gap
 import com.sumizuri.app.shared.resources.reader_grayscale
@@ -239,6 +241,14 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             ChoiceSetting(Res.string.reader_dual, ReaderDual.entries, settings.dual, {
                 stringResource(it.label)
             }) { value -> model.update { it.copy(dual = value) } }
+        }
+        // Only dual page pairs pages, so the choice shows with it.
+        if (settings.dual != ReaderDual.Off) {
+            padded {
+                SwitchSetting(Res.string.reader_dual_wide, settings.dualWideAlone, { value ->
+                    model.update { it.copy(dualWideAlone = value) }
+                }, Res.string.reader_dual_wide_hint)
+            }
         }
         padded {
             ChoiceSetting(Res.string.reader_gap, ReaderGap.entries, settings.gap, {
