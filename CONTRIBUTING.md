@@ -18,7 +18,7 @@ For anything bigger than a small fix, open an issue or ask on Discord first. Tha
 
 ## Content
 
-Sumizuri is a viewer. It ships no content and no sources. Pull requests that add built in sources, links to sites that host content, or ways around paid access or copy protection are closed. Sources are made and shared by other people in their own repos. See [writing extensions](docs/extensions.md) to make one.
+Sumizuri is a viewer. It ships no content and no sources. Pull requests that add built in sources, links to sites that host content, or ways around paid access or copy protection are closed. Sources are made and shared by other people in their own repos. See [writing extensions](https://sumizuri.notakari.com/extensions) to make one.
 
 ## Set up
 
@@ -55,7 +55,7 @@ Some parts of the app need a key from an outside service, such as the client id 
 
 1. Fork the repo and make a branch from `main`.
 2. Keep one topic in each pull request.
-3. Say what changed and why. For a change you can see, add a screenshot or a short video.
+3. Say what changed and why in two to four short lines. For a change you can see, add a screenshot or a short video.
 4. Open the pull request against `main`.
 5. Start the title with the kind of change and a colon, such as `Fix: The reader opens on the last page`. The kinds are New, Fix, Change, Speed, Clean, Text, Build and Docs.
 

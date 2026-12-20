@@ -1,13 +1,13 @@
 name: Extension engine
-description: For extension authors. The engine runs a source wrongly, or the format is missing something you need.
+description: For source makers. The engine runs a source wrongly, or the format is missing something.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Use this for the engine that runs sources, not for one source that stopped working. The [extension guide](https://sumizuri.notakari.com/extensions) says what the engine offers.
+        This is for the engine that runs sources, not for one source that stopped working. The [extension guide](https://sumizuri.notakari.com/extensions) says what the engine offers.
 
-        Please use a small example against your own server or a public API. Do not share links to sites that host content.
+        Please show it with your own server or a public API. Do not share links to sites that host content.
   - type: dropdown
     id: kind
     attributes:
@@ -15,14 +15,15 @@ body:
       options:
         - The engine does something wrong
         - The format is missing something
-        - The editor or the Test tab does not work right
+        - The editor or its Test tab does not work right
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: App version
-      placeholder: "0.4.0"
+      description: In Settings, About.
+      placeholder: "0.5.6"
     validations:
       required: true
   - type: textarea
@@ -35,11 +36,11 @@ body:
     id: code
     attributes:
       label: The smallest code that shows it
-      description: A short part of your source is enough.
+      description: Optional. A short part of your source is enough.
       render: javascript
   - type: textarea
     id: logs
     attributes:
       label: Logs
-      description: From the Test tab of the editor, or from Settings, Diagnostics.
+      description: Optional. From the Test tab of the editor, or Settings, Diagnostics, Logs.
       render: text
