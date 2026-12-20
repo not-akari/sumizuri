@@ -1,4 +1,4 @@
-// Says which checks a change needs from the files it touches, so a pull request of only translations or only docs skips the long app builds.
+// Says which checks a change needs from the files it touches, so a pull request of only translations skips the long app builds.
 
 const { execFileSync } = require("child_process");
 const fs = require("fs");
@@ -8,10 +8,8 @@ const checks = {
   android: "Android and TV apps",
   desktop: "Desktop app",
   ios: "iPhone code",
-  server: "Sync server",
   strings: "Strings",
   rust: "Rust parts",
-  website: "Website",
   workflows: "Workflows",
   format: "Kotlin format",
 };
@@ -38,9 +36,8 @@ function checksOf(file) {
   if (/^app\/desktop\/(launcher|webhelper|debugjava)\//.test(file)) return ["rust"];
   if (under("app/desktop/")) return ["desktop", "format"];
   if (under("iosApp/")) return ["ios"];
-  if (under("sync/core/")) return [...apps, "server", "format"];
-  if (under("sync/server/")) return ["server", "format"];
-  if (under("website/") || under("docs/")) return ["website"];
+  // Sync lives in its own repo, kept here as a submodule. A new commit of it changes the code the apps build.
+  if (file === "sync" || under("sync/")) return apps;
   if (/^[^/]+\.(md|yaml)$/.test(file) || file === "LICENSE" || file === ".gitattributes" || file === ".gitignore") return [];
   return everything;
 }

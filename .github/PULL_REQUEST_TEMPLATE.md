@@ -27,4 +27,4 @@
 - [ ] New text the app shows is in English in the strings file, not in the code.
 - [ ] Comments are one plain line.
 - [ ] It adds no built in sources, links to content sites, or ways around paid access.
-- [ ] I read the [contributing guide](https://github.com/not-akari/sumizuri/blob/main/CONTRIBUTING.md).
+- [ ] I read the [contributing guide](https://github.com/Sumizuri/sumizuri/blob/main/CONTRIBUTING.md).

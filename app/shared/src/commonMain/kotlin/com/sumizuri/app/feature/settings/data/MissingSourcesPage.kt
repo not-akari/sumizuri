@@ -31,7 +31,7 @@ import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.searchText
 import com.sumizuri.app.data.model.names
-import com.sumizuri.app.data.sources.OfficialRepoUrl
+import com.sumizuri.app.data.sources.isOfficialRepo
 import com.sumizuri.app.feature.browse.extensions.AddedSources
 import com.sumizuri.app.feature.browse.extensions.SlowSources
 import com.sumizuri.app.feature.browse.extensions.linkStatus
@@ -100,7 +100,7 @@ fun MissingSourcesRoute(onBack: () -> Unit, onMove: (Long) -> Unit, onMigrate: (
                 count = titles.size,
                 shown = shown.size,
                 run = run,
-                noRepos = repos?.none { it.url != OfficialRepoUrl } == true,
+                noRepos = repos?.none { !isOfficialRepo(it.url) } == true,
                 onDetect = { if (run.checking == null) matcher.linkAll(shown) },
                 onStop = matcher::stopLinking,
                 onMigrateAll = { onMigrate(shown.map { it.id }) },

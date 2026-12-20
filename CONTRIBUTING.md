@@ -4,7 +4,7 @@ Thank you for wanting to help. This page says how to report a bug, translate the
 
 ## Ways to help
 
-- **Report a bug.** Open an [issue](https://github.com/not-akari/sumizuri/issues). Say what you did, what you expected, and what happened. Add your app version, your device or system, and a screenshot if it helps. The logs in Settings, Diagnostics also help a lot.
+- **Report a bug.** Open an [issue](https://github.com/Sumizuri/sumizuri/issues). Say what you did, what you expected, and what happened. Add your app version, your device or system, and a screenshot if it helps. The logs in Settings, Diagnostics also help a lot.
 - **Ask for a feature.** Open an issue and say what you want to do and why. A small idea is fine.
 - **Translate the app.** Translations are done on [Weblate](https://weblate.notakari.com/projects/app/). You do not need git for this. Please do not change the translated `values-*` files by hand, since Weblate owns them.
 - **Send code.** Read the rest of this page first.
@@ -24,10 +24,15 @@ Sumizuri is a viewer. It ships no content and no sources. Pull requests that add
 
 You need JDK 21, and the Android SDK for the Android app. Android Studio brings both.
 
+Clone with its submodule, the code the app shares with the [sync server](https://github.com/Sumizuri/sync). In a clone you have, run `git submodule update --init`.
+
+```bash
+git clone --recurse-submodules https://github.com/Sumizuri/sumizuri.git
+```
+
 ```bash
 ./gradlew :app:desktop:runReleaseDistributable   # run the desktop app
 ./gradlew :app:android:assembleDebug             # build an Android debug APK
-./gradlew :sync:server:installDist               # build the sync server
 ```
 
 The iPhone and iPad app needs a Mac with Xcode and XcodeGen. The [README](README.md#build) says how to build it.
@@ -54,7 +59,7 @@ Some parts of the app need a key from an outside service, such as the client id 
 4. Open the pull request against `main`.
 5. Start the title with the kind of change and a colon, such as `Fix: The reader opens on the last page`. The kinds are New, Fix, Change, Speed, Clean, Text, Build and Docs.
 
-Each pull request runs only the checks its files need. A change of translations only checks the strings, and a change of docs only builds the website. **Repo rules** and **Build** must pass before it can be merged, and Build passes only when every check that ran passed. A change to the app also leaves test builds for Android and TV on the page of the run, to try it on a device before it is merged. On your first pull requests, the checks wait until the maintainer lets them run, which is a safety rule of the repo.
+Each pull request runs only the checks its files need. A change of translations only checks the strings. The guides and the website live in [their own repo](https://github.com/Sumizuri/website). **Repo rules** and **Build** must pass before it can be merged, and Build passes only when every check that ran passed. A change to the app also leaves test builds for Android and TV on the page of the run, to try it on a device before it is merged. On your first pull requests, the checks wait until the maintainer lets them run, which is a safety rule of the repo.
 
 ## License
 

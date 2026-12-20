@@ -1,6 +1,3 @@
-> [!IMPORTANT]
-> **Sumizuri moved to [github.com/Sumizuri/sumizuri](https://github.com/Sumizuri/sumizuri).** New code, issues and releases happen there. This copy stays so older links and older app versions keep working.
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
@@ -11,8 +8,8 @@
 
 <p align="center">
   <a href="https://sumizuri.notakari.com"><b>Website</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/not-akari/sumizuri/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
-  <a href="docs/extensions.md"><b>Guides</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Sumizuri/sumizuri/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="https://sumizuri.notakari.com/guides"><b>Guides</b></a> &nbsp;·&nbsp;
   <a href="https://discord.gg/JZaqv5VFj7"><b>Discord</b></a>
 </p>
 
@@ -39,11 +36,11 @@ Sumizuri is one app for the things you read and watch. Open files from your devi
 - **Library:** shelves, a feed of new chapters, downloads, and backups you can lock with a password.
 - **Phones, tablets and desktop:** on a wide screen the reader and the player keep their controls in one row, and their menus open in a corner so the page or the video is never covered.
 - **TV:** a separate app for Android TV and Google TV, made for the remote, with your videos, seasons and a player you drive with the arrows.
-- **Sync:** keep your library, progress and reading habits the same on every device through your own [sync server](docs/sync-server.md). Each device keeps its own look and theme.
+- **Sync:** keep your library, progress and reading habits the same on every device through your own [sync server](https://sumizuri.notakari.com/sync-server). Each device keeps its own look and theme.
 
 ## Download
 
-Android 7.0 and newer, Android TV and Google TV, iPhone and iPad (iOS 15 and newer, installed with a sideloading tool), Windows, Mac (Apple silicon) and Linux. Get the newest version from the [download page](https://sumizuri.notakari.com/download) or the [releases](https://github.com/not-akari/sumizuri/releases/latest). If you are not sure which Android or TV file to take, take **Universal**.
+Android 7.0 and newer, Android TV and Google TV, iPhone and iPad (iOS 15 and newer, installed with a sideloading tool), Windows, Mac (Apple silicon) and Linux. Get the newest version from the [download page](https://sumizuri.notakari.com/download) or the [releases](https://github.com/Sumizuri/sumizuri/releases/latest). If you are not sure which Android or TV file to take, take **Universal**.
 
 ## Install
 
@@ -92,10 +89,10 @@ A free Apple ID makes an app that lasts **7 days**, and the tool renews it while
 To get new versions inside AltStore, add the Sumizuri source in its **Sources** tab:
 
 ```
-https://github.com/not-akari/sumizuri/releases/latest/download/Sumizuri-altstore.json
+https://github.com/Sumizuri/sumizuri/releases/latest/download/Sumizuri-altstore.json
 ```
 
-SideStore and other stores that read AltStore sources take the same link. The newest `.ipa` is always at `https://github.com/not-akari/sumizuri/releases/latest/download/Sumizuri-ios-unsigned.ipa`.
+SideStore and other stores that read AltStore sources take the same link. The newest `.ipa` is always at `https://github.com/Sumizuri/sumizuri/releases/latest/download/Sumizuri-ios-unsigned.ipa`.
 
 #### With Xcode, if you have a Mac
 
@@ -143,19 +140,24 @@ Open **Settings**, then **App updates**. Sumizuri looks for a new version, and y
 
 ## Guides
 
-- [Writing extensions](docs/extensions.md): connect Sumizuri to an API.
-- [Profile block scripts](docs/profile-blocks.md): make your own profile blocks.
-- [Run a sync server](docs/sync-server.md): host your own, with Docker.
+- [Writing extensions](https://sumizuri.notakari.com/extensions): connect Sumizuri to an API.
+- [Profile block scripts](https://sumizuri.notakari.com/profile-blocks): make your own profile blocks.
+- [Run a sync server](https://sumizuri.notakari.com/sync-server): host your own, with Docker.
 
 ## Build
 
 You need JDK 21, and the Android SDK for the Android app.
 
+Clone with its submodule, the code the app shares with the [sync server](https://github.com/Sumizuri/sync). In a clone you have, run `git submodule update --init`.
+
+```bash
+git clone --recurse-submodules https://github.com/Sumizuri/sumizuri.git
+```
+
 ```bash
 ./gradlew :app:desktop:runReleaseDistributable   # run the desktop app
 ./gradlew :app:android:assembleDebug             # build an Android debug APK
 ./gradlew :app:tv:assembleDebug                  # build the TV debug APK
-./gradlew :sync:server:installDist               # build the sync server
 ./gradlew :app:desktop:packageReleaseDmg         # build the Mac disk image, on a Mac
 ```
 

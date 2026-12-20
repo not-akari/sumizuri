@@ -71,10 +71,8 @@ jobs:
               android: ["area: android", "3ddc84"],
               desktop: ["area: desktop", "5b8def"],
               ios: ["area: iphone", "a2aaad"],
-              server: ["area: sync server", "8957e5"],
               strings: ["area: translations", "f9d0c4"],
               rust: ["area: rust", "dea584"],
-              website: ["area: website and docs", "0e8a16"],
               workflows: ["area: ci", "fbca04"],
             };
             const wanted = new Map();

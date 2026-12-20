@@ -29,6 +29,9 @@ workflows:
         - $HOME/.gradle/wrapper
         - $HOME/.konan
     scripts:
+      # Sync is its own repo, kept as a submodule, and the shared code needs it to build.
+      - name: Get the sync code
+        script: git submodule update --init --recursive
       - name: Set release version and TestFlight build number
         script: |
           set -eu
@@ -99,6 +102,9 @@ workflows:
       xcode: latest
       java: 21
     scripts:
+      # Sync is its own repo, kept as a submodule, and the shared code needs it to build.
+      - name: Get the sync code
+        script: git submodule update --init --recursive
       - &pick_version
         name: Pick the version
         script: |
@@ -151,6 +157,9 @@ workflows:
         - Git
       java: 21
     scripts:
+      # Sync is its own repo, kept as a submodule, and the shared code needs it to build.
+      - name: Get the sync code
+        script: git submodule update --init --recursive
       - *pick_version
       - name: Set up Rust
         script: |
