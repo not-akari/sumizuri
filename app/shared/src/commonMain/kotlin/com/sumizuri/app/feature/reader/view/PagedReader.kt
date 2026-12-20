@@ -33,6 +33,7 @@ import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.feature.reader.ReaderState
 import com.sumizuri.app.feature.reader.controls.ink
 import com.sumizuri.app.ui.kit.image.ImageFit
+import com.sumizuri.app.ui.kit.input.LocalPinchZoom
 import com.sumizuri.app.ui.kit.scroll.mouseDragPager
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -67,7 +68,20 @@ fun PagedReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long) -> U
         return PagePanels.get(panelKey(url, settings.cropBorders))?.inOrder(rtl)?.takeIf { it.size >= 2 }
     }
 
+    val zoom = LocalPinchZoom.current
+
     fun turn(next: Boolean) {
+        // While zoomed in, a turn steps across the page in reading order first, and the next page opens zoomed at its start.
+        if (zoom != null && zoom.zoomed) {
+            if (zoom.step(next, rtl)) return
+            val target = (pager.currentPage + if (next) 1 else -1).coerceIn(0, end)
+            if (target == pager.currentPage) return
+            scope.launch {
+                pager.scrollToPage(target)
+                zoom.toPageEdge(start = next, rightToLeft = rtl)
+            }
+            return
+        }
         // With panels, a turn steps to the next or the last panel first, and the page turns after the last one.
         panelsHere()?.let { panels ->
             if (next && panel < panels.lastIndex) {

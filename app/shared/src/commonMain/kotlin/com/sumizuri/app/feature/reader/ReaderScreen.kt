@@ -62,7 +62,9 @@ import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.image.LocalPageFilter
 import com.sumizuri.app.ui.kit.image.PageSnapshots
 import com.sumizuri.app.ui.kit.image.pageFilterOf
+import com.sumizuri.app.ui.kit.input.LocalPinchZoom
 import com.sumizuri.app.ui.kit.input.pinchZoom
+import com.sumizuri.app.ui.kit.input.rememberPinchZoomState
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -281,17 +283,20 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // A new chapter, mode, or page pairing starts the viewer at the right place and takes the zoom off.
                 key(rootChapterId, state.mode, settings.dual) {
-                    Box(Modifier.fillMaxSize().pinchZoom()) {
-                        when {
-                            state.mode == ReaderMode.Continuous -> ContinuousReader(
-                                state,
-                                view,
-                                actions.onOpenChapter,
-                            )
+                    val zoom = rememberPinchZoomState()
+                    CompositionLocalProvider(LocalPinchZoom provides zoom) {
+                        Box(Modifier.fillMaxSize().pinchZoom(zoom)) {
+                            when {
+                                state.mode == ReaderMode.Continuous -> ContinuousReader(
+                                    state,
+                                    view,
+                                    actions.onOpenChapter,
+                                )
 
-                            state.isText -> NovelPagedReader(state, view, actions.onOpenChapter)
+                                state.isText -> NovelPagedReader(state, view, actions.onOpenChapter)
 
-                            else -> PagedReader(state, view, actions.onOpenChapter)
+                                else -> PagedReader(state, view, actions.onOpenChapter)
+                            }
                         }
                     }
                 }

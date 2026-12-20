@@ -29,6 +29,7 @@ import com.sumizuri.app.ui.controls.ScrollLeft
 import com.sumizuri.app.ui.controls.ScrollRight
 import com.sumizuri.app.ui.controls.mouseChords
 import com.sumizuri.app.ui.controls.toChord
+import com.sumizuri.app.ui.kit.input.LocalPinchZoom
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -45,6 +46,7 @@ fun Modifier.readerInput(
     val controls by rememberUpdatedState(LocalReaderControls.current)
     val binds by rememberUpdatedState(LocalKeyBinds.current)
     val act by rememberUpdatedState(onAction)
+    val zoom by rememberUpdatedState(LocalPinchZoom.current)
 
     // Runs an action where it does not matter whether the reader did it.
     fun perform(action: ReaderAction, tap: Boolean) {
@@ -80,8 +82,14 @@ fun Modifier.readerInput(
                 detectTapGestures(
                     onPress = { pending?.cancel() },
                     onLongPress = { if (controls.longTapMenu) perform(ReaderAction.PageMenu, true) },
-                    onTap = { at ->
-                        val action = controls.actionForTap(layout, at.x / size.width, at.y / size.height)
+                    onTap = { tapped ->
+                        // A zoomed page is drawn larger than the window, so the zone of a tap is found by where it lands on the window.
+                        val at = zoom?.onWindow(tapped) ?: tapped
+                        val action = controls.actionForTap(
+                            layout,
+                            (at.x / size.width).coerceIn(0f, 1f),
+                            (at.y / size.height).coerceIn(0f, 1f),
+                        )
                         if (action == ReaderAction.ToggleControls) {
                             pending = launch {
                                 delay(viewConfiguration.doubleTapTimeoutMillis.milliseconds)
