@@ -174,12 +174,12 @@ private val Links = listOf(
         Res.string.about_github,
         Res.string.about_github_hint,
         Icons.Outlined.Code,
-        "https://github.com/not-akari/sumizuri",
+        "https://github.com/Sumizuri/sumizuri",
     ),
     CommunityLink(
         Res.string.about_issues,
         Res.string.about_issues_hint,
         Icons.Outlined.BugReport,
-        "https://github.com/not-akari/sumizuri/issues",
+        "https://github.com/Sumizuri/sumizuri/issues",
     ),
 )

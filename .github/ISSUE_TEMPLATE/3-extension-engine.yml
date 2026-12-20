@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this for the engine that runs sources, not for one source that stopped working. The [extension guide](https://github.com/not-akari/sumizuri/blob/main/docs/extensions.md) says what the engine offers.
+        Use this for the engine that runs sources, not for one source that stopped working. The [extension guide](https://sumizuri.notakari.com/extensions) says what the engine offers.
 
         Please use a small example against your own server or a public API. Do not share links to sites that host content.
   - type: dropdown

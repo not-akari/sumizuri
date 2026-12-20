@@ -40,18 +40,10 @@ replay_pid*.log
 .vscode/
 Thumbs.db
 
-# The settings and data of a sync server run on this computer.
-sync/server/.env
-sync/server/data/
-
-# Files of keys and passwords anywhere, such as a .env for the website build. Only an example with no real values may be kept.
+# Files of keys and passwords anywhere, such as a .env with build keys. Only an example with no real values may be kept.
 .env
 .env.*
 !.env.example
-website/.vitepress/cache/
-website/.vitepress/dist/
-
-website/.firebase/
 
 # The Xcode project of the iPhone app is made by XcodeGen, so it is not kept.
 iosApp/Sumizuri.xcodeproj/

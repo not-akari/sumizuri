@@ -1,6 +1,6 @@
 name: Checks
 
-# Runs on every pull request to main, on every push to main, and by hand. A pull request runs only the checks its files need, so a change of translations or docs skips the long app builds, while a push to main runs every check. The job named Build waits for all the others and fails if any of them did, so the repo rules can require just Repo rules and Build. Every job runs on the Linux machines of GitHub, free for a public repo, so a pull request from anyone never runs on a computer of the developer.
+# Runs on every pull request to main, on every push to main, and by hand. A pull request runs only the checks its files need, so a change of translations skips the long app builds, while a push to main runs every check. The job named Build waits for all the others and fails if any of them did, so the repo rules can require just Repo rules and Build. Every job runs on the Linux machines of GitHub, free for a public repo, so a pull request from anyone never runs on a computer of the developer.
 on:
   pull_request:
     branches: [main]
@@ -33,10 +33,8 @@ jobs:
       android: ${{ steps.pick.outputs.android }}
       desktop: ${{ steps.pick.outputs.desktop }}
       ios: ${{ steps.pick.outputs.ios }}
-      server: ${{ steps.pick.outputs.server }}
       strings: ${{ steps.pick.outputs.strings }}
       rust: ${{ steps.pick.outputs.rust }}
-      website: ${{ steps.pick.outputs.website }}
       workflows: ${{ steps.pick.outputs.workflows }}
       format: ${{ steps.pick.outputs.format }}
     steps:
@@ -57,6 +55,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
       - name: Stray files, signing and file length
         run: bash scripts/check-repo.sh
       # The workflows are read by actionlint, which finds wrong keys, bad expressions and jobs that need ones that do not exist. The checks of shell and Python inside steps are left off.
@@ -84,6 +84,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
       - name: Names, placeholders and plurals
         run: node scripts/ci/check-strings.js
       - uses: actions/setup-java@v6
@@ -102,6 +104,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -122,6 +126,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -155,6 +161,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -170,25 +178,6 @@ jobs:
         run: printf '\norg.gradle.parallel=true\norg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8\n' >> gradle.properties
       - name: Compile the shared code for the iPhone
         run: ./gradlew :app:shared:compileKotlinIosSimulatorArm64 --console=plain
-
-  # The server is built as its release image is, so a broken image shows before a release tag.
-  server:
-    name: Sync server
-    needs: changes
-    if: needs.changes.outputs.server == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
-      - name: Build the server
-        run: ./gradlew :sync:server:installDist --console=plain
-      - name: Build the server image
-        run: docker build --tag sumizuri-sync:check sync/server
 
   # The Rust parts of the desktop app are built for Windows, the system they ship for, and the AVIF reader with them.
   rust:
@@ -210,27 +199,10 @@ jobs:
             echo "::endgroup::"
           done
 
-  # The site is made as it is put online, which finds a broken link or page.
-  website:
-    name: Website
-    needs: changes
-    if: needs.changes.outputs.website == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: website
-    steps:
-      - uses: actions/checkout@v7
-      - name: Make the site
-        run: |
-          npm ci
-          npm run build
-
   # The one check the repo rules require besides Repo rules. It passes when every check that ran passed, and a skipped check counts as passed.
   build:
     name: Build
-    needs: [changes, rules, strings, desktop, android, ios, server, rust, website]
+    needs: [changes, rules, strings, desktop, android, ios, rust]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

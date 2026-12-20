@@ -15,7 +15,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 // The official repo, with the connectors for servers a person runs themselves. It holds no content.
-const val OfficialRepoUrl = "https://raw.githubusercontent.com/not-akari/sumizuri-sources/main"
+const val OfficialRepoUrl = "https://raw.githubusercontent.com/Sumizuri/sources/main"
+
+// Where the official repo was before it moved to the organization. Apps that added it there keep that address, which still works.
+private const val OldOfficialRepoUrl = "https://raw.githubusercontent.com/not-akari/sumizuri-sources/main"
+
+fun isOfficialRepo(url: String): Boolean = sameRepo(url, OfficialRepoUrl) || sameRepo(url, OldOfficialRepoUrl)
 
 // The repos the user added, and the official one, which is added once.
 class RepoRepository(private val db: AppDatabase, private val client: RepoClient) {
