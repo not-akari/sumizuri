@@ -101,6 +101,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // A nightly build is signed with the release key, so each nightly installs over the one before it.
+            if (keystore != null && providers.gradleProperty("app.signDebug").orNull == "true") {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         release {
             signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")

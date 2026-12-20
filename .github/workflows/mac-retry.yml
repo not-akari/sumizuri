@@ -1,6 +1,6 @@
 name: Mac retry
 
-# GitHub sometimes finds no Mac for a job, and after 15 minutes the job ends without running a single step. When that is the only reason a release or an Apple check failed, the jobs that never started run again, at most twice. A job that started and then failed is left alone.
+# GitHub sometimes finds no Mac for a job, and after 15 minutes the job ends without running a single step. When that is the only reason a release or an Apple check failed, the jobs that never started run again. A release gets one more try on GitHub, then its Mac and iPhone builds go to Codemagic, which puts the files on the same release. An Apple check gets two more tries on GitHub. A job that started and then failed is left alone.
 on:
   workflow_run:
     workflows: [Release, Apple checks]
@@ -17,6 +17,9 @@ jobs:
     steps:
       - name: Look at the jobs and run again the ones that never started
         uses: actions/github-script@v8
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          CODEMAGIC_APP_ID: ${{ vars.CODEMAGIC_APP_ID }}
         with:
           script: |
             const run = context.payload.workflow_run;
@@ -32,5 +35,41 @@ jobs:
               core.info(`Not run again: ${said || "nothing failed"}`);
               return;
             }
-            core.info(`Running again, attempt ${run.run_attempt + 1}: ${said}`);
-            await github.rest.actions.reRunWorkflowFailedJobs({ owner, repo, run_id: run.id });
+            // A release that found no Mac twice is built on Codemagic instead.
+            const toCodemagic = run.name === "Release" && run.run_attempt >= 2;
+            if (!toCodemagic) {
+              core.info(`Running again, attempt ${run.run_attempt + 1}: ${said}`);
+              await github.rest.actions.reRunWorkflowFailedJobs({ owner, repo, run_id: run.id });
+              return;
+            }
+            // A release run is named Release and its version, which is also the name of its tag.
+            const tag = (run.display_title || "").replace(/^Release /, "").trim();
+            if (!/^\d+\.\d+\.\d+/.test(tag)) {
+              core.setFailed(`The run ${run.display_title} names no version, so nothing went to Codemagic`);
+              return;
+            }
+            const token = process.env.CODEMAGIC_API_TOKEN;
+            const appId = process.env.CODEMAGIC_APP_ID;
+            if (!token || !appId) {
+              core.setFailed("The CODEMAGIC_API_TOKEN secret or the CODEMAGIC_APP_ID variable is missing, so nothing went to Codemagic");
+              return;
+            }
+            const workflows = { Mac: "release-mac", iPhone: "release-iphone" };
+            for (const job of failed) {
+              const workflowId = workflows[job.name];
+              if (!workflowId) {
+                core.warning(`${job.name} has no Codemagic build, so it is left as it is`);
+                continue;
+              }
+              const response = await fetch("https://api.codemagic.io/builds", {
+                method: "POST",
+                headers: { "content-type": "application/json", "x-auth-token": token },
+                body: JSON.stringify({ appId, workflowId, tag }),
+              });
+              const text = await response.text();
+              if (!response.ok) {
+                core.setFailed(`Codemagic refused ${workflowId} for ${tag}: ${response.status} ${text}`);
+                continue;
+              }
+              core.info(`${job.name} of ${tag} is building on Codemagic as ${workflowId}: ${text}`);
+            }
