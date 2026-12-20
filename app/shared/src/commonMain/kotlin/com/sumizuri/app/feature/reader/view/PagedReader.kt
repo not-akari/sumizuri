@@ -29,6 +29,7 @@ import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderDual
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.data.model.reader.ReaderScale
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.feature.reader.ReaderState
 import com.sumizuri.app.feature.reader.controls.ink
@@ -178,14 +179,19 @@ fun PagedReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long) -> U
     }
 }
 
-// One screen of pictures, a single page or two side by side. A right to left book puts the first of the two on the right.
+// One screen of pictures, a single page or two side by side. A right to left book puts the first of the two on the right. A page found to be wider than it is tall takes the size chosen for wide pages.
 @Composable
 private fun Spread(pages: List<Int>, state: ReaderState, rtl: Boolean, focus: Rect? = null) {
-    val fit = when (state.settings.scale) {
+    val usual = when (state.settings.scale) {
         ReaderScale.Screen -> ImageFit.Screen
         ReaderScale.Width -> ImageFit.Width
         ReaderScale.Height -> ImageFit.Height
         ReaderScale.Original -> ImageFit.Original
+    }
+    val wideFit = when (state.settings.wide) {
+        ReaderWide.Same -> usual
+        ReaderWide.Height -> ImageFit.Height
+        ReaderWide.Screen -> ImageFit.Screen
     }
     val shown = if (rtl) pages.reversed() else pages
     Row(Modifier.fillMaxSize()) {
@@ -201,6 +207,8 @@ private fun Spread(pages: List<Int>, state: ReaderState, rtl: Boolean, focus: Re
                 0f
             }
             var shape by remember(url) { mutableStateOf<Float?>(null) }
+            // The shape is the height over the width, so under one the page is wide.
+            val fit = if ((shape ?: 1f) < 1f) wideFit else usual
             Box(
                 Modifier
                     .weight(

@@ -16,6 +16,7 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderWidth
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.data.text.enumNamed
@@ -80,6 +81,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         }
         val scope = if (settings.override) "${Prefix}title.$titleId." else Prefix
         put(scope + "scale", settings.scale.name)
+        put(scope + "wide", settings.wide.name)
         put(scope + "background", settings.background.name)
         put(scope + "gap", settings.gap.name)
         put(scope + "width", settings.width.name)
@@ -135,6 +137,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             mode = enumNamed<ReaderMode>(rows["${Prefix}mode"]) ?: usual.mode,
             titleMode = enumNamed<ReaderMode>(rows[titleKey(titleId, "mode")]),
             scale = enumNamed<ReaderScale>(read("scale")) ?: usual.scale,
+            wide = enumNamed<ReaderWide>(read("wide")) ?: usual.wide,
             background = enumNamed<ReaderBackground>(read("background")) ?: usual.background,
             gap = enumNamed<ReaderGap>(read("gap")) ?: usual.gap,
             width = enumNamed<ReaderWidth>(read("width")) ?: usual.width,
