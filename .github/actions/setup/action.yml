@@ -1,0 +1,46 @@
+name: Set up the build
+description: Java, Gradle with its memory, and Rust when a job needs it. Every build job of the app starts with it, right after the checkout.
+
+inputs:
+  gradle-cache:
+    description: Whether Gradle keeps its files in the cache of GitHub. A Mac of GitHub starts empty and its cache would only fill the storage of Actions, so the Mac jobs turn it off.
+    default: "true"
+  memory:
+    description: The Gradle settings for memory and parallel work. They go in the Gradle settings of the runner, which win over the ones of the project and are thrown away after the run.
+    default: |
+      org.gradle.parallel=true
+      org.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8
+      kotlin.daemon.jvmargs=-Xmx3g
+  rust:
+    description: none, desktop for Rust on this machine, or android for the four Android processors as well.
+    default: none
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+    - uses: gradle/actions/setup-gradle@v5
+      with:
+        cache-disabled: ${{ inputs.gradle-cache != 'true' }}
+    - name: Give Gradle its memory
+      shell: bash
+      env:
+        SETTINGS: ${{ inputs.memory }}
+      run: |
+        home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+        mkdir -p "$home"
+        printf '%s\n' "$SETTINGS" >> "$home/gradle.properties"
+    # The apps carry our own AVIF reader, built from Rust. The Android NDK the machine brings builds it for each processor.
+    - name: Set up Rust
+      if: inputs.rust != 'none'
+      shell: bash
+      env:
+        RUST: ${{ inputs.rust }}
+      run: |
+        rustup toolchain install stable --profile minimal
+        if [ "$RUST" = android ]; then
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+        fi

@@ -1,0 +1,96 @@
+name: Nightly
+
+# Once a night, when main changed since the last nightly, builds the debug phone and TV apps and puts them on a release of Sumizuri/nightly. They install as apps of their own beside the release ones, update only from that repo, and never show in the releases of this repo. It can also be run by hand, which builds even when main did not change.
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# The keys of the build, from the settings of the repo, as a secret or a variable.
+env:
+  ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID || vars.ANILIST_CLIENT_ID }}
+  MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID || vars.MAL_CLIENT_ID }}
+  MANGABAKA_CLIENT_ID: ${{ secrets.MANGABAKA_CLIENT_ID || vars.MANGABAKA_CLIENT_ID }}
+
+jobs:
+  nightly:
+    name: Nightly
+    # A copy of the repo has no nightly repo to write to.
+    if: github.repository == 'Sumizuri/sumizuri'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # The whole history, to list the changes since the last nightly.
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+      - name: Check whether main changed
+        id: pick
+        uses: actions/github-script@v8
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+        with:
+          script: |
+            const picked = await require("./scripts/nightly.js").pick({
+              github, core, ...context.repo, sha: context.sha, run: context.runNumber, force: process.env.FORCE === "true",
+            });
+            for (const [name, value] of Object.entries(picked)) core.setOutput(name, value ?? "");
+      - uses: ./.github/actions/setup
+        if: steps.pick.outputs.build == 'true'
+        with:
+          rust: android
+      # Signed with the release key from the GitHub secrets, so each nightly installs over the one before it.
+      - name: Put the key in a file
+        if: steps.pick.outputs.build == 'true'
+        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sumizuri-release.jks"
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      - name: Build the debug apps
+        if: steps.pick.outputs.build == 'true'
+        run: >-
+          ./gradlew :app:android:assembleDebug :app:tv:assembleDebug --console=plain
+          -Papp.version=${{ steps.pick.outputs.version }} -Papp.versionCode=${{ steps.pick.outputs.code }}
+          -Papp.updateRepo=https://github.com/Sumizuri/nightly -Papp.signDebug=true
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/sumizuri-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # The key does not stay on the machine, even when the build failed.
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sumizuri-release.jks"
+      # Named the way the release names its files, which is how the app finds the one for its phone or TV when it updates.
+      - name: Name the files
+        if: steps.pick.outputs.build == 'true'
+        run: |
+          for apk in app/android/build/outputs/apk/debug/android-*-debug.apk; do
+            kind=$(basename "$apk" -debug.apk)
+            cp "$apk" "Sumizuri-${kind#android-}.apk"
+          done
+          for apk in app/tv/build/outputs/apk/debug/tv-*-debug.apk; do
+            kind=$(basename "$apk" -debug.apk)
+            cp "$apk" "Sumizuri-TV-${kind#tv-}.apk"
+          done
+          ls -l Sumizuri-*
+      # The token of this run can only write to this repo, so a token that can write to the nightly repo is kept in the NIGHTLY_TOKEN secret.
+      - name: Put the files on the nightly repo
+        if: steps.pick.outputs.build == 'true'
+        uses: actions/github-script@v8
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+          LAST: ${{ steps.pick.outputs.last }}
+        with:
+          github-token: ${{ secrets.NIGHTLY_TOKEN }}
+          script: |
+            await require("./scripts/nightly.js").publish({
+              github, core, ...context.repo, sha: context.sha, version: process.env.VERSION, last: process.env.LAST || null,
+            })

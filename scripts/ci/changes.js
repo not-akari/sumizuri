@@ -21,6 +21,8 @@ const everything = Object.keys(checks);
 function checksOf(file) {
   const under = (folder) => file.startsWith(folder);
   if (under(".github/workflows/")) return file.endsWith("/checks.yml") ? everything : ["workflows"];
+  // The shared setup step is part of every build.
+  if (under(".github/actions/")) return everything;
   if (under(".github/")) return [];
   if (under("scripts/ci/")) return everything;
   if (under("scripts/")) return [];
