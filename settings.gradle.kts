@@ -36,5 +36,5 @@ plugins {
 }
 
 include(":app:android", ":app:desktop", ":app:shared", ":app:tv")
-// Sync: the part shared by the app and the server, and the server itself.
-include(":sync:core", ":sync:server")
+// The part of sync the app shares with the server. It comes from the sync repo, kept here as a submodule.
+include(":sync:core")

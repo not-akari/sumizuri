@@ -4,13 +4,13 @@
 
 Only the newest release gets security fixes. Please update before you report, and check that the problem is still there.
 
-The sync server follows the same rule. Run the newest image, `ghcr.io/not-akari/sumizuri-sync:latest`.
+The sync server follows the same rule. Run the newest image, `ghcr.io/sumizuri/sumizuri-sync:latest`.
 
 ## Report a problem
 
 Please do not open a public issue, and do not post it on Discord.
 
-Report it in private on GitHub: open the [Security tab](https://github.com/not-akari/sumizuri/security) and click **Report a vulnerability**, or go straight to the [report form](https://github.com/not-akari/sumizuri/security/advisories/new).
+Report it in private on GitHub: open the [Security tab](https://github.com/Sumizuri/sumizuri/security) and click **Report a vulnerability**, or go straight to the [report form](https://github.com/Sumizuri/sumizuri/security/advisories/new).
 
 Please include:
 

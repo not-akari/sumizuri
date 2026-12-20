@@ -1,7 +1,7 @@
 // Writes the source that AltStore, SideStore and stores like them read, with the newest iPhone app of the release, so the app can be added to them and updated from them.
 const fs = require("fs");
 
-const repo = process.env.GITHUB_REPOSITORY || "not-akari/sumizuri";
+const repo = process.env.GITHUB_REPOSITORY || "Sumizuri/sumizuri";
 const version = process.env.VERSION;
 const code = (process.env.CODE || "").match(/app\.versionCode=(\d+)/)?.[1] || "0";
 const ipa = "Sumizuri-ios-unsigned.ipa";

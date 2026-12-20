@@ -1,0 +1,3 @@
+[submodule "sync"]
+	path = sync
+	url = https://github.com/Sumizuri/sync.git

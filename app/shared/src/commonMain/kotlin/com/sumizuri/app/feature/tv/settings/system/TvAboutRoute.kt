@@ -70,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 private val Places = listOf(
     Res.string.about_website to "sumizuri.notakari.com",
     Res.string.about_discord to "discord.gg/JZaqv5VFj7",
-    Res.string.about_github to "github.com/not-akari/sumizuri",
+    Res.string.about_github to "github.com/Sumizuri/sumizuri",
 )
 
 // The app on a TV: its version, its new versions from download to install, the welcome shown again, the legal pages and where the project lives.
