@@ -28,8 +28,6 @@ ktor = "3.6.2"
 kcef = "2025.03.23"
 jsch = "2.28.9"
 zxing = "3.5.4"
-logback = "1.6.8"
-exposed = "1.6.1"
 cryptography = "0.6.0"
 okio = "3.18.2"
 pdfbox = "3.0.8"
@@ -72,20 +70,7 @@ pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
-# The sync server.
-ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
-ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
-ktor-server-contentNegotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
-ktor-server-callLogging = { module = "io.ktor:ktor-server-call-logging", version.ref = "ktor" }
-ktor-server-statusPages = { module = "io.ktor:ktor-server-status-pages", version.ref = "ktor" }
-ktor-server-forwardedHeader = { module = "io.ktor:ktor-server-forwarded-header", version.ref = "ktor" }
-ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
-logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
-exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
-exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
-sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version = "3.55.0.0" }
-postgresql = { module = "org.postgresql:postgresql", version = "42.7.15" }
-hikari = { module = "com.zaxxer:HikariCP", version = "7.1.0" }
+# Argon2 for the sync code the app shares with the server.
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version = "1.87" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 cryptography-core = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = "cryptography" }
