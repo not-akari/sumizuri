@@ -6,6 +6,15 @@ contact_links:
   - name: Security problem
     url: https://github.com/Sumizuri/sumizuri/security/advisories/new
     about: Report it in private, never in a public issue.
+  - name: Sync server
+    url: https://github.com/Sumizuri/sync/issues/new/choose
+    about: A problem with your own sync server goes to the sync repo.
+  - name: Official sources
+    url: https://github.com/Sumizuri/sources/issues/new/choose
+    about: Komga, Kavita and Jellyfin connectors have their own repo.
+  - name: Guides and website
+    url: https://github.com/Sumizuri/website/issues/new/choose
+    about: A guide or a page of the website is wrong or missing something.
   - name: Translation
     url: https://weblate.notakari.com/projects/app/
     about: Translations are done on Weblate, not in issues.

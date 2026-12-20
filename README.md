@@ -167,7 +167,7 @@ Before a pull request, read the [contributing guide](CONTRIBUTING.md) and run `b
 
 ## Content
 
-Sumizuri is an app, not a content service. It does not host, sell or hand out any content, and it runs no servers that hold content. Sources and repos are made by other people and are not checked or stood behind by this project. See the [terms](docs/terms.md) and the [privacy page](docs/privacy.md).
+Sumizuri is an app, not a content service. It does not host, sell or hand out any content, and it runs no servers that hold content. Sources and repos are made by other people and are not checked or stood behind by this project. See the [terms](https://sumizuri.notakari.com/terms) and the [privacy page](https://sumizuri.notakari.com/privacy).
 
 ## License
 
