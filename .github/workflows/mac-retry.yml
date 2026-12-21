@@ -16,7 +16,7 @@ jobs:
       actions: write
     steps:
       - name: Look at the jobs and run again the ones that never started
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           CODEMAGIC_APP_ID: ${{ vars.CODEMAGIC_APP_ID }}

@@ -59,7 +59,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: scripts/ci
       - name: Label by area and size
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             const { checksOf } = require("./scripts/ci/changes.js");
