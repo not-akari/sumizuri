@@ -31,6 +31,10 @@ data class DownloadEntity(
     val queuedAt: Long,
     // When the chapter was saved. Databases of version 15 already have this column, so it stays.
     val finishedAt: Long? = null,
+    // What the person picked for the video of an episode, or null for the quality they like.
+    val wanted: String? = null,
+    // The quality the video of an episode was saved in, as its source named it.
+    val savedAs: String? = null,
 )
 
 // Where a download is. The numbers are what the database keeps.
@@ -60,4 +64,5 @@ data class DownloadRow(
     val titleName: String,
     val chapterName: String?,
     val number: Double,
+    val kind: Int,
 )

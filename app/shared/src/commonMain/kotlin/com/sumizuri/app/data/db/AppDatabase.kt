@@ -40,7 +40,7 @@ import kotlinx.coroutines.IO
 // When a table changes, raise the version, export the new schema and add a migration.
 @Database(
     entities = [TitleEntity::class, ChapterEntity::class, ProgressEntity::class, SettingEntity::class, SourceEntity::class, SourceValueEntity::class, CookieEntity::class, LogRow::class, RepoEntity::class, CategoryEntity::class, TitleCategoryEntity::class, DownloadEntity::class, TrackerLinkEntity::class, ReadingListEntity::class, ReadingListItemEntity::class],
-    version = 26,
+    version = 27,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -67,6 +67,7 @@ import kotlinx.coroutines.IO
         AutoMigration(from = 23, to = 24),
         AutoMigration(from = 24, to = 25),
         AutoMigration(from = 25, to = 26),
+        AutoMigration(from = 26, to = 27),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

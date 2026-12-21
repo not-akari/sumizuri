@@ -1,7 +1,11 @@
 package com.sumizuri.app.feature.title.chapter
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.outlined.Download
@@ -22,6 +26,9 @@ import com.sumizuri.app.data.db.download.DownloadEntity
 import com.sumizuri.app.data.db.download.DownloadState
 import com.sumizuri.app.data.db.download.progress
 import com.sumizuri.app.data.db.download.status
+import com.sumizuri.app.data.download.missedQuality
+import com.sumizuri.app.feature.downloads.SaveButton
+import com.sumizuri.app.feature.downloads.savedQualityText
 import com.sumizuri.app.feature.title.DownloadCalls
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.download_cancel
@@ -37,15 +44,16 @@ import org.jetbrains.compose.resources.stringResource
 // What a chapter row knows about saving its chapter: where its download is, if there is one, and what can be asked. A new download cannot start while the source is out of reach.
 data class RowDownload(val entity: DownloadEntity?, val calls: DownloadCalls)
 
-// The button at the end of a chapter row that saves the chapter to the device: an arrow to start, a ring that fills while it waits and saves, a tick once saved, and a mark when it failed. A tap on the ring stops it, a tap on the mark tries again, and the tick opens a menu to take it off the device.
+// The button at the end of a chapter row that saves the chapter to the device: an arrow to start, a ring that fills while it waits and saves, a tick once saved, and a mark when it failed. A tap on the ring stops it, a tap on the mark tries again, and the tick opens a menu to take it off the device. Holding the arrow or the mark of an episode chooses its quality first.
 @Composable
 internal fun ChapterDownloadButton(chapterId: Long, download: RowDownload) {
     val colors = MaterialTheme.colorScheme
     val entity = download.entity
     val start = download.calls.onDownload
+    val choose = download.calls.onChoose?.let { ask -> { ask(chapterId) } }
     when (val status = entity?.status) {
         null -> if (start != null) {
-            IconButton({ start(chapterId) }, Modifier.size(RowButton)) {
+            SaveButton({ start(chapterId) }, choose, RowButton) {
                 Icon(
                     Icons.Outlined.Download,
                     stringResource(Res.string.download_chapter),
@@ -77,18 +85,34 @@ internal fun ChapterDownloadButton(chapterId: Long, download: RowDownload) {
 
         DownloadState.Done -> {
             var open by remember { mutableStateOf(false) }
+            val quality = savedQualityText(entity)
+            val missed = remember(entity) { entity.missedQuality != null }
             Box {
                 IconButton({
                     open = true
                 }, Modifier.size(RowButton)) {
-                    Icon(
-                        Icons.Filled.DownloadDone,
-                        stringResource(Res.string.download_saved),
-                        Modifier.size(18.dp),
-                        tint = colors.primary,
-                    )
+                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.DownloadDone,
+                            quality ?: stringResource(Res.string.download_saved),
+                            Modifier.size(18.dp),
+                            tint = colors.primary,
+                        )
+                        // A dot says that it was saved in another quality than the one picked.
+                        if (missed) {
+                            Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(colors.error, CircleShape))
+                        }
+                    }
                 }
                 AppMenu(open, { open = false }) {
+                    if (quality != null) {
+                        Text(
+                            quality,
+                            Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (missed) colors.error else colors.outline,
+                        )
+                    }
                     AppMenuItem({ Text(stringResource(Res.string.download_delete)) }, {
                         open = false
                         download.calls.onRemove(chapterId)
@@ -97,15 +121,9 @@ internal fun ChapterDownloadButton(chapterId: Long, download: RowDownload) {
             }
         }
 
-        DownloadState.Failed -> IconButton({
-            if (start !=
-                null
-            ) {
-                start(chapterId)
-            } else {
-                download.calls.onRemove(chapterId)
-            }
-        }, Modifier.size(RowButton)) {
+        DownloadState.Failed -> SaveButton({
+            if (start != null) start(chapterId) else download.calls.onRemove(chapterId)
+        }, choose, RowButton) {
             Icon(
                 Icons.Outlined.ErrorOutline,
                 stringResource(Res.string.try_again),

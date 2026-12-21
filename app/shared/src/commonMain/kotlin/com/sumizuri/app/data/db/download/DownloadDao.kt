@@ -15,7 +15,7 @@ interface DownloadDao {
     // Every download with the names it is shown by: the one being saved, then the ones still to do in the order they were asked for, then the saved ones by title and number.
     @Query(
         """
-        SELECT d.*, t.name AS titleName, c.name AS chapterName, c.number
+        SELECT d.*, t.name AS titleName, c.name AS chapterName, c.number, t.kind
         FROM download d JOIN chapter c ON c.id = d.chapterId JOIN title t ON t.id = d.titleId
         ORDER BY CASE d.state WHEN 1 THEN 0 WHEN 2 THEN 2 ELSE 1 END, CASE WHEN d.state = 2 THEN t.name END COLLATE NOCASE, d.queuedAt, c.number
         """,
@@ -61,9 +61,13 @@ interface DownloadDao {
     suspend fun setProgress(chapterId: Long, pages: Int, saved: Int, bytes: Long)
 
     @Query(
-        "UPDATE download SET state = 2, pages = :pages, saved = :pages, bytes = :bytes, error = NULL, finishedAt = :at WHERE chapterId = :chapterId",
+        "UPDATE download SET state = 2, pages = :pages, saved = :pages, bytes = :bytes, error = NULL, finishedAt = :at, savedAs = :savedAs WHERE chapterId = :chapterId",
     )
-    suspend fun setDone(chapterId: Long, pages: Int, bytes: Long, at: Long)
+    suspend fun setDone(chapterId: Long, pages: Int, bytes: Long, at: Long, savedAs: String? = null)
+
+    // Keeps what was picked for chapters that wait or failed. One being saved or saved already is left as it is.
+    @Query("UPDATE download SET wanted = :wanted WHERE state IN (0, 3) AND chapterId IN (:chapterIds)")
+    suspend fun setWanted(chapterIds: List<Long>, wanted: String)
 
     // Downloads that were being saved when the app last closed wait to be saved again.
     @Query("UPDATE download SET state = 0 WHERE state = 1")

@@ -35,6 +35,7 @@ import com.sumizuri.app.feature.title.DownloadCalls
 import com.sumizuri.app.feature.title.SelectionCallbacks
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.chapter_menu_more
+import com.sumizuri.app.shared.resources.download_choose_selected
 import com.sumizuri.app.shared.resources.download_delete_selected
 import com.sumizuri.app.shared.resources.download_selected
 import com.sumizuri.app.shared.resources.selection_all
@@ -118,6 +119,12 @@ internal fun SelectionBar(
                             AppMenuItem({ Text(stringResource(Res.string.download_selected)) }, {
                                 open = false
                                 start()
+                            })
+                        }
+                        downloads.onChooseSelected?.let { choose ->
+                            AppMenuItem({ Text(stringResource(Res.string.download_choose_selected)) }, {
+                                open = false
+                                choose()
                             })
                         }
                         AppMenuItem({ Text(stringResource(Res.string.download_delete_selected)) }, {

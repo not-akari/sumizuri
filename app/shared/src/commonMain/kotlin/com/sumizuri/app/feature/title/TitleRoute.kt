@@ -3,11 +3,14 @@ package com.sumizuri.app.feature.title
 import com.sumizuri.app.data.model.names
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.feature.downloads.EpisodeQualitySheet
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.repo.InstalledSource
 
@@ -19,6 +22,8 @@ fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit,
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val guard = rememberDuplicateGuard()
+    // The episodes whose quality is being chosen.
+    var choosing by remember { mutableStateOf<List<Long>?>(null) }
     val calls = remember(viewModel, onBack, onOpenChapter, onMigrate, onOpenComments, onEdit, onOpenFeed, guard) {
         TitleCallbacks(
             onBack = onBack,
@@ -63,8 +68,11 @@ fun TitleRoute(titleId: Long, onBack: () -> Unit, onOpenChapter: (Long) -> Unit,
                 onRemoveSelected = viewModel.chapters::onRemoveSelectedDownloads,
                 onDownloadAll = viewModel.chapters::onDownloadAll,
                 onRemoveAll = viewModel.chapters::onRemoveAllDownloads,
+                onChoose = { choosing = listOf(it) },
+                onChooseSelected = { choosing = viewModel.chapters.pickedToSave() },
             ),
         )
     }
     TitleScreen(state, calls)
+    choosing?.let { ids -> EpisodeQualitySheet(ids, { choosing = null }, viewModel.chapters::onClearSelection) }
 }
