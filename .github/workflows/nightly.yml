@@ -1,7 +1,9 @@
 name: Nightly
 
-# Once a night, when main changed since the last nightly, builds the debug phone and TV apps and puts them on a release of Sumizuri/nightly. They install as apps of their own beside the release ones, update only from that repo, and never show in the releases of this repo. It can also be run by hand, which builds even when main did not change.
+# Builds the debug phone and TV apps and puts them on a release of Sumizuri/nightly. It runs after each merge and once a night, and builds only when main changed since the last nightly and no pull request is left open, so a row of merges makes one build. Drafts and Dependabot updates do not count as open. A run by hand builds anyway, to test while pull requests are open. The apps install beside the release ones, update only from that repo, and never show in the releases of this repo.
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "23 3 * * *"
   workflow_dispatch:
@@ -10,8 +12,10 @@ concurrency:
   group: nightly
   cancel-in-progress: false
 
+# The run reads the repo and its open pull requests, and writes only to the nightly repo, through its own token.
 permissions:
   contents: read
+  pull-requests: read
 
 # The keys of the build, from the settings of the repo, as a secret or a variable.
 env:
@@ -32,7 +36,7 @@ jobs:
         with:
           submodules: true
           fetch-depth: 0
-      - name: Check whether main changed
+      - name: Check whether main changed and no pull request is open
         id: pick
         uses: actions/github-script@v9
         env:
@@ -41,6 +45,7 @@ jobs:
           script: |
             const picked = await require("./scripts/nightly.js").pick({
               github, core, ...context.repo, sha: context.sha, run: context.runNumber, force: process.env.FORCE === "true",
+              merged: context.payload.head_commit?.message,
             });
             for (const [name, value] of Object.entries(picked)) core.setOutput(name, value ?? "");
       - uses: ./.github/actions/setup
