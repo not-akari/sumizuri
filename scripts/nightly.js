@@ -64,7 +64,7 @@ async function publish({ github, core, owner, repo, sha, version, last }) {
     changes = "";
   }
   const body = [
-    "A debug build of main, made every night when main changed. It installs as its own app beside the release one and updates only from here.",
+    "A debug build of main, made after pull requests are merged and none are left open. It installs as its own app beside the release one and updates only from here.",
     changes ? `## ${heading}\n\n${changes.replace(/^## /gm, "### ")}` : "",
     `Built from ${owner}/${repo}@${sha}`,
   ].filter(Boolean).join("\n\n");
