@@ -1,5 +1,7 @@
 package com.sumizuri.app.feature.title
 
+import com.sumizuri.app.data.db.download.DownloadState
+import com.sumizuri.app.data.db.download.status
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.library.LibraryRepository
@@ -55,6 +57,15 @@ class TitleChapterActions internal constructor(
             downloads.queue(listId.value, ordered)
             onClearSelection()
         }
+    }
+
+    // The picked episodes that can still be saved in a quality of choice, in the order they are watched.
+    fun pickedToSave(): List<Long> {
+        val now = state()
+        val settled = setOf(DownloadState.Running, DownloadState.Done)
+        return now.ordered
+            .map { it.id }
+            .filter { it in look.value.selected && now.downloads[it]?.status !in settled }
     }
 
     fun onRemoveSelectedDownloads() {

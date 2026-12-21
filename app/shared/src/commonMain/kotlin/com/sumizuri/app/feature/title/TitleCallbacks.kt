@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.title
 import com.sumizuri.app.data.model.ChapterFilter
 import com.sumizuri.app.data.model.ChapterSort
 import com.sumizuri.app.data.model.Facet
+import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.comments.CommentsTarget
 import com.sumizuri.app.source.model.CastMember
 
@@ -70,7 +71,7 @@ data class TitleCallbacks(
     val downloads: DownloadCalls? = null,
 )
 
-// What the page can ask of the saving of chapters: one chapter, the picked ones, or all or the unread ones of the title, and taking them off the device again. The ones that start a download are null while the source cannot be reached.
+// What the page can ask of the saving of chapters: one chapter, the picked ones, or all or the unread ones of the title, and taking them off the device again. The ones that start a download are null while the source cannot be reached, and only a video has a quality to choose.
 data class DownloadCalls(
     val onDownload: ((Long) -> Unit)?,
     val onRemove: (Long) -> Unit,
@@ -78,11 +79,16 @@ data class DownloadCalls(
     val onRemoveSelected: () -> Unit,
     val onDownloadAll: ((unreadOnly: Boolean) -> Unit)?,
     val onRemoveAll: () -> Unit,
+    val onChoose: ((Long) -> Unit)? = null,
+    val onChooseSelected: (() -> Unit)? = null,
 )
 
 // The calls that fit the page as it is. A title whose chapters cannot be saved has no downloads. A title whose source cannot be reached loses the calls that need the source: only its saved chapters open, and saved ones can still be taken off the device.
 fun TitleCallbacks.fitting(state: TitleState): TitleCallbacks {
-    val saving = downloads?.takeIf { state.canDownload }
+    val video = state.title?.kind == Kind.Anime
+    val saving = downloads?.takeIf { state.canDownload }?.let {
+        if (video) it else it.copy(onChoose = null, onChooseSelected = null)
+    }
     if (state.readable) return copy(downloads = saving)
     val saved = state.savedIds
     return copy(
@@ -90,6 +96,12 @@ fun TitleCallbacks.fitting(state: TitleState): TitleCallbacks {
         onSolve = {},
         onContinue = { id -> if (id in saved) onContinue(id) },
         chapters = chapters.copy(onOpen = { id -> if (id in saved) chapters.onOpen(id) }),
-        downloads = saving?.copy(onDownload = null, onDownloadSelected = null, onDownloadAll = null),
+        downloads = saving?.copy(
+            onDownload = null,
+            onDownloadSelected = null,
+            onDownloadAll = null,
+            onChoose = null,
+            onChooseSelected = null,
+        ),
     )
 }

@@ -26,8 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +41,7 @@ import com.sumizuri.app.data.db.download.DownloadRow
 import com.sumizuri.app.data.db.download.DownloadState
 import com.sumizuri.app.data.db.download.progress
 import com.sumizuri.app.data.db.download.status
+import com.sumizuri.app.data.download.EpisodeWish
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.storage.places.PlaceKind
 import com.sumizuri.app.feature.settings.data.rememberPlaceFacts
@@ -91,6 +94,8 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOptions: () -
     val queue = byState[DownloadState.Running].orEmpty() + byState[DownloadState.Queued].orEmpty()
     val failed = byState[DownloadState.Failed].orEmpty()
     val saved = byState[DownloadState.Done].orEmpty()
+    // The failed episode whose quality is being chosen.
+    var choosing by remember { mutableStateOf<Long?>(null) }
     val remove: (DownloadRow) -> Unit = { row -> scope.launch { downloads.remove(listOf(row.download.chapterId)) } }
     ReadableColumn {
         HidingBarFrame(top = {
@@ -136,7 +141,12 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOptions: () -
                 if (failed.isNotEmpty()) {
                     item { AppSectionLabel(Res.string.download_failed_section) }
                     items(failed, key = { "f${it.download.chapterId}" }) { row ->
-                        DownloadCard(row, onRetry = { scope.launch { downloads.queue(row.download.titleId, listOf(row.download.chapterId)) } }, onRemove = { remove(row) })
+                        DownloadCard(
+                            row,
+                            onRetry = { scope.launch { downloads.queue(row.download.titleId, listOf(row.download.chapterId)) } },
+                            onChoose = if (row.kind == Kind.Anime.code) ({ choosing = row.download.chapterId }) else null,
+                            onRemove = { remove(row) },
+                        )
                     }
                 }
                 if (saved.isNotEmpty()) {
@@ -146,15 +156,22 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOptions: () -
             }
         }
     }
+    choosing?.let { id -> EpisodeQualitySheet(listOf(id), { choosing = null }) }
 }
 
-// One chapter: its title and name, how far it is or why it failed, and the button that takes it out, which stops one on the way and deletes one that is saved or failed.
+// One chapter: its title and name, how far it is or why it failed, and the button that takes it out, which stops one on the way and deletes one that is saved or failed. Holding the retry of an episode chooses its quality first.
 @Composable
-private fun DownloadCard(row: DownloadRow, onRetry: (() -> Unit)? = null, onRemove: () -> Unit) {
+private fun DownloadCard(
+    row: DownloadRow,
+    onRetry: (() -> Unit)? = null,
+    onChoose: (() -> Unit)? = null,
+    onRemove: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val download = row.download
     val state = download.status
     val waiting = state == DownloadState.Queued || state == DownloadState.Running
+    val picked = remember(download.wanted) { EpisodeWish.read(download.wanted)?.quality }
     AppCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(
@@ -182,14 +199,18 @@ private fun DownloadCard(row: DownloadRow, onRetry: (() -> Unit)? = null, onRemo
                         Text("${download.saved} / ${download.pages}", style = MaterialTheme.typography.bodySmall, color = colors.outline)
                     }
 
-                    DownloadState.Queued -> Text(stringResource(Res.string.download_waiting), style = MaterialTheme.typography.bodySmall, color = colors.outline)
+                    DownloadState.Queued -> Text(listOfNotNull(stringResource(Res.string.download_waiting), picked).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.outline)
 
                     DownloadState.Failed -> Text(download.error.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.error, maxLines = 3, overflow = TextOverflow.Ellipsis)
 
-                    DownloadState.Done -> Text("${pluralStringResource(Res.plurals.download_pages, download.pages, download.pages)} · ${byteSizeText(download.bytes)}", style = MaterialTheme.typography.bodySmall, color = colors.outline)
+                    DownloadState.Done -> {
+                        // An episode has no pages to count, so it says what it was saved in.
+                        val what = savedQualityText(download) ?: pluralStringResource(Res.plurals.download_pages, download.pages, download.pages)
+                        Text("$what · ${byteSizeText(download.bytes)}", style = MaterialTheme.typography.bodySmall, color = colors.outline)
+                    }
                 }
             }
-            if (onRetry != null) IconButton(onRetry) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.try_again)) }
+            if (onRetry != null) SaveButton(onRetry, onChoose, 48.dp) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.try_again)) }
             IconButton(onRemove) {
                 Icon(if (waiting) Icons.Outlined.Close else Icons.Outlined.DeleteOutline, stringResource(if (waiting) Res.string.download_cancel else Res.string.download_delete))
             }

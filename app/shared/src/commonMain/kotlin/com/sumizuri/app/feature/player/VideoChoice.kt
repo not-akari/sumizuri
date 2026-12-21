@@ -11,9 +11,13 @@ object VideoChoice {
     private val dub = Regex("(^|[^a-z])dub(bed)?($|[^a-z])", RegexOption.IGNORE_CASE)
     private val sub = Regex("(^|[^a-z])(soft|hard)?sub(bed)?($|[^a-z])", RegexOption.IGNORE_CASE)
 
-    fun isDub(video: SourceVideo): Boolean = dub.containsMatchIn(video.quality.orEmpty())
+    fun isDub(video: SourceVideo): Boolean = saysDub(video.quality)
 
-    fun isSub(video: SourceVideo): Boolean = sub.containsMatchIn(video.quality.orEmpty())
+    fun isSub(video: SourceVideo): Boolean = saysSub(video.quality)
+
+    fun saysDub(label: String?): Boolean = dub.containsMatchIn(label.orEmpty())
+
+    fun saysSub(label: String?): Boolean = sub.containsMatchIn(label.orEmpty())
 
     // A quality label without the word that says sub or dub, such as 1080p for 1080p Dub, or the label as it was when nothing else is left.
     fun withoutVersion(label: String?): String? {

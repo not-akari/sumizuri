@@ -22,12 +22,10 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.download_err_kind
 import com.sumizuri.app.shared.resources.download_err_no_pages
 import com.sumizuri.app.shared.resources.download_err_page
-import com.sumizuri.app.shared.resources.download_err_source
 import com.sumizuri.app.shared.resources.download_save_failed
 import com.sumizuri.app.shared.resources.download_saved_quality
 import com.sumizuri.app.shared.resources.download_saved_sound
 import com.sumizuri.app.source.SourceManager
-import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.model.PictureHeaders
 import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourcePage
@@ -72,7 +70,7 @@ private const val NetworkCheckMs = 30_000L
 internal const val ProgressEveryMs = 500L
 
 // Why a chapter could not be saved, in words for the page of downloads.
-class DownloadProblem(message: String) : Exception(message)
+class DownloadProblem(message: String, val challengeUrl: String? = null) : Exception(message)
 
 // Whether the chapters of a title can be saved to the device. Files that are on the device already need no saving.
 fun canBeSaved(kind: Kind, sourceId: String?): Boolean = !LocalSources.isLocal(sourceId)
@@ -126,8 +124,8 @@ class Downloader(
         }
     }
 
-    // Puts chapters of a title in the queue, in the order given. A chapter saved or waiting already is left as it is, and one that failed is asked for again.
-    suspend fun queue(titleId: Long, chapterIds: List<Long>) {
+    // Puts chapters of a title in the queue, in the order given. A chapter saved or waiting already is left as it is, and one that failed is asked for again. A wish says which video of an episode to save.
+    suspend fun queue(titleId: Long, chapterIds: List<Long>, wish: EpisodeWish? = null) {
         if (chapterIds.isEmpty()) return
         val now = nowMillis()
         val known = db.downloads().getMany(chapterIds).mapTo(HashSet()) { it.chapterId }
@@ -137,11 +135,12 @@ class Downloader(
                     id,
                     titleId,
                     DownloadState.Queued.code,
-                    queuedAt =
-                    now + index,
+                    queuedAt = now + index,
+                    wanted = wish?.text(),
                 )
             },
         )
+        if (wish != null) db.downloads().setWanted(chapterIds, wish.text())
         db.downloads().requeueFailed(chapterIds, now)
         wake.trySend(Unit)
     }
@@ -272,17 +271,14 @@ class Downloader(
         db.downloads().setState(item.chapterId, DownloadState.Running.code)
         try {
             if (!canBeSaved(place.kind, place.sourceId)) throw DownloadProblem(getString(Res.string.download_err_kind))
-            val installed = sources.find(place.sourceId)?.takeIf { it.enabled }
-                ?: throw DownloadProblem(getString(Res.string.download_err_source))
-            val source = when (val opened = manager.open(installed)) {
-                is SourceResult.Err -> throw DownloadProblem(opened.error.message)
-                is SourceResult.Ok -> opened.value
-            }
+            val installed = sources.toSaveFrom(place)
+            val source = manager.opened(installed)
             if (place.kind == Kind.Anime) return episodes.save(item, place, source)
-            val pages = when (val got = source.pages(SourceChapter(url = place.url, title = ""))) {
-                is SourceResult.Err -> throw DownloadProblem(got.error.message)
-                is SourceResult.Ok -> got.value
-            }.sortedBy { it.index }.filter { it.imageUrl != null || !it.text.isNullOrBlank() }
+            val pages = source
+                .pages(SourceChapter(url = place.url, title = ""))
+                .orProblem()
+                .sortedBy { it.index }
+                .filter { it.imageUrl != null || !it.text.isNullOrBlank() }
             if (pages.isEmpty()) throw DownloadProblem(getString(Res.string.download_err_no_pages))
             val headers = pictureHeaders(installed, pages.firstNotNullOfOrNull { it.imageUrl })
             val part = withContext(Dispatchers.IO) { files.begin(place.titleId, place.id) }

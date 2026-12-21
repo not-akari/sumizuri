@@ -18,6 +18,7 @@ import com.sumizuri.app.data.db.buildDatabase
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.DownloadFiles
 import com.sumizuri.app.data.download.Downloader
+import com.sumizuri.app.data.download.EpisodeChoices
 import com.sumizuri.app.data.download.SavedChapterMoves
 import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.CategoryRepository
@@ -181,6 +182,7 @@ class AppContainer(
     val migration = TitleMigration(database, library, reading, focus, carry, savedMoves)
     val migrationPrefs = MigrationPrefsRepository(settings)
     val playerPrefs = PlayerPrefsRepository(database)
+    val episodeChoices = EpisodeChoices(database, library, sources, manager, playerPrefs, downloads, work)
     val migrations = MigrationSession(library, sources, manager, migration, migrationPrefs)
     val controls = ControlsRepository(database)
     val libraryPrefs = LibraryPrefsRepository(database)

@@ -2019,6 +2019,17 @@
     <string name="download_delete">Delete download</string>
     <string name="download_retry_all">Retry failed downloads</string>
     <string name="download_selected">Download</string>
+    <string name="download_choose">Choose quality</string>
+    <string name="download_choose_selected">Download, choose quality</string>
+    <plurals name="download_choose_many">
+        <item quantity="one">For %1$d episode. The list is from %2$s.</item>
+        <item quantity="other">For %1$d episodes. The list is from %2$s, the others are saved in the nearest quality they have.</item>
+    </plurals>
+    <string name="download_choose_none">These episodes are downloaded already.</string>
+    <string name="download_looking">Looking for videos…</string>
+    <string name="download_saved_as">Saved in %1$s</string>
+    <string name="download_saved_instead">Saved in %1$s, %2$s wasn't available</string>
+    <string name="download_saved_missed">%1$s wasn't available</string>
     <string name="download_delete_selected">Delete downloads</string>
     <string name="download_unread">Download unread</string>
     <string name="download_all">Download all</string>
@@ -2032,7 +2043,7 @@
     <string name="download_failed_section">Failed</string>
     <string name="download_saved_section">Downloaded</string>
     <string name="download_summary">%1$d in queue · %2$d downloaded · %3$s</string>
-    <string name="download_empty">Nothing downloaded yet. Tap the download button on a chapter to read it offline.</string>
+    <string name="download_empty">Nothing downloaded yet. Tap the download button on a chapter to read it offline. Hold it on an episode to choose the quality.</string>
     <plurals name="download_pages">
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
