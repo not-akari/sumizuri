@@ -115,6 +115,7 @@ import com.sumizuri.app.ui.kit.image.PageImages
 import com.sumizuri.app.ui.kit.image.coverImageLoader
 import com.sumizuri.app.ui.kit.image.pageImageLoader
 import com.sumizuri.app.ui.kit.input.SearchFocus
+import com.sumizuri.app.ui.kit.input.closesKeyboard
 import com.sumizuri.app.ui.kit.scroll.ScrollTops
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
 import com.sumizuri.app.ui.language.applyAppLanguage
@@ -323,7 +324,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                     val onboardingCovers = remember { mutableStateOf(false) }
                     CompositionLocalProvider(LocalBackdropSlot provides rootSlot) {
                     Box(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize().ambientBackground(rootSlot).reportActivity().appShortcuts { shortcut -> locked != false || onShortcut(shortcut) }) {
+                    Column(Modifier.fillMaxSize().ambientBackground(rootSlot).reportActivity().closesKeyboard().appShortcuts { shortcut -> locked != false || onShortcut(shortcut) }) {
                         windowBar?.let { bar -> Box(Modifier.onSizeChanged { opening.barHeight = it.height }) { bar() } }
                         if (locked == false) {
                             Surface(Modifier.weight(1f).fillMaxWidth().openingRise(opening), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
