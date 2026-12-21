@@ -86,6 +86,8 @@ class SourceBrowseActions(
     val onImport: (List<PickedFile>) -> Unit,
     // Lays the entries out another way, for every source.
     val onStyle: (BrowseStyle) -> Unit,
+    // Shows or hides the tags of the entries in the grid and the rows, for every source.
+    val onTags: (Boolean) -> Unit,
     // Removes the source, asking first when titles in the library came from it.
     val onRemove: () -> Unit,
     val onConfirmRemove: () -> Unit,

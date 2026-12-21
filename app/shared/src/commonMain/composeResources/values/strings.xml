@@ -985,6 +985,7 @@
     <string name="shelf_style_grid">Grid</string>
     <string name="shelf_style_list">List</string>
     <string name="shelf_style_cards">Cards</string>
+    <string name="browse_show_tags">Show tags</string>
     <string name="display_gap">Cover spacing</string>
     <string name="display_panorama">Wide tile aspect ratio</string>
     <string name="display_list_cover">List cover size</string>
