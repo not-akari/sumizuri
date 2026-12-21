@@ -95,6 +95,15 @@ object AppLog {
         (listOf(sink) + extraSinks.value).forEach { quietly { it.clear() } }
     }
 
+    // Takes the lines out of the memory of this run and leaves what is saved, as when a profile with a PIN is left.
+    fun forget() {
+        withRing {
+            ring.clear()
+            debugRing.clear()
+        }
+        publishNow()
+    }
+
     // The lines as text, only the last ones when a number is given. Each starts with the date and time it was written, as lines of earlier runs can be days apart.
     fun text(last: Int = MaxLines + MaxDebugLines): String = withRing { merged().takeLast(last) }.joinToString("\n") {
         "${Instant.fromEpochMilliseconds(it.time)} ${it.level.letter} ${it.tag} ${it.message}"

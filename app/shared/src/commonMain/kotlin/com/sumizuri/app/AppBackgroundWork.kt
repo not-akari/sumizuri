@@ -75,7 +75,7 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
             if (ran && UpdatePlatform.noticeFromApp &&
                 container.settings.flag(SettingKey.UpdateNotify, true).first()
             ) {
-                UpdatePlatform.showNews(container.sync.lastNews())
+                UpdatePlatform.showNews(container.sync.lastNews(), hideNames = container.lock.hidesNames)
             }
             delay(DueLookEveryMs.milliseconds)
         }

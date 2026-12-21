@@ -6,6 +6,7 @@ import com.sumizuri.app.data.account.SyncAccountStore
 import com.sumizuri.app.data.nearby.NearbyHub
 import com.sumizuri.app.data.nearby.NearbyStore
 import com.sumizuri.app.data.net.Network
+import com.sumizuri.app.data.sync.UpdatePlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,7 +36,10 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
 
     // The sync account, one for the whole app, shared by the profile page and the sync page so both always agree. It comes before the first container, which is given it.
     val syncAccounts: SyncAccountStore by lazy { SyncAccountStore(registry.syncFile) }
-    private val mutable = MutableStateFlow(opened(registry.fileOf(registry.state.value.active)))
+
+    // The PINs that keep others out of a profile. They come before the first container too, which starts locked when its profile has one.
+    val pins: ProfilePins by lazy { ProfilePins(registry.pinsFile) }
+    private val mutable = MutableStateFlow(opened(registry.state.value.active))
     val container: StateFlow<AppContainer> = mutable
     val state: StateFlow<RegistryState> = registry.state
 
@@ -44,9 +48,13 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
         NearbyHub(NearbyStore(registry.nearbyFile), container) { registry.state.value.active.name }
     }
 
-    // A container gets the sync account of the app, since one account serves every profile.
-    private fun opened(file: Path): AppContainer = open(file).also { it.librarySync.accounts = syncAccounts }
+    // A container gets the sync account of the app, since one account serves every profile, and the lock of its own profile.
+    private fun opened(profile: Profile): AppContainer = open(registry.fileOf(profile)).also {
+        it.librarySync.accounts = syncAccounts
+        it.lock.profile = ProfileLock(profile.id, pins)
+    }
 
+    // Opens another profile. One with a PIN opens locked, however it was asked for, and the one left is locked again too, as its lock ends with it.
     fun switchTo(id: Long) {
         scope.launch {
             lock.withLock {
@@ -55,7 +63,10 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
                 if (target.id == now.activeId) return@withLock
                 val old = mutable.value
                 registry.setActive(id)
-                mutable.value = opened(registry.fileOf(target))
+                mutable.value = opened(target)
+                // The notices are about titles of the profile that was left, and so are the lines of the log.
+                UpdatePlatform.clearNews()
+                if (pins.has(now.activeId)) AppLog.forget()
                 AppLog.info("profile", "switched to ${target.name}")
                 delay(LetGoMs.milliseconds)
                 old.close()
@@ -72,7 +83,7 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
 
     private suspend fun makeProfile(name: String, avatar: String?): Profile? = lock.withLock {
         val now = registry.state.value
-        val file = profileFileName(name, now.profiles.mapNotNull { it.file })
+        val file = registry.fileNameFor(name, now.profiles)
         try {
             cloneWithoutLibrary(registry.fileOf(now.active), registry.profilesFolder / file)
         } catch (error: Throwable) {
@@ -82,12 +93,13 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
         registry.add(name, avatar, file)
     }
 
-    // Removes a profile that is not open, with its file and its picture. Gives false for the one that is open or the only one.
+    // Removes a profile that is not open, with its library, its downloads, its PIN and its picture. Gives false for the one that is open or the only one.
     suspend fun delete(id: Long): Boolean = lock.withLock {
         if (registry.state.value.activeId == id) return@withLock false
         val doomed = registry.remove(id) ?: return@withLock false
         registry.deleteFiles(doomed)
         registry.deleteAvatar(doomed.avatar)
+        pins.remove(doomed.id)
         AppLog.info("profile", "deleted ${doomed.name}")
         true
     }

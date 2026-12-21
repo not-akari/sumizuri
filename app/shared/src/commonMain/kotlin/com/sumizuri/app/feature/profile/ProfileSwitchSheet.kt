@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,12 +29,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.data.profile.Profile
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.profile_active
 import com.sumizuri.app.shared.resources.profile_edit
 import com.sumizuri.app.shared.resources.profile_new
 import com.sumizuri.app.shared.resources.profile_not_found
+import com.sumizuri.app.shared.resources.profile_pin_locked
 import com.sumizuri.app.shared.resources.profile_search_hint
 import com.sumizuri.app.shared.resources.profile_switch
 import com.sumizuri.app.ui.kit.card.AppListRow
@@ -81,6 +85,8 @@ internal fun ProfileSwitchSheet(
 @Composable
 private fun ProfileCard(profile: Profile, isActive: Boolean, onPick: () -> Unit, onEdit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val pins by LocalProfiles.current.pins.kept
+        .collectAsStateWithLifecycle()
     Surface(
         onPick,
         Modifier.fillMaxWidth(),
@@ -115,6 +121,14 @@ private fun ProfileCard(profile: Profile, isActive: Boolean, onPick: () -> Unit,
                         )
                     }
                 }
+            }
+            if (pins.containsKey(profile.id)) {
+                Icon(
+                    Icons.Outlined.Lock,
+                    stringResource(Res.string.profile_pin_locked),
+                    Modifier.size(18.dp),
+                    tint = colors.onSurfaceVariant,
+                )
             }
             IconButton(onEdit) {
                 Icon(Icons.Outlined.Edit, stringResource(Res.string.profile_edit), tint = colors.onSurfaceVariant)

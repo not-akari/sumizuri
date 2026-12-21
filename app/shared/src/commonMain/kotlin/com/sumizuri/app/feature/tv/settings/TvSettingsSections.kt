@@ -32,6 +32,7 @@ import com.sumizuri.app.feature.tv.onboarding.WatchingRows
 import com.sumizuri.app.feature.tv.profile.TvPanel
 import com.sumizuri.app.feature.tv.profile.WhoAsked
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.profile_pin
 import com.sumizuri.app.shared.resources.settings_about
 import com.sumizuri.app.shared.resources.settings_logs
 import com.sumizuri.app.shared.resources.settings_mode
@@ -155,6 +156,7 @@ private fun AccountRows(first: FocusRequester, onPanel: (TvPanel) -> Unit, onOpe
         { onPanel(TvPanel.Sync) },
         Modifier.focusRequester(first),
     )
+    TvLinkRow(stringResource(Res.string.profile_pin), null, { onPanel(TvPanel.Pin) })
     TvLinkRow(stringResource(Res.string.tv_library_phone), stringResource(Res.string.tv_profile_phone_value), {
         onPanel(TvPanel.Phone)
     })

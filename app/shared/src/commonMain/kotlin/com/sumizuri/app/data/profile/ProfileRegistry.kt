@@ -48,6 +48,9 @@ class ProfileRegistry(
     // The devices this one paired with for nearby sync, which belong to the device and not to one profile.
     val nearbyFile: Path = folder / "nearby.json"
 
+    // The PINs of the profiles, kept out of their libraries so no backup and no sync ever holds one.
+    val pinsFile: Path = folder / "profile-pins.json"
+
     private val mutable = MutableStateFlow(load())
     val state: StateFlow<RegistryState> = mutable
 
@@ -86,16 +89,18 @@ class ProfileRegistry(
     // The file a profile keeps its library in.
     fun fileOf(profile: Profile): Path = profile.file?.let { profilesFolder / it } ?: legacyFile
 
-    // Gives a profile the file name its name asks for. The file of the profile that is open cannot be renamed, so that waits for the next start.
+    // Gives a profile the file name its name asks for, with its downloads and all else that is kept under it. The files of the profile that is open cannot be renamed, so that waits for the next start.
     private fun settleFile(profile: Profile, all: List<Profile>): Profile {
         val file = profile.file ?: return profile
-        val wanted = profileFileName(profile.name, all.filter { it.id != profile.id }.mapNotNull { it.file })
+        val wanted = fileNameFor(profile.name, all.filter { it.id != profile.id }, file)
         if (wanted == file || !system.exists(profilesFolder / file)) return profile
-        return runCatching {
-            system.atomicMove(profilesFolder / file, profilesFolder / wanted)
-            profile.copy(file = wanted)
-        }.getOrDefault(profile)
+        val moved = moveProfileFiles(profilesFolder / file, profilesFolder / wanted, system)
+        return if (moved) profile.copy(file = wanted) else profile
     }
+
+    // A file name for a profile that no other profile uses and under which nothing of a deleted one is left.
+    fun fileNameFor(name: String, others: List<Profile>, own: String? = null): String =
+        profileFileName(name, others.mapNotNull { it.file } + leftoverFileNames(profilesFolder, own, system))
 
     private fun change(edit: (RegistryState) -> RegistryState) {
         val next = edit(mutable.value)
@@ -154,9 +159,6 @@ class ProfileRegistry(
         if (target.parent == avatarsFolder) quietly { system.delete(target) }
     }
 
-    // Removes the file of a profile, with the journal beside it. The first profile has the file the app had before profiles.
-    fun deleteFiles(profile: Profile) {
-        val file = fileOf(profile)
-        for (suffix in listOf("", "-wal", "-shm")) quietly { system.delete(file.parent!! / (file.name + suffix)) }
-    }
+    // Removes the files of a profile that was taken off the list. The first profile has the file the app had before profiles.
+    fun deleteFiles(profile: Profile) = deleteProfileFiles(fileOf(profile), system)
 }

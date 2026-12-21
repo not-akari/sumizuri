@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,8 @@ import com.sumizuri.app.shared.resources.profile_name_hint
 import com.sumizuri.app.shared.resources.profile_new
 import com.sumizuri.app.shared.resources.profile_new_hint
 import com.sumizuri.app.shared.resources.profile_photo_failed
+import com.sumizuri.app.shared.resources.profile_pin
+import com.sumizuri.app.shared.resources.profile_pin_set_hint
 import com.sumizuri.app.shared.resources.profile_remove_photo
 import com.sumizuri.app.shared.resources.profile_save
 import com.sumizuri.app.ui.kit.art.InkButton
@@ -240,6 +243,15 @@ internal fun ProfileFormSheet(profile: Profile?, isActive: Boolean, calls: Profi
                     onClick = { confirming = true },
                 )
             } else if (profile != null) {
+                AppListRow(
+                    stringResource(Res.string.profile_pin),
+                    subtitle = stringResource(Res.string.profile_pin_set_hint),
+                    leading = { Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.primary) },
+                    onClick = {
+                        onDismiss()
+                        calls.onOpenPin()
+                    },
+                )
                 Text(
                     stringResource(Res.string.profile_delete_switch_first),
                     Modifier.fillMaxWidth(),

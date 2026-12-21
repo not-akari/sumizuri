@@ -33,6 +33,8 @@ data class ShownBlock(val block: ProfileBlock, val view: BlockView, val title: S
 // What the page can ask for. A picture is the bytes of a file the person chose, which is cut to a square before it is kept.
 class ProfileCalls(
     val onOpenSettings: () -> Unit,
+    // Opens the page where the open profile gets its PIN.
+    val onOpenPin: () -> Unit,
     val onOpenSync: () -> Unit,
     val onOpenTrackers: () -> Unit,
     val onOpenLists: () -> Unit,

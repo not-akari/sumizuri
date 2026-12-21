@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.FastForward
 import androidx.compose.material.icons.outlined.FiberNew
 import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.HorizontalSplit
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.NotStarted
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
+import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PrivacyTip
@@ -72,6 +74,7 @@ import com.sumizuri.app.shared.resources.download_new_limit
 import com.sumizuri.app.shared.resources.download_new_started
 import com.sumizuri.app.shared.resources.download_pages_at_once
 import com.sumizuri.app.shared.resources.download_pause
+import com.sumizuri.app.shared.resources.download_place
 import com.sumizuri.app.shared.resources.download_wifi_only
 import com.sumizuri.app.shared.resources.incognito_mode
 import com.sumizuri.app.shared.resources.lock_after
@@ -79,6 +82,7 @@ import com.sumizuri.app.shared.resources.lock_on
 import com.sumizuri.app.shared.resources.opening_style
 import com.sumizuri.app.shared.resources.page_motion
 import com.sumizuri.app.shared.resources.page_stagger
+import com.sumizuri.app.shared.resources.profile_pin
 import com.sumizuri.app.shared.resources.reader_skip_filtered
 import com.sumizuri.app.shared.resources.reader_skip_read
 import com.sumizuri.app.shared.resources.scroll_arrow
@@ -230,6 +234,10 @@ fun settingIconOf(title: StringResource): ImageVector? = rowSettingIconOf(title)
 
     // Security
     Res.string.lock_on -> Icons.Outlined.Lock
+
+    Res.string.profile_pin -> Icons.Outlined.Password
+
+    Res.string.download_place -> Icons.Outlined.Folder
 
     Res.string.lock_after -> Icons.Outlined.Timer
 

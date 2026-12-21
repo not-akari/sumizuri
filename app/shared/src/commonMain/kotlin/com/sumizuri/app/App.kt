@@ -64,6 +64,7 @@ import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.appupdate.AppUpdateNotices
 import com.sumizuri.app.feature.library.continueChapterOf
 import com.sumizuri.app.feature.onboarding.OnboardingScreen
+import com.sumizuri.app.feature.profile.ProfileLockScreen
 import com.sumizuri.app.feature.tv.onboarding.TvOnboardingScreen
 import com.sumizuri.app.ui.kit.page.SystemBarsFollower
 import com.sumizuri.app.ui.tv.LocalTv
@@ -121,6 +122,7 @@ import com.sumizuri.app.ui.motion.LocalPageMotion
 import com.sumizuri.app.ui.motion.LocalStagger
 import com.sumizuri.app.ui.motion.rememberMotionShift
 import com.sumizuri.app.ui.security.AppGuard
+import com.sumizuri.app.ui.security.closed
 import com.sumizuri.app.ui.theme.LocalCompactLists
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import com.sumizuri.app.ui.theme.SumizuriTheme
@@ -309,7 +311,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                         SumizuriTheme(themeMode, theme, oled, oledGlow) {
                     val tabMs = pageMotion.pageMs()
                     val shift = rememberMotionShift()
-                    val locked by container.lock.locked.collectAsStateWithLifecycle()
+                    val locked = container.lock.closed()
                     // The splash screen of the phone stays until the lock or the first page has drawn.
                     val ready = locked == true || (locked == false && place.restored && onboardingDone != null)
                     StartShown(ready, theme, themeMode, oled, oledGlow)
@@ -379,7 +381,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                             }
                         }
                         // While locked the lock takes the place of the app, dialogs and all, under the bar of the window so the window can still be moved and closed.
-                        AppGuard(container.lock, container.reading)
+                        AppGuard(container.lock, container.reading) { ProfileLockScreen(it) }
                     }
                     OpeningCover(opening, ready)
                     }

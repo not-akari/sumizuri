@@ -115,6 +115,8 @@ class Downloader(
         scope.launch(Dispatchers.IO) {
             delay(StartQuietMs.milliseconds)
             db.downloads().requeueRunning()
+            val back = files.takeBack(db.downloads().done())
+            if (back > 0) AppLog.info(Tag, "took back $back saved chapters from before a rename")
             sweep()
             work()
         }

@@ -1,7 +1,7 @@
 package com.sumizuri.app.data.nearby
 
 import com.sumizuri.app.core.quietly
-import com.sumizuri.app.data.account.DeviceSecret
+import com.sumizuri.app.data.account.SealedFile
 import com.sumizuri.sync.core.DeviceType
 import com.sumizuri.sync.core.SyncCrypto
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,11 +10,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import okio.FileSystem
 import okio.Path
 
 // A device this one paired with: who it is, the secret only the two hold, where it was last heard, and how the last sync with it went.
@@ -42,11 +37,9 @@ data class PairedDevice(
 @Serializable
 data class NearbyBook(val selfId: String = "", val devices: List<PairedDevice> = emptyList(), val auto: Boolean = true)
 
-// The field of a sealed file.
-private const val SealedField = "sealed"
-
-// Keeps the book in a small file beside the profiles, since pairing belongs to the device and not to one profile. Where the system can, it is sealed with a key of the system, as the secrets of the pairings are in it.
-class NearbyStore(private val file: Path, private val system: FileSystem = FileSystem.SYSTEM) {
+// Keeps the book in a small file beside the profiles, since pairing belongs to the device and not to one profile. It is sealed where the system can, as the secrets of the pairings are in it.
+class NearbyStore(path: Path) {
+    private val file = SealedFile(path)
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -75,24 +68,10 @@ class NearbyStore(private val file: Path, private val system: FileSystem = FileS
         return made
     }
 
-    private fun load(): NearbyBook? = runCatching {
-        if (!system.exists(file)) return null
-        val text = system.read(file) { readUtf8() }
-        val sealed = (json.parseToJsonElement(text) as? JsonObject)?.get(SealedField)?.jsonPrimitive?.content
-        val plain = if (sealed != null) DeviceSecret.open(SyncCrypto.fromBase64(sealed))?.decodeToString() else text
-        plain?.let { json.decodeFromString(NearbyBook.serializer(), it) }
-    }.getOrNull()
+    private fun load(): NearbyBook? =
+        runCatching { file.read()?.let { json.decodeFromString(NearbyBook.serializer(), it) } }.getOrNull()
 
-    private fun write(book: NearbyBook) {
-        val plain = json.encodeToString(NearbyBook.serializer(), book)
-        val sealed = DeviceSecret.seal(plain.encodeToByteArray())
-        val text = sealed?.let { buildJsonObject { put(SealedField, SyncCrypto.base64(it)) }.toString() } ?: plain
-        file.parent?.let { system.createDirectories(it) }
-        val temporary = file.parent!! / "${file.name}.tmp"
-        system.write(temporary) { writeUtf8(text) }
-        DeviceSecret.keepPrivate(temporary.toString())
-        system.atomicMove(temporary, file)
-    }
+    private fun write(book: NearbyBook) = file.write(json.encodeToString(NearbyBook.serializer(), book))
 }
 
 // An id made of letters, digits, dashes and underscores only, so it can be part of a file name.

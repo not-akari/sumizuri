@@ -19,9 +19,11 @@ internal data class ReadingTitle(val title: Title, val line: String)
 
 // What the widgets of every platform read from the open profile, with the same hiding the app does.
 internal object WidgetReads {
-    suspend fun locked(container: AppContainer): Boolean = container.lock.prefs
-        .first()
-        .on
+    // The widgets show nothing while the app has a lock or the profile a PIN.
+    suspend fun locked(container: AppContainer): Boolean = container.lock.hidesNames ||
+        container.lock.prefs
+            .first()
+            .on
 
     suspend fun reading(container: AppContainer, most: Int): List<ReadingTitle> {
         val gate = AgeGate.of(container)

@@ -23,6 +23,7 @@ import com.sumizuri.app.data.download.PagesAtOnceChoices
 import com.sumizuri.app.data.download.canTellNetwork
 import com.sumizuri.app.data.download.downloadPrefs
 import com.sumizuri.app.data.download.shelfText
+import com.sumizuri.app.data.security.DeviceUnlock
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
@@ -53,6 +54,9 @@ import com.sumizuri.app.shared.resources.download_no_limit
 import com.sumizuri.app.shared.resources.download_pages_at_once
 import com.sumizuri.app.shared.resources.download_pause
 import com.sumizuri.app.shared.resources.download_paused
+import com.sumizuri.app.shared.resources.download_place
+import com.sumizuri.app.shared.resources.download_place_computer
+import com.sumizuri.app.shared.resources.download_place_phone
 import com.sumizuri.app.shared.resources.download_queue_open
 import com.sumizuri.app.shared.resources.download_queue_state
 import com.sumizuri.app.shared.resources.download_settings_hint
@@ -68,6 +72,7 @@ import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
+import com.sumizuri.app.ui.kit.text.NoteText
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -99,6 +104,11 @@ fun DownloadSettingsRoute(onBack: () -> Unit, onOpenQueue: () -> Unit) {
     SettingsPageFrame(Res.string.download_title, onBack, subtitle = Res.string.download_settings_hint, onReset = {
         prefs.reset("downloads.", except = SettingKey.DownloadsPaused)
     }) {
+        SettingsSection(Res.string.download_place) {
+            // The app of a computer keeps them in a folder its user can open.
+            val place = if (DeviceUnlock.usesSystem) Res.string.download_place_phone else Res.string.download_place_computer
+            padded { NoteText(stringResource(place)) }
+        }
         SettingsSection(Res.string.download_group_queue) {
             row {
                 val state =

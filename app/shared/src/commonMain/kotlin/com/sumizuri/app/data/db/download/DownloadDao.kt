@@ -35,6 +35,9 @@ interface DownloadDao {
     @Query("SELECT * FROM download WHERE chapterId IN (:chapterIds)")
     suspend fun getMany(chapterIds: List<Long>): List<DownloadEntity>
 
+    @Query("SELECT * FROM download WHERE state = 2")
+    suspend fun done(): List<DownloadEntity>
+
     @Query("SELECT chapterId FROM download WHERE state = 2")
     suspend fun doneIds(): List<Long>
 

@@ -93,6 +93,7 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
         } else {
             ProfileRoute(
                 onOpenSettings = { navigation.push(Page.Settings) },
+                onOpenPin = { navigation.push(Page.SettingsPage(SettingsTarget.Security)) },
                 onOpenSync = { navigation.push(Page.SettingsPage(SettingsTarget.Sync)) },
                 onOpenTrackers = { navigation.push(Page.SettingsPage(SettingsTarget.Trackers)) },
                 onOpenLists = { navigation.push(Page.Lists) },
