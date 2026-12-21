@@ -21,6 +21,7 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.feature.reader.controls.PageTurnSetting
 import com.sumizuri.app.feature.reader.controls.stripWidth
@@ -66,6 +67,7 @@ import com.sumizuri.app.shared.resources.reader_scale
 import com.sumizuri.app.shared.resources.reader_text_align
 import com.sumizuri.app.shared.resources.reader_text_size
 import com.sumizuri.app.shared.resources.reader_warmth
+import com.sumizuri.app.shared.resources.reader_wide
 import com.sumizuri.app.shared.resources.reader_wpm
 import com.sumizuri.app.shared.resources.reader_zoom_start
 import com.sumizuri.app.shared.resources.reading_group_screen
@@ -227,6 +229,11 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             ChoiceSetting(Res.string.reader_scale, ReaderScale.entries, settings.scale, {
                 stringResource(it.label)
             }) { value -> model.update { it.copy(scale = value) } }
+        }
+        padded {
+            ChoiceSetting(Res.string.reader_wide, ReaderWide.entries, settings.wide, {
+                stringResource(it.label)
+            }) { value -> model.update { it.copy(wide = value) } }
         }
         padded {
             ChoiceSetting(Res.string.reader_dual, ReaderDual.entries, settings.dual, {

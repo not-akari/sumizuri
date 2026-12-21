@@ -5,6 +5,8 @@ data class ReaderSettings(
     val mode: ReaderMode = ReaderMode.RightToLeft,
     val titleMode: ReaderMode? = null,
     val scale: ReaderScale = ReaderScale.Screen,
+    // How a page wider than it is tall is sized, which can differ from the others.
+    val wide: ReaderWide = ReaderWide.Same,
     val background: ReaderBackground = ReaderBackground.Theme,
     val gap: ReaderGap = ReaderGap.None,
     val width: ReaderWidth = ReaderWidth.Medium,

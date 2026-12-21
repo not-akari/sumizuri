@@ -28,6 +28,7 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.manga_group_pages
@@ -54,6 +55,7 @@ import com.sumizuri.app.shared.resources.reader_tab_pages
 import com.sumizuri.app.shared.resources.reader_tab_text
 import com.sumizuri.app.shared.resources.reader_text_align
 import com.sumizuri.app.shared.resources.reader_text_size
+import com.sumizuri.app.shared.resources.reader_wide
 import com.sumizuri.app.shared.resources.reader_wpm
 import com.sumizuri.app.shared.resources.reader_zoom_start
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
@@ -138,6 +140,11 @@ private fun PagesPart(
             ChoiceSetting(Res.string.reader_scale, ReaderScale.entries, settings.scale, {
                 stringResource(it.label)
             }) { onSettings(settings.copy(scale = it)) }
+        }
+        padded {
+            ChoiceSetting(Res.string.reader_wide, ReaderWide.entries, settings.wide, {
+                stringResource(it.label)
+            }) { onSettings(settings.copy(wide = it)) }
         }
         padded {
             ChoiceSetting(Res.string.reader_dual, ReaderDual.entries, settings.dual, {
