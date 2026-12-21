@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // One source with its tabs, a search, filters and its settings, and the entries as covers, rows or cards.
 @Composable
-fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: SourceBrowseActions) {
+fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, tags: Boolean, actions: SourceBrowseActions) {
     val source = state.source
     val grid = rememberLazyGridState()
     var filtersOpen by remember { mutableStateOf(false) }
@@ -50,6 +50,8 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
             state,
             style,
             actions.onStyle,
+            tags,
+            actions.onTags,
             onBack = actions.onBack,
             onSaveTab = { saving = true },
             onFilters = {
@@ -88,10 +90,18 @@ fun SourceBrowseScreen(state: SourceBrowseState, style: BrowseStyle, actions: So
                         onClick = open,
                         modifier = Modifier.animateItem(),
                         saved = saved,
+                        tags = if (tags) title.genres.take(GridTags) else emptyList(),
                         onLongClick = add,
                     )
 
-                    BrowseStyle.List -> BrowseLine(title, saved, open, Modifier.animateItem(), onLongClick = add)
+                    BrowseStyle.List -> BrowseLine(
+                        title,
+                        saved,
+                        open,
+                        Modifier.animateItem(),
+                        tags = tags,
+                        onLongClick = add,
+                    )
 
                     BrowseStyle.Cards -> BrowseCard(title, saved, open, Modifier.animateItem(), onLongClick = add)
                 }

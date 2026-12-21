@@ -28,7 +28,7 @@ import com.sumizuri.app.ui.text.displayName
 // How a cover is looked at in a grid that picks: whether titles are being picked, and whether this one is.
 class CoverPick(val picking: Boolean, val picked: Boolean)
 
-// A cover with its name underneath, a ringed count when something is unread, a mark when it is saved and a warning when its source is missing or off. The count and the name can be left out, and while titles are picked the cover shows a ring that is filled for the ones picked.
+// A cover with its name underneath, a ringed count when something is unread, a mark when it is saved and a warning when its source is missing or off. The count and the name can be left out, a line of tags can be added, and while titles are picked the cover shows a ring that is filled for the ones picked.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CoverTile(
@@ -38,6 +38,7 @@ fun CoverTile(
     saved: Boolean = false,
     showUnread: Boolean = true,
     showName: Boolean = true,
+    tags: List<String> = emptyList(),
     pick: CoverPick? = null,
     onLongClick: (() -> Unit)? = null,
     onDoubleClick: (() -> Unit)? = null,
@@ -75,6 +76,15 @@ fun CoverTile(
                 Modifier.padding(top = 6.dp),
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (tags.isNotEmpty()) {
+            Text(
+                tags.joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }

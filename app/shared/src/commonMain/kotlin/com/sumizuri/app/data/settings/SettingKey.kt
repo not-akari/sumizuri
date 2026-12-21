@@ -73,6 +73,9 @@ object SettingKey {
     // How the entries of a source are laid out, the same for every source.
     const val BrowseStyle = "browse.style"
 
+    // Whether the grid and the rows of a source show the first tags of each entry, which cards always show.
+    const val BrowseTags = "browse.tags"
+
     // Whether saving chapters to the device is paused, kept for the next time the app opens.
     const val DownloadsPaused = "downloads.paused"
 
