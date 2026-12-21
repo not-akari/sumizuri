@@ -21,6 +21,7 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.feature.reader.controls.PageTurnSetting
 import com.sumizuri.app.feature.reader.controls.stripWidth
@@ -42,6 +43,8 @@ import com.sumizuri.app.shared.resources.reader_crop_borders
 import com.sumizuri.app.shared.resources.reader_crop_borders_hint
 import com.sumizuri.app.shared.resources.reader_default_mode
 import com.sumizuri.app.shared.resources.reader_dual
+import com.sumizuri.app.shared.resources.reader_dual_wide
+import com.sumizuri.app.shared.resources.reader_dual_wide_hint
 import com.sumizuri.app.shared.resources.reader_font
 import com.sumizuri.app.shared.resources.reader_gap
 import com.sumizuri.app.shared.resources.reader_grayscale
@@ -66,6 +69,7 @@ import com.sumizuri.app.shared.resources.reader_scale
 import com.sumizuri.app.shared.resources.reader_text_align
 import com.sumizuri.app.shared.resources.reader_text_size
 import com.sumizuri.app.shared.resources.reader_warmth
+import com.sumizuri.app.shared.resources.reader_wide
 import com.sumizuri.app.shared.resources.reader_wpm
 import com.sumizuri.app.shared.resources.reader_zoom_start
 import com.sumizuri.app.shared.resources.reading_group_screen
@@ -229,9 +233,22 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             }) { value -> model.update { it.copy(scale = value) } }
         }
         padded {
+            ChoiceSetting(Res.string.reader_wide, ReaderWide.entries, settings.wide, {
+                stringResource(it.label)
+            }) { value -> model.update { it.copy(wide = value) } }
+        }
+        padded {
             ChoiceSetting(Res.string.reader_dual, ReaderDual.entries, settings.dual, {
                 stringResource(it.label)
             }) { value -> model.update { it.copy(dual = value) } }
+        }
+        // Only dual page pairs pages, so the choice shows with it.
+        if (settings.dual != ReaderDual.Off) {
+            padded {
+                SwitchSetting(Res.string.reader_dual_wide, settings.dualWideAlone, { value ->
+                    model.update { it.copy(dualWideAlone = value) }
+                }, Res.string.reader_dual_wide_hint)
+            }
         }
         padded {
             ChoiceSetting(Res.string.reader_gap, ReaderGap.entries, settings.gap, {

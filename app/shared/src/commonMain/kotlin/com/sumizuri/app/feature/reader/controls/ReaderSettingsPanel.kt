@@ -28,6 +28,7 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.manga_group_pages
@@ -36,6 +37,8 @@ import com.sumizuri.app.shared.resources.novel_group_text
 import com.sumizuri.app.shared.resources.reader_crop_borders
 import com.sumizuri.app.shared.resources.reader_crop_borders_hint
 import com.sumizuri.app.shared.resources.reader_dual
+import com.sumizuri.app.shared.resources.reader_dual_wide
+import com.sumizuri.app.shared.resources.reader_dual_wide_hint
 import com.sumizuri.app.shared.resources.reader_font
 import com.sumizuri.app.shared.resources.reader_gap
 import com.sumizuri.app.shared.resources.reader_line_height
@@ -54,6 +57,7 @@ import com.sumizuri.app.shared.resources.reader_tab_pages
 import com.sumizuri.app.shared.resources.reader_tab_text
 import com.sumizuri.app.shared.resources.reader_text_align
 import com.sumizuri.app.shared.resources.reader_text_size
+import com.sumizuri.app.shared.resources.reader_wide
 import com.sumizuri.app.shared.resources.reader_wpm
 import com.sumizuri.app.shared.resources.reader_zoom_start
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
@@ -140,9 +144,22 @@ private fun PagesPart(
             }) { onSettings(settings.copy(scale = it)) }
         }
         padded {
+            ChoiceSetting(Res.string.reader_wide, ReaderWide.entries, settings.wide, {
+                stringResource(it.label)
+            }) { onSettings(settings.copy(wide = it)) }
+        }
+        padded {
             ChoiceSetting(Res.string.reader_dual, ReaderDual.entries, settings.dual, {
                 stringResource(it.label)
             }) { onSettings(settings.copy(dual = it)) }
+        }
+        // Only dual page pairs pages, so the choice shows with it.
+        if (settings.dual != ReaderDual.Off) {
+            padded {
+                SwitchSetting(Res.string.reader_dual_wide, settings.dualWideAlone, {
+                onSettings(settings.copy(dualWideAlone = it))
+            }, Res.string.reader_dual_wide_hint)
+            }
         }
         padded {
             ChoiceSetting(Res.string.reader_gap, ReaderGap.entries, settings.gap, {

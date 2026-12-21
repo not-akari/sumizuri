@@ -74,6 +74,8 @@ fun SourceBrowseTopBar(
     state: SourceBrowseState,
     style: BrowseStyle,
     onStyle: (BrowseStyle) -> Unit,
+    tags: Boolean,
+    onTags: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSaveTab: () -> Unit,
     onFilters: () -> Unit,
@@ -107,7 +109,7 @@ fun SourceBrowseTopBar(
                 }) { Icon(Icons.Outlined.Tune, stringResource(Res.string.browse_filters)) }
             }
         }
-        BrowseStyleButton(style, onStyle)
+        BrowseStyleButton(style, onStyle, tags, onTags)
         SourceMenu(
             state.localFolder,
             state.hasPreferences,

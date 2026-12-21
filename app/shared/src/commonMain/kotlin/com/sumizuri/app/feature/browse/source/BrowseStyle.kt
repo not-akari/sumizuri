@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.GridView
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.browse_show_tags
 import com.sumizuri.app.shared.resources.display_style
 import com.sumizuri.app.shared.resources.shelf_style_cards
 import com.sumizuri.app.shared.resources.shelf_style_grid
@@ -45,6 +47,7 @@ import com.sumizuri.app.ui.kit.cover.PlaceLine
 import com.sumizuri.app.ui.kit.cover.TilePlace
 import com.sumizuri.app.ui.kit.cover.badge.SavedBadge
 import com.sumizuri.app.ui.kit.menu.AppMenu
+import com.sumizuri.app.ui.kit.menu.AppMenuDivider
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.text.displayName
 import org.jetbrains.compose.resources.StringResource
@@ -57,9 +60,18 @@ enum class BrowseStyle(val label: StringResource, val icon: ImageVector, val cel
     Cards(Res.string.shelf_style_cards, Icons.Outlined.ViewAgenda, 560.dp),
 }
 
-// The button in the bar that shows the style in use and opens a menu of the others.
+// How many tags a cover of the grid and a row show, the ones a source lists first.
+internal const val GridTags = 2
+private const val LineTags = 3
+
+// The button in the bar that shows the style in use and opens a menu of the others, and under them the choice to show the tags of the entries.
 @Composable
-internal fun BrowseStyleButton(style: BrowseStyle, onStyle: (BrowseStyle) -> Unit) {
+internal fun BrowseStyleButton(
+    style: BrowseStyle,
+    onStyle: (BrowseStyle) -> Unit,
+    tags: Boolean,
+    onTags: (Boolean) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(style.icon, stringResource(Res.string.display_style)) }
@@ -75,17 +87,31 @@ internal fun BrowseStyleButton(style: BrowseStyle, onStyle: (BrowseStyle) -> Uni
                     },
                 )
             }
+            // Cards show the tags already, so the choice is only offered for the other styles.
+            if (style != BrowseStyle.Cards) {
+                AppMenuDivider()
+                AppMenuItem(
+                    text = { Text(stringResource(Res.string.browse_show_tags)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Label, null, Modifier.size(20.dp)) },
+                    trailingIcon = { if (tags) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) },
+                    onClick = {
+                        open = false
+                        onTags(!tags)
+                    },
+                )
+            }
         }
     }
 }
 
-// An entry as a row: a small cover, the name, and under it the author and the status.
+// An entry as a row: a small cover, the name, and under it the author and the status, and the first tags when they are shown.
 @Composable
 internal fun BrowseLine(
     title: Title,
     saved: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    tags: Boolean = false,
     onLongClick: (() -> Unit)? = null,
 ) {
     Row(
@@ -103,6 +129,7 @@ internal fun BrowseLine(
                 overflow = TextOverflow.Ellipsis,
             )
             EntryFacts(title)
+            if (tags) EntryTags(title.genres.take(LineTags))
         }
     }
 }
@@ -130,15 +157,7 @@ internal fun BrowseCard(
                 overflow = TextOverflow.Ellipsis,
             )
             EntryFacts(title)
-            if (title.genres.isNotEmpty()) {
-                Text(
-                    title.genres.take(4).joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            EntryTags(title.genres.take(4))
             if (title.summary.isNotBlank()) {
                 Text(
                     title.summary,
@@ -210,4 +229,17 @@ private fun EntryFacts(title: Title) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+// The tags of an entry on one line in the accent color, left out when the source gave none.
+@Composable
+private fun EntryTags(tags: List<String>) {
+    if (tags.isEmpty()) return
+    Text(
+        tags.joinToString(" · "),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }

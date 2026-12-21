@@ -228,6 +228,8 @@
     <string name="reader_scale_width">Fit width</string>
     <string name="reader_scale_height">Fit height</string>
     <string name="reader_scale_original">Original size</string>
+    <string name="reader_wide">Wide pages</string>
+    <string name="reader_wide_same">Same as other pages</string>
     <string name="reader_background">Background</string>
     <string name="reader_bg_theme">Theme</string>
     <string name="reader_bg_black">Black</string>
@@ -248,6 +250,8 @@
     <string name="reader_dual_off">Off</string>
     <string name="reader_dual_on">On</string>
     <string name="reader_dual_cover">On, cover shown alone</string>
+    <string name="reader_dual_wide">Wide pages alone</string>
+    <string name="reader_dual_wide_hint">A page wider than it is tall, such as a spread, gets a screen of its own</string>
     <string name="reader_progress_bar">Page slider</string>
     <string name="reader_controls">Controls</string>
     <string name="reader_controls_island">Bottom</string>
@@ -983,6 +987,7 @@
     <string name="shelf_style_grid">Grid</string>
     <string name="shelf_style_list">List</string>
     <string name="shelf_style_cards">Cards</string>
+    <string name="browse_show_tags">Show tags</string>
     <string name="display_gap">Cover spacing</string>
     <string name="display_panorama">Wide tile aspect ratio</string>
     <string name="display_list_cover">List cover size</string>

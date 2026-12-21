@@ -16,6 +16,7 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderWidth
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.data.text.enumNamed
@@ -80,11 +81,13 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         }
         val scope = if (settings.override) "${Prefix}title.$titleId." else Prefix
         put(scope + "scale", settings.scale.name)
+        put(scope + "wide", settings.wide.name)
         put(scope + "background", settings.background.name)
         put(scope + "gap", settings.gap.name)
         put(scope + "width", settings.width.name)
         put(scope + "customWidth", settings.customWidth.toString())
         put(scope + "dual", settings.dual.name)
+        put(scope + "dualWide", settings.dualWideAlone.toString())
         put(scope + "invert", settings.invertTaps.toString())
         put(scope + "font", settings.font.name)
         put(scope + "fontSize", settings.fontSize.toString())
@@ -135,6 +138,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             mode = enumNamed<ReaderMode>(rows["${Prefix}mode"]) ?: usual.mode,
             titleMode = enumNamed<ReaderMode>(rows[titleKey(titleId, "mode")]),
             scale = enumNamed<ReaderScale>(read("scale")) ?: usual.scale,
+            wide = enumNamed<ReaderWide>(read("wide")) ?: usual.wide,
             background = enumNamed<ReaderBackground>(read("background")) ?: usual.background,
             gap = enumNamed<ReaderGap>(read("gap")) ?: usual.gap,
             width = enumNamed<ReaderWidth>(read("width")) ?: usual.width,
@@ -142,6 +146,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             read("customWidth")?.toIntOrNull()?.coerceIn(ReaderWidth.CustomLeast, ReaderWidth.CustomMost)
                 ?: usual.customWidth,
             dual = enumNamed<ReaderDual>(read("dual")) ?: usual.dual,
+            dualWideAlone = read("dualWide")?.toBooleanStrictOrNull() ?: usual.dualWideAlone,
             invertTaps = read("invert") == "true",
             font = enumNamed<ReaderFont>(read("font")) ?: usual.font,
             fontSize = read("fontSize")?.toIntOrNull()?.coerceIn(12, 40) ?: usual.fontSize,
