@@ -51,7 +51,7 @@ jobs:
           fetch-depth: 0
       - name: Check the version and make the draft
         id: draft
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             return await require("./scripts/release-assets.js").start({
@@ -105,7 +105,7 @@ jobs:
           done
           ls -l Sumizuri-*
       - name: Put the files on the release
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           ID: ${{ needs.start.outputs.release }}
         with:
@@ -161,7 +161,7 @@ jobs:
           cp app/desktop/build/installer/*-setup.exe "Sumizuri-setup.exe"
           ls -l Sumizuri-*
       - name: Put the file on the release
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           ID: ${{ needs.start.outputs.release }}
         with:
@@ -202,7 +202,7 @@ jobs:
           tar -C app/desktop/build/compose/binaries/main-release/app -cf - Sumizuri | xz -9e -T0 > "Sumizuri-linux-x64.tar.xz"
           ls -l Sumizuri-*
       - name: Put the files on the release
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           ID: ${{ needs.start.outputs.release }}
         with:
@@ -240,7 +240,7 @@ jobs:
           cp app/desktop/build/compose/binaries/main-release/dmg/*.dmg "Sumizuri-macos-arm64.dmg"
           ls -l Sumizuri-*
       - name: Put the file on the release
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           ID: ${{ needs.start.outputs.release }}
         with:
@@ -313,7 +313,7 @@ jobs:
           CODE: ${{ steps.version.outputs.args }}
         run: node scripts/altstore-source.js
       - name: Put the files on the release
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           ID: ${{ needs.start.outputs.release }}
         with:
@@ -332,7 +332,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Publish the release
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           ID: ${{ needs.start.outputs.release }}
         with:

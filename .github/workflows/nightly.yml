@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
       - name: Check whether main changed
         id: pick
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           FORCE: ${{ github.event_name == 'workflow_dispatch' }}
         with:
@@ -84,7 +84,7 @@ jobs:
       # The token of this run can only write to this repo, so a token that can write to the nightly repo is kept in the NIGHTLY_TOKEN secret.
       - name: Put the files on the nightly repo
         if: steps.pick.outputs.build == 'true'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           VERSION: ${{ steps.pick.outputs.version }}
           LAST: ${{ steps.pick.outputs.last }}
