@@ -50,7 +50,23 @@ fun PagedReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long) -> U
     val settings = state.settings
     val rtl = state.mode == ReaderMode.RightToLeft
     val vertical = state.mode == ReaderMode.Vertical
-    val spreads = remember(state.pages.size, settings.dual) { spreadsOf(state.pages.size, settings.dual) }
+    val context = LocalPlatformContext.current
+    // The pages found to be wider than they are tall, which stand alone when dual page is asked to keep them so.
+    val alone = settings.dual != ReaderDual.Off && settings.dualWideAlone
+    var widePages by remember(state.pages, alone) { mutableStateOf(emptySet<Int>()) }
+    LaunchedEffect(state.pages, alone) {
+        if (!alone) return@LaunchedEffect
+        // Pages from the one opened onwards are looked at first, then the ones before it, one at a time with the other work ahead.
+        val start = view.startPage.coerceIn(0, (state.pages.size - 1).coerceAtLeast(0))
+        for (page in (start until state.pages.size) + (0 until start)) {
+            val url = state.pages[page].imageUrl ?: continue
+            val shape = probeAspect(context, url, state.imageHeaders, ahead = true) ?: continue
+            if (shape < 1.0) widePages = widePages + page
+        }
+    }
+    val spreads = remember(state.pages.size, settings.dual, widePages) {
+        spreadsOf(state.pages.size, settings.dual, widePages)
+    }
     val end = spreads.size
     val pager = rememberPagerState(initialPage = spreadOf(spreads, view.startPage)) { end + 1 }
     val scope = rememberCoroutineScope()
@@ -91,15 +107,19 @@ fun PagedReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long) -> U
             view.onJumped()
         }
     }
+    // The page being read, or -1 at the end of the chapter, so the same page stays on the screen when the pages pair up anew.
+    var here by remember { mutableIntStateOf(view.startPage) }
     LaunchedEffect(pager, spreads) {
+        val keep = if (here < 0) end else spreadOf(spreads, here)
+        if (keep != pager.currentPage) pager.scrollToPage(keep)
         snapshotFlow { pager.currentPage }.collect { index ->
             val spread = spreads.getOrNull(index)
+            here = spread?.first() ?: -1
             view.onPage(spread?.first() ?: lastPage)
             view.onProgress(spread?.first() ?: lastPage, spread?.last() ?: lastPage, state.pages.size)
         }
     }
     // The pages a few screens past the ones the pager makes ready are read and cut early too, so quick turns do not wait for them.
-    val context = LocalPlatformContext.current
     LaunchedEffect(pager, spreads, settings.quality, settings.cropBorders) {
         val read = mutableSetOf<Int>()
         snapshotFlow { pager.currentPage }.collect { index ->
@@ -265,14 +285,30 @@ private fun sidewaysState(across: Float): ScrollState {
     return state
 }
 
-// The pages that share each screen, by their numbers from zero.
-private fun spreadsOf(count: Int, dual: ReaderDual): List<List<Int>> {
-    val all = (0 until count).toList()
-    return when (dual) {
-        ReaderDual.Off -> all.map { listOf(it) }
-        ReaderDual.On -> all.chunked(2)
-        ReaderDual.Cover -> if (all.isEmpty()) emptyList() else listOf(listOf(0)) + all.drop(1).chunked(2)
+// The pages that share each screen, by their numbers from zero. A wide page, and the cover when it is asked for, stands alone, and the page left waiting before it does too.
+private fun spreadsOf(count: Int, dual: ReaderDual, wide: Set<Int>): List<List<Int>> {
+    if (dual == ReaderDual.Off) return (0 until count).map { listOf(it) }
+    val spreads = mutableListOf<List<Int>>()
+    var waiting: Int? = null
+    for (page in 0 until count) {
+        val single = page in wide || (dual == ReaderDual.Cover && page == 0)
+        when {
+            single -> {
+                waiting?.let { spreads += listOf(it) }
+                waiting = null
+                spreads += listOf(page)
+            }
+
+            waiting == null -> waiting = page
+
+            else -> {
+                spreads += listOf(waiting, page)
+                waiting = null
+            }
+        }
     }
+    waiting?.let { spreads += listOf(it) }
+    return spreads
 }
 
 // The screen a page is on.
