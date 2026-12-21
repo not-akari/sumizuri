@@ -29,7 +29,10 @@ data class RestoreResult(
 object ImportedSources {
     private const val Prefix = "imported:"
 
-    fun idOf(app: BackupApp, name: String?): String = "$Prefix${app.name}:${name.orEmpty()}"
+    fun idOf(app: BackupApp, name: String?): String = idOf(app.name, name)
+
+    // The same for an app whose backups are read as those of another.
+    fun idOf(app: String, name: String?): String = "$Prefix$app:${name.orEmpty()}"
 
     fun isImported(sourceId: String): Boolean = sourceId.startsWith(Prefix)
 

@@ -180,7 +180,7 @@ class BackupRestorer(
 
     private fun key(name: String, kind: Int) = name.trim().lowercase() + "|" + kind
 
-    // The id of a shelf for each name and kind in the backup, keyed by the lower case name and the code of the kind, or -1 for a shelf of every kind. A whole shelf of this app is made as it was, rules and all. A shelf from another app is made for each kind of title that uses it, so shelves stay apart by kind. A shelf that is there already for the kind, or for every kind, is used.
+    // The id of a shelf for each name and kind in the backup, keyed by the lower case name and the code of the kind, or -1 for a shelf of every kind. A whole shelf of this app is made as it was, rules and all. A shelf from another app is made for each kind of title that uses it, so shelves stay apart by kind, unless the backup says it is one shelf and none of its name is there for a single kind. A shelf that is there already for the kind, or for every kind, is used.
     private suspend fun shelfIdsOf(backup: ImportedBackup): Map<String, Long> {
         val existing = shelves.categories.first()
         val ids = mutableMapOf<String, Long>()
@@ -199,7 +199,9 @@ class BackupRestorer(
             val name = shelf.name.trim()
             if (name.isEmpty()) continue
             // A shelf no title uses has no kind to take, so it is for every kind.
-            val kinds: List<Kind?> = kindsOf[name.lowercase()]?.toList() ?: listOf(null)
+            val used: List<Kind?> = kindsOf[name.lowercase()]?.toList() ?: listOf(null)
+            val apart = existing.any { it.name.trim().equals(name, ignoreCase = true) && it.kind != null }
+            val kinds = if (shelf.shared && used.size > 1 && !apart) listOf(null) else used
             for (kind in kinds) {
                 if (key(name, kind?.code ?: -1) in ids || key(name, -1) in ids) continue
                 val have = existing.firstOrNull { it.name.trim().equals(name, ignoreCase = true) && (it.kind == kind || it.kind == null) }
