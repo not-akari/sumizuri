@@ -1,9 +1,11 @@
 name: Checks
 
-# Runs on every pull request to main, on every push to main, and by hand. A pull request runs only the checks its files need, so a change of translations skips the long app builds, while a push to main runs every check. The job named Build waits for all the others and fails if any of them did, so the repo rules can require just Repo rules and Build. Every job runs on the machines of GitHub, so a pull request from anyone never runs on a computer of the developer.
+# Runs on every pull request to main, in the merge queue, on every push to main, and by hand. A pull request and the merge queue run only the checks their files need, so a change of translations skips the long app builds, while a push to main runs every check. The job named Build waits for all the others and fails if any of them did, so the repo rules can require just Repo rules and Build. Every job runs on the machines of GitHub, so a pull request from anyone never runs on a computer of the developer.
 on:
   pull_request:
     branches: [main]
+  # The merge queue tests each pull request on top of main and the ones queued before it, and merges it when the checks pass.
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -24,7 +26,7 @@ env:
   MANGABAKA_CLIENT_ID: ${{ secrets.MANGABAKA_CLIENT_ID || vars.MANGABAKA_CLIENT_ID }}
 
 jobs:
-  # Reads which files the change touches and picks the checks for them. On a pull request the checkout is the change merged into main, so its first parent is main as it is now.
+  # Reads which files the change touches and picks the checks for them. On a pull request the checkout is the change merged into main, so its first parent is main as it is now. In the merge queue the change is everything queued on top of main, so it is compared with main itself.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -40,12 +42,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '2' }}
       - name: Pick the checks
         id: pick
         env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
-          RUN_ALL: ${{ github.event_name != 'pull_request' }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha || '' }}
+          RUN_ALL: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
         run: node scripts/ci/changes.js
 
   rules:
