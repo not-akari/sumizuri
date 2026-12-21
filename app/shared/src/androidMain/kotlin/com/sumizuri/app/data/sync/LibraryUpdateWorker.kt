@@ -90,7 +90,7 @@ class LibraryUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         if (ran &&
             container.settings.flag(SettingKey.UpdateNotify, true).first()
         ) {
-            UpdatePlatform.showNews(sync.lastNews())
+            UpdatePlatform.showNews(sync.lastNews(), hideNames = container.lock.hidesNames)
         }
         AndroidApp.libraryChanged()
         return Result.success()

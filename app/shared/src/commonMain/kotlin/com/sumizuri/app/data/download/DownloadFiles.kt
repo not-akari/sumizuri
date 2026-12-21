@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.download
 
+import com.sumizuri.app.data.db.download.DownloadEntity
 import com.sumizuri.app.data.local.localFileAddress
 import com.sumizuri.app.source.model.Descramble
 import com.sumizuri.app.source.model.SourcePage
@@ -133,6 +134,41 @@ class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSys
             fs.list(title).mapNotNull { chapter -> chapter.name.toLongOrNull()?.let { titleId to it } }
         }
     }
+
+    // Takes back saved chapters that an older version left under the name the profile had before it was renamed. Only folders no profile uses any more are looked at, and only a chapter that is the same as the library remembers it is taken. Gives how many came back.
+    fun takeBack(rows: List<DownloadEntity>): Int {
+        val missing = rows.filterNot { fs.exists(folderOf(it.titleId, it.chapterId)) }
+        val home = root.parent
+        if (missing.isEmpty() || home == null || !fs.exists(home)) return 0
+        val unused = fs.list(home).filter { it != root && !fs.exists(home.parent!! / "${it.name}.db") }
+        return missing.count { row ->
+            val target = folderOf(row.titleId, row.chapterId)
+            val found = unused.map { it / row.titleId.toString() / row.chapterId.toString() }.firstOrNull {
+                same(
+                    it,
+                    row,
+                )
+            }
+            if (found != null) {
+                fs.createDirectories(target.parent!!)
+                fs.atomicMove(found, target)
+            }
+            found != null
+        }
+    }
+
+    // Whether a folder holds the chapter of a row: as many pages with exactly as many bytes, or a video at least as big, which has its list of parts and its subtitles beside it.
+    private fun same(folder: Path, row: DownloadEntity): Boolean = runCatching {
+        val manifest = folder / Manifest
+        if (row.bytes <= 0 || !fs.exists(manifest)) return false
+        val chapter = Format.decodeFromString(SavedChapter.serializer(), fs.read(manifest) { readUtf8() })
+        val size = fs.list(folder).filter { it != manifest }.sumOf { fs.metadata(it).size ?: 0 }
+        if (chapter.video == null) {
+            chapter.pages.size == row.pages && size == row.bytes
+        } else {
+            size in row.bytes..row.bytes + row.bytes / 20
+        }
+    }.getOrDefault(false)
 
     private companion object {
         const val Manifest = "pages.json"

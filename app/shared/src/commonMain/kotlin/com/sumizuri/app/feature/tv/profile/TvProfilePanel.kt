@@ -32,6 +32,8 @@ import com.sumizuri.app.feature.tv.onboarding.WatchingRows
 import com.sumizuri.app.feature.tv.onboarding.firstFocus
 import com.sumizuri.app.feature.tv.pair.TvPhonePair
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.profile_pin
+import com.sumizuri.app.shared.resources.profile_pin_covers
 import com.sumizuri.app.shared.resources.tv_profile_done
 import com.sumizuri.app.shared.resources.tv_profile_look
 import com.sumizuri.app.shared.resources.tv_profile_look_text
@@ -46,7 +48,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // What opens over the profile page of a TV.
-internal enum class TvPanel { Look, Watching, Name, Sync, Phone }
+internal enum class TvPanel { Look, Watching, Name, Pin, Sync, Phone }
 
 // One part of the profile over the whole page, sliding in from the side. Back closes it, and so does Done.
 @Composable
@@ -83,6 +85,8 @@ internal fun TvProfilePanel(panel: TvPanel, onClose: () -> Unit, onOpenPage: (Se
                     ProfileNameRow(Modifier.widthIn(max = 640.dp))
                     TvButton(stringResource(Res.string.tv_profile_done), onClose, Modifier.focusRequester(first))
                 }
+
+                TvPanel.Pin -> Frame(Res.string.profile_pin, Res.string.profile_pin_covers) { TvPinPanel(onClose) }
 
                 TvPanel.Phone -> TvPhonePair { onClose() }
 

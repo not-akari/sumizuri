@@ -1,8 +1,5 @@
 package com.sumizuri.app.feature.settings.system
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.Password
@@ -14,8 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
@@ -27,7 +22,6 @@ import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.settings.GlobalReaderViewModel
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.cancel
 import com.sumizuri.app.shared.resources.incognito_mode
 import com.sumizuri.app.shared.resources.incognito_mode_hint
 import com.sumizuri.app.shared.resources.lock_after
@@ -43,13 +37,7 @@ import com.sumizuri.app.shared.resources.lock_on
 import com.sumizuri.app.shared.resources.lock_on_pin_hint
 import com.sumizuri.app.shared.resources.lock_on_system_hint
 import com.sumizuri.app.shared.resources.lock_pin_forgot
-import com.sumizuri.app.shared.resources.lock_pin_mismatch
-import com.sumizuri.app.shared.resources.lock_pin_new
-import com.sumizuri.app.shared.resources.lock_pin_repeat
-import com.sumizuri.app.shared.resources.lock_pin_set
-import com.sumizuri.app.shared.resources.lock_pin_short
 import com.sumizuri.app.shared.resources.lock_prompt
-import com.sumizuri.app.shared.resources.save
 import com.sumizuri.app.shared.resources.search_history
 import com.sumizuri.app.shared.resources.search_history_hint
 import com.sumizuri.app.shared.resources.secure_screen
@@ -61,27 +49,17 @@ import com.sumizuri.app.shared.resources.security_group_privacy
 import com.sumizuri.app.shared.resources.security_privacy_hint
 import com.sumizuri.app.shared.resources.settings_security
 import com.sumizuri.app.shared.resources.settings_security_hint
-import com.sumizuri.app.ui.kit.art.InkButton
-import com.sumizuri.app.ui.kit.art.InkOutlinedButton
-import com.sumizuri.app.ui.kit.dialog.AppDialog
-import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
-import com.sumizuri.app.ui.security.PinMaxLength
-import com.sumizuri.app.ui.security.pinDigits
 import com.sumizuri.app.ui.security.rememberSystemUnlock
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The shortest PIN the app takes.
-private const val PinMinLength = 4
-
-// The page of the lock and of privacy: the lock of the app and how soon it comes back, the screen hidden from screenshots, and reading incognito. On a phone the lock is the one of the phone, and elsewhere a PIN of the app.
+// The page of the lock and of privacy: the lock of the app and how soon it comes back, the PIN of the profile, the screen hidden from screenshots, and reading incognito. On a phone the lock is the one of the phone, and elsewhere a PIN of the app.
 @Composable
 fun SecurityRoute(onBack: () -> Unit) {
     val container = LocalAppContainer.current
@@ -165,6 +143,7 @@ fun SecurityRoute(onBack: () -> Unit) {
                 }
             }
         }
+        lock.profile?.let { ProfilePinSection(it) }
         SettingsSection(
             Res.string.security_group_privacy,
             hint = if (DeviceUnlock.canHideScreen) Res.string.security_privacy_hint else null,
@@ -224,60 +203,3 @@ internal fun secureScreenLabel(mode: SecureScreen): String = stringResource(
         SecureScreen.Always -> Res.string.secure_screen_always
     },
 )
-
-// Asks for a new PIN twice. It takes digits only, at least four of them, and both must match.
-@Composable
-private fun PinDialog(onDismiss: () -> Unit, onSet: (String) -> Unit) {
-    var pin by remember { mutableStateOf("") }
-    var again by remember { mutableStateOf("") }
-    var tried by remember { mutableStateOf(false) }
-    val problem = when {
-        pin.length < PinMinLength -> Res.string.lock_pin_short
-        pin != again -> Res.string.lock_pin_mismatch
-        else -> null
-    }
-    AppDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.lock_pin_set)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PinField(pin, Res.string.lock_pin_new) { pin = it }
-                PinField(again, Res.string.lock_pin_repeat) { again = it }
-                if (tried &&
-                    problem != null
-                ) {
-                    Text(
-                        stringResource(problem),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            InkButton({
-                if (problem ==
-                    null
-                ) {
-                    onSet(pin)
-                } else {
-                    tried = true
-                }
-            }) { Text(stringResource(Res.string.save)) }
-        },
-        dismissButton = { InkOutlinedButton(onDismiss) { Text(stringResource(Res.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun PinField(value: String, label: StringResource, onChange: (String) -> Unit) {
-    AppTextField(
-        value,
-        { typed -> onChange(typed.filter(Char::isDigit).take(PinMaxLength)) },
-        label = { Text(stringResource(label)) },
-        singleLine = true,
-        secret = true,
-        allowed = pinDigits,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-    )
-}

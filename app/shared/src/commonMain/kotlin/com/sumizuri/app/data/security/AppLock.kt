@@ -1,14 +1,9 @@
 package com.sumizuri.app.data.security
 
+import com.sumizuri.app.data.profile.ProfileLock
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.text.nowMillis
-import dev.whyoleg.cryptography.BinarySize.Companion.bits
-import dev.whyoleg.cryptography.CryptographyProvider
-import dev.whyoleg.cryptography.DelicateCryptographyApi
-import dev.whyoleg.cryptography.algorithms.PBKDF2
-import dev.whyoleg.cryptography.algorithms.SHA256
-import dev.whyoleg.cryptography.random.CryptographyRandom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 // When the app hides itself from screenshots and the list of recent apps: never, only while incognito, or always.
 enum class SecureScreen { Off, Incognito, Always }
@@ -30,11 +26,6 @@ data class LockPrefs(
 )
 
 val LockAfterChoices = listOf(0, 60, 300, 900, 1800, 3600, -1)
-
-// How hard a PIN is stretched before it is kept, and how long the salt and the kept hash are.
-private const val PinIterations = 120_000
-private const val SaltBytes = 16
-private const val HashBits = 256
 
 // The lock of the app. It starts locked when it is on, locks again when the app was away for longer than the person allows, and opens with the lock of the system or, where there is none, with a PIN. A PIN is kept only as a salted hash.
 class AppLock(private val settings: SettingsRepository, private val scope: CoroutineScope) {
@@ -52,6 +43,13 @@ class AppLock(private val settings: SettingsRepository, private val scope: Corou
     private val mutableLocked = MutableStateFlow<Boolean?>(null)
     val locked: StateFlow<Boolean?> = mutableLocked
 
+    // The lock of the profile itself, set by the profile host before the profile is shown. It is told of the app going away together with this one.
+    @Volatile
+    var profile: ProfileLock? = null
+
+    // Whether notices leave out names, since the profile has a PIN of its own.
+    val hidesNames: Boolean get() = profile?.hasPin == true
+
     // When the app went away, or null while it is in front.
     private var awayAt: Long? = null
 
@@ -68,10 +66,12 @@ class AppLock(private val settings: SettingsRepository, private val scope: Corou
 
     // The app went to the background, or its window lost the focus. A locked app is already locked, so the screen of the system lock, which also takes the app away, does not count.
     fun onAway() {
+        profile?.onAway()
         if (mutableLocked.value == false && awayAt == null && !prompting) awayAt = nowMillis()
     }
 
     fun onBack() {
+        profile?.onBack()
         prompting = false
         val at = awayAt ?: return
         awayAt = null
@@ -106,22 +106,12 @@ class AppLock(private val settings: SettingsRepository, private val scope: Corou
 
     suspend fun setSecureScreen(mode: SecureScreen) = settings.setText(SettingKey.SecureScreen, mode.name)
 
-    // Keeps a new PIN as its salt and hash, both in hex.
-    suspend fun setPin(pin: String) {
-        val salt = CryptographyRandom.nextBytes(SaltBytes)
-        settings.setText(SettingKey.LockPin, salt.toHexString() + ":" + hash(pin, salt).toHexString())
-    }
+    suspend fun setPin(pin: String) = settings.setText(SettingKey.LockPin, PinHash.of(pin))
 
     suspend fun checkPin(pin: String): Boolean {
-        val (salt, kept) = settings.textNow(SettingKey.LockPin)?.split(':')?.takeIf { it.size == 2 } ?: return false
-        return hash(pin, salt.hexToByteArray()).toHexString() == kept
+        val kept = settings.textNow(SettingKey.LockPin) ?: return false
+        return PinHash.matches(pin, kept)
     }
-
-    @OptIn(DelicateCryptographyApi::class)
-    private suspend fun hash(pin: String, salt: ByteArray): ByteArray = CryptographyProvider.Default
-        .get(PBKDF2)
-        .secretDerivation(SHA256, PinIterations, HashBits.bits, salt)
-        .deriveSecretToByteArray(pin.encodeToByteArray())
 }
 
 // How the system opens the lock. Where it has a lock of its own, as on a phone, the app uses it, and elsewhere the app asks for a PIN of its own.

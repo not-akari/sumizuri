@@ -66,12 +66,12 @@ actual object UpdatePlatform {
         )
     }
 
-    actual suspend fun showNews(news: List<ChapterNews>) {
+    actual suspend fun showNews(news: List<ChapterNews>, hideNames: Boolean) {
         if (news.isEmpty()) return
         val context = AndroidApp.context
         if (!canNotify(context)) return
         makeChannels(context)
-        val (head, lines) = newsWords(news)
+        val (head, lines) = newsWords(news, hideNames)
         val style = NotificationCompat.InboxStyle().setBigContentTitle(head)
         lines.forEach { style.addLine(it) }
         val notice = NotificationCompat
@@ -85,8 +85,14 @@ actual object UpdatePlatform {
             .setGroupSummary(true)
             .setAutoCancel(true)
             .build()
-        showTitleNews(context, news)
+        if (!hideNames) showTitleNews(context, news)
         NotificationManagerCompat.from(context).notify(NewsNotice, notice)
+    }
+
+    actual fun clearNews() {
+        val context = AndroidApp.context
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.activeNotifications.filter { it.notification.group == NewsGroup }.forEach { manager.cancel(it.id) }
     }
 }
 

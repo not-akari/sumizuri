@@ -25,12 +25,15 @@ actual object UpdatePlatform {
 
     actual fun plan(plan: UpdatePlan) = Unit
 
-    actual suspend fun showNews(news: List<ChapterNews>) {
+    actual suspend fun showNews(news: List<ChapterNews>, hideNames: Boolean) {
         if (news.isEmpty()) return
-        val (head, lines) = newsWords(news, lines = 3)
+        val (head, lines) = newsWords(news, hideNames, lines = 3)
         // A click on the notice opens the updates in the window, brought to the front.
         showTrayNotice(head, lines.joinToString("\n")) { AppLinks.open("${AppLinks.Scheme}://updates") }
     }
+
+    // A notice leaves the tray by itself soon after it was shown.
+    actual fun clearNews() = Unit
 }
 
 // Shows a notice with an icon put in the tray of the system for a short while, since that is how Java shows one. A click brings the window to the front after doing what it is given.

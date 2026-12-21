@@ -12,12 +12,12 @@ import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
 
-// What a new profile does not take from the one it is made from: the titles with their chapters and marks, the shelves, the log, the settings that are about the place the reader was at, and the link to a profile on the sync server. The link has to go, or the new profile syncs with the same server profile as the one it was made from, and fills with its library.
+// What a new profile does not take from the one it is made from: the titles with their chapters and marks, the shelves, the log, what was searched for, the settings that are about the place the reader was at, and the link to a profile on the sync server. The link has to go, or the new profile syncs with the same server profile as the one it was made from, and fills with its library.
 private val Emptied = listOf(
     "DELETE FROM title",
     "DELETE FROM category",
     "DELETE FROM log",
-    "DELETE FROM setting WHERE name LIKE 'session.%' OR name LIKE 'cover.focus.%' OR name LIKE 'reader.title.%' OR name = 'library.category'",
+    "DELETE FROM setting WHERE name LIKE 'session.%' OR name LIKE 'cover.focus.%' OR name LIKE 'reader.title.%' OR name LIKE 'memo.%' OR name = 'library.category'",
     "DELETE FROM setting WHERE name IN ('${SettingKey.SyncLibraryId}', '${LibrarySyncer.LastAtKey}', '${LibrarySyncer.HistoryKey}')",
 )
 
