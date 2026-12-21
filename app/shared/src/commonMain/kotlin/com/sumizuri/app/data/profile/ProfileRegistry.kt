@@ -1,6 +1,8 @@
 package com.sumizuri.app.data.profile
 
 import com.sumizuri.app.core.quietly
+import com.sumizuri.app.data.storage.places.PlaceFiles
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +33,7 @@ private class SavedProfile(
 class ProfileRegistry(
     private val folder: Path,
     private val legacyFile: Path,
-    private val system: FileSystem = FileSystem.SYSTEM,
+    private val system: FileSystem = PlaceFiles,
 ) {
     private val registryFile = folder / RegistryName
     private val json = Json { ignoreUnknownKeys = true }
@@ -51,6 +53,11 @@ class ProfileRegistry(
     // The PINs of the profiles, kept out of their libraries so no backup and no sync ever holds one.
     val pinsFile: Path = folder / "profile-pins.json"
 
+    // Where files are kept comes first, as settling the names of the profiles looks for them.
+    init {
+        Places.load(folder / "places.json", legacyFile, profilesFolder)
+    }
+
     private val mutable = MutableStateFlow(load())
     val state: StateFlow<RegistryState> = mutable
 
@@ -67,7 +74,17 @@ class ProfileRegistry(
         } else {
             null
         }
-        val profiles = saved?.profiles?.map { Profile(it.id, it.name, it.avatar, it.createdAt, it.file) }.orEmpty()
+        val profiles = saved
+            ?.profiles
+            ?.map {
+                Profile(
+                    it.id,
+                    it.name,
+                    it.avatar?.let(::avatarHere),
+                    it.createdAt,
+                    it.file,
+                )
+            }.orEmpty()
         if (profiles.isEmpty()) {
             val since = system.metadataOrNull(legacyFile)?.createdAtMillis ?: nowMillis()
             return RegistryState(listOf(Profile(1, FirstName, null, since, null)), 1).also(::save)
@@ -76,6 +93,12 @@ class ProfileRegistry(
         val settled = profiles.map { settleFile(it, profiles) }
         val open = saved?.active?.takeIf { id -> settled.any { it.id == id } } ?: settled.first().id
         return RegistryState(settled, open).also(::save)
+    }
+
+    // The path of a picture, also after the folder of the app was moved to another place.
+    private fun avatarHere(path: String): String {
+        val here = avatarsFolder / path.replace('\\', '/').substringAfterLast('/')
+        return if (!system.exists(path.toPath()) && system.exists(here)) here.toString() else path
     }
 
     private fun save(state: RegistryState) {

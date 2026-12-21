@@ -29,7 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_filtered
@@ -235,10 +238,13 @@ fun SourceBrowseHeader(state: SourceBrowseState, actions: SourceBrowseActions, o
             val novels = source.kind == Kind.Novel
             // An iPhone shows the folder in its Files app.
             val inFilesApp = remember { visibleFolder() != null }
+            // A folder the person chose is one they can reach on every device.
+            val places by Places.setting.collectAsStateWithLifecycle()
+            val chosen = places[if (novels) PlaceKind.Novels else PlaceKind.Manga]?.now != null
             val how = stringResource(if (novels) Res.string.local_hint_novels else Res.string.local_hint_manga)
             Text(
                 when {
-                    canOpenFolders() ->
+                    canOpenFolders() || chosen ->
                         how + " " +
                             stringResource(
                                 if (novels) Res.string.local_hint_folder_novels else Res.string.local_hint_folder_manga,

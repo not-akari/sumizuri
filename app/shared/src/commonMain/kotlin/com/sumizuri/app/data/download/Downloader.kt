@@ -101,6 +101,10 @@ class Downloader(
     private val mutableWaitingForWifi = MutableStateFlow(false)
     val waitingForWifi: StateFlow<Boolean> = mutableWaitingForWifi
 
+    // True while chapters wait because the place they are saved to is not there, such as a drive that was taken out.
+    private val mutablePlaceMissing = MutableStateFlow(false)
+    val placeMissing: StateFlow<Boolean> = mutablePlaceMissing
+
     // How many chapters wait or are being saved.
     val active: Flow<Int> = db.downloads().observeActive()
 
@@ -218,6 +222,7 @@ class Downloader(
             val next = db.downloads().nextQueued()
             if (next == null) {
                 mutableWaitingForWifi.value = false
+                mutablePlaceMissing.value = false
                 idle()
                 wake.receive()
                 continue
@@ -230,6 +235,14 @@ class Downloader(
                 continue
             }
             mutableWaitingForWifi.value = false
+            // The queue also waits for the drive it saves to, and looks again now and then.
+            if (!files.ready) {
+                mutablePlaceMissing.value = true
+                idle()
+                withTimeoutOrNull(NetworkCheckMs.milliseconds) { wake.receive() }
+                continue
+            }
+            mutablePlaceMissing.value = false
             leftInQueue = active.first()
             if (busy == null) {
                 savedThisRun = 0
@@ -320,6 +333,12 @@ class Downloader(
             throw error
         } catch (error: Throwable) {
             withContext(NonCancellable) { files.abandon(place.titleId, place.id) }
+            // A drive that was taken out is no fault of the chapter, so it waits for the drive.
+            if (!files.ready) {
+                AppLog.warn(Tag, "the place of the downloads went away while ${place.titleName} was saved")
+                db.downloads().setState(item.chapterId, DownloadState.Queued.code)
+                return
+            }
             val message = error.message ?: getString(Res.string.download_save_failed)
             AppLog.warn(Tag, "could not save ${place.titleName} ${place.number}, $message")
             db.downloads().setState(item.chapterId, DownloadState.Failed.code, message)

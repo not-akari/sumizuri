@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.local
 
 import com.sumizuri.app.core.quietly
+import com.sumizuri.app.data.storage.places.PlaceFiles
 import com.sumizuri.app.data.text.safeFileName
 import okio.FileSystem
 import okio.Path
@@ -9,8 +10,8 @@ import okio.Path
 class LocalImport(val name: String, val path: Path, val temporary: Boolean)
 
 // Brings picked files into the folder of a local source, keeping their names and adding a number when a name is taken. Files the source cannot read are left out, and copies the app made of them are deleted.
-fun importLocalFiles(root: Path, sourceId: String, files: List<LocalImport>, fs: FileSystem = FileSystem.SYSTEM) {
-    val folder = LocalSources.folderOf(root, sourceId)
+fun importLocalFiles(sourceId: String, files: List<LocalImport>, fs: FileSystem = PlaceFiles) {
+    val folder = LocalSources.folderOf(sourceId)
     fs.createDirectories(folder)
     val readable = LocalSources.readableFiles(novels = sourceId == LocalSources.NovelId)
     for (file in files) {

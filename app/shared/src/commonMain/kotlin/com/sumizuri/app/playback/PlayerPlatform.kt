@@ -3,6 +3,7 @@ package com.sumizuri.app.playback
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import com.sumizuri.app.data.storage.places.PlaceFiles
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
@@ -70,7 +71,7 @@ suspend fun fetchBytes(url: String, headers: Map<String, String>): ByteArray? = 
     // A file on the device, such as a saved or moved subtitle file, is read from the disk.
     if (url.startsWith("file:", ignoreCase = true)) {
         val path = url.removePrefix("file://").let { if (Regex("^/[A-Za-z]:").containsMatchIn(it)) it.drop(1) else it }
-        return@runCatching okio.FileSystem.SYSTEM.read(path.toPath()) { readByteArray() }
+        return@runCatching PlaceFiles.read(path.toPath()) { readByteArray() }
     }
     val response = playlists.value.get(url) { headers.forEach { (name, value) -> header(name, value) } }
     if (response.status.isSuccess()) response.readRawBytes() else null

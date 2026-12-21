@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.download
 
 import com.sumizuri.app.data.net.hostOf
+import com.sumizuri.app.data.storage.places.PlaceFiles
 import com.sumizuri.app.playback.hls.HlsPlaylist
 import com.sumizuri.app.playback.hls.hlsKeyBytes
 import com.sumizuri.app.playback.hls.isHls
@@ -32,7 +33,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import okio.FileSystem
 import okio.Path
 import okio.buffer
 import okio.use
@@ -129,7 +129,7 @@ private suspend fun saveWatched(
     meter: Meter,
     progress: suspend (done: Int, total: Int, bytes: Long) -> Unit,
 ): SavedVideo {
-    val fs = FileSystem.SYSTEM
+    val fs = PlaceFiles
     val headers = video.headers
     val subtitles = video.subtitles.mapIndexed { index, track ->
         val extension = extensionIn(track.url, "vtt")
@@ -208,7 +208,7 @@ private suspend fun fetchAll(
                 async {
                     gate.withPermit {
                         val bytes = bytes(part.url, headers)
-                        withContext(Dispatchers.IO) { FileSystem.SYSTEM.write(folder / part.name) { write(bytes) } }
+                        withContext(Dispatchers.IO) { PlaceFiles.write(folder / part.name) { write(bytes) } }
                         counting.withLock {
                             meter.bytes += bytes.size
                             done(++count, bytes.size)
@@ -235,7 +235,7 @@ private suspend fun stream(
     meter: Meter,
     told: suspend (Long) -> Unit,
 ) {
-    val fs = FileSystem.SYSTEM
+    val fs = PlaceFiles
     var done = 0L
     var cuts = 0
     while (true) {

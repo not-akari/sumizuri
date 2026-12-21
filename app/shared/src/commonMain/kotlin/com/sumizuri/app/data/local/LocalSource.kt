@@ -1,6 +1,8 @@
 package com.sumizuri.app.data.local
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.backup.chapterNumberFromName
+import com.sumizuri.app.data.storage.places.PlaceFiles
 import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceResult
@@ -41,8 +43,9 @@ private fun Path.ext(): String = name.substringAfterLast('.', "").lowercase()
 class LocalSource(
     name: String,
     private val novels: Boolean,
-    private val folder: Path,
-    private val fs: FileSystem = FileSystem.SYSTEM,
+    private val fs: FileSystem = PlaceFiles,
+    // The folders to look in, more than one only while files move from one place to another.
+    private val folders: () -> List<Path>,
 ) : Source {
     override val info =
         SourceInfo(name, "local", null, null, hasDetails = true, hasFilters = false, hasCatalogs = false)
@@ -112,8 +115,17 @@ class LocalSource(
     }
 
     private fun titles(): List<Path> {
-        fs.createDirectories(folder)
-        return fs.list(folder).filter { path -> if (isFolder(path)) !path.name.startsWith(".") else reads(path) }
+        val places = folders()
+        if (places.isEmpty()) {
+            error(
+                "The folder of these files is not there. Choose another one in Settings, Storage, Locations.",
+            )
+        }
+        quietly { fs.createDirectories(places.first()) }
+        return places
+            .flatMap { fs.listOrNull(it).orEmpty() }
+            .distinctBy { it.name }
+            .filter { path -> if (isFolder(path)) !path.name.startsWith(".") else reads(path) }
     }
 
     // Whether this source reads a file, by the end of its name.
@@ -123,10 +135,11 @@ class LocalSource(
     private fun titlePath(key: String): Path {
         val name = key.substringBefore('/').substringBefore('#')
         require(name.isNotEmpty() && name != ".." && name != ".") { "No such title: $key" }
-        val path = folder / name
-        require(fs.exists(path)) { "The file of this title is gone: $name" }
-        return path
+        return requireNotNull(found(name)) { "The file of this title is gone: $name" }
     }
+
+    // Where something in the folder of the source is, or null when it is gone.
+    private fun found(relative: String): Path? = folders().map { it / relative }.firstOrNull { fs.exists(it) }
 
     private fun isFolder(path: Path) = fs.metadataOrNull(path)?.isDirectory == true
 
@@ -245,15 +258,14 @@ class LocalSource(
 
     private fun modifiedAt(url: String): Long? {
         val relative = url.substringBefore('#')
-        return fs.metadataOrNull(folder / relative)?.lastModifiedAtMillis
+        return found(relative)?.let { fs.metadataOrNull(it) }?.lastModifiedAtMillis
     }
 
     // The pages of a chapter: its pictures as addresses on the device, or its words.
     private fun pagesOf(url: String): List<SourcePage> {
         val relative = url.substringBefore('#')
         require(relative.split('/').none { it == ".." }) { "No such chapter: $url" }
-        val path = folder / relative
-        require(fs.exists(path)) { "The file of this chapter is gone: $relative" }
+        val path = requireNotNull(found(relative)) { "The file of this chapter is gone: $relative" }
         val index = url.substringAfter('#', "").toIntOrNull()
         if (path.ext() == "epub" && novels) {
             val book = Epub(path.toString())

@@ -4,7 +4,7 @@ import com.sumizuri.app.core.log.AppLog
 import java.io.File
 
 // What the app keeps in its library folder, by name. Removing the library takes only these, so nothing else in a folder the person chose is touched, and their own files in local stay.
-private val LibraryItems = listOf("profiles", "downloads", "browser", "logs", "profiles.json", "sumizuri.db", "sumizuri.db-wal", "sumizuri.db-shm", "sumizuri.db.lck")
+private val LibraryItems = listOf("profiles", "downloads", "browser", "logs", "profiles.json", "places.json", "library-place.json", "sumizuri.db", "sumizuri.db-wal", "sumizuri.db-shm", "sumizuri.db.lck")
 
 // What the setup puts in the folder of the app, and the files the app writes beside them.
 private val AppItems = listOf("Sumizuri.exe", "app", "runtime", "sumizuri.ini")

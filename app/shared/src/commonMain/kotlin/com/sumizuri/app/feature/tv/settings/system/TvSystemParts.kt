@@ -64,6 +64,7 @@ internal fun TvInfoRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     valueColor: Color = Color.Unspecified,
+    lines: Int = 2,
 ) {
     val colors = MaterialTheme.colorScheme
     TvRow(onClick, modifier) {
@@ -74,7 +75,7 @@ internal fun TvInfoRow(
                     it,
                     fontSize = 14.sp,
                     color = colors.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = lines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

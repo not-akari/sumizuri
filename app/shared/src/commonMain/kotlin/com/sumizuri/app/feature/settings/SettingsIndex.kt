@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.AppShortcut
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lan
@@ -36,6 +37,7 @@ import com.sumizuri.app.data.appIconsShown
 import com.sumizuri.app.data.appupdate.UpdateState
 import com.sumizuri.app.data.net.networkSupported
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.data.storage.places.libraryPlace
 import com.sumizuri.app.data.widget.HomeWidgets
 import com.sumizuri.app.feature.settings.controls.ControlsPage
 import com.sumizuri.app.feature.settings.library.updateIntervalLabel
@@ -119,6 +121,11 @@ import com.sumizuri.app.shared.resources.network_type_wireguard
 import com.sumizuri.app.shared.resources.opening_style
 import com.sumizuri.app.shared.resources.page_motion
 import com.sumizuri.app.shared.resources.page_stagger
+import com.sumizuri.app.shared.resources.place_backups
+import com.sumizuri.app.shared.resources.place_downloads
+import com.sumizuri.app.shared.resources.place_library
+import com.sumizuri.app.shared.resources.place_manga
+import com.sumizuri.app.shared.resources.place_novels
 import com.sumizuri.app.shared.resources.player_set_auto_next
 import com.sumizuri.app.shared.resources.player_set_double_tap
 import com.sumizuri.app.shared.resources.player_set_hold_speed
@@ -208,10 +215,12 @@ import com.sumizuri.app.shared.resources.show_rules_subtitles
 import com.sumizuri.app.shared.resources.show_rules_title
 import com.sumizuri.app.shared.resources.show_rules_words
 import com.sumizuri.app.shared.resources.show_rules_years
+import com.sumizuri.app.shared.resources.storage_group_paths
 import com.sumizuri.app.shared.resources.storage_image_cache
 import com.sumizuri.app.shared.resources.storage_page_cache
 import com.sumizuri.app.shared.resources.storage_path_database
 import com.sumizuri.app.shared.resources.storage_path_images
+import com.sumizuri.app.shared.resources.storage_paths_hint
 import com.sumizuri.app.shared.resources.tap_zones_enabled
 import com.sumizuri.app.shared.resources.theme_import
 import com.sumizuri.app.shared.resources.theme_new
@@ -286,6 +295,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         add(page(SettingsGroup.Data, Icons.Outlined.Download, stringResource(Res.string.download_title), stringResource(Res.string.download_settings_hint), listOf(Res.string.download_queue_open, Res.string.download_place, Res.string.download_pause, Res.string.download_retry_all, Res.string.download_wifi_only, Res.string.download_pages_at_once, Res.string.download_new, Res.string.download_new_limit, Res.string.download_skip_shelves, Res.string.download_ahead, Res.string.download_delete_after, Res.string.download_delete_on_mark, Res.string.download_keep_bookmarked), SettingsTarget.DownloadOptions))
         add(page(SettingsGroup.Data, Icons.Outlined.SettingsBackupRestore, stringResource(Res.string.settings_import_page), stringResource(Res.string.settings_import_page_hint), listOf(Res.string.settings_backup), SettingsTarget.Import))
         add(page(SettingsGroup.Data, Icons.Outlined.PieChart, stringResource(Res.string.settings_storage), stringResource(Res.string.settings_storage_hint), listOf(Res.string.storage_image_cache, Res.string.storage_page_cache, Res.string.storage_path_database, Res.string.storage_path_images), SettingsTarget.Storage))
+        add(page(SettingsGroup.Data, Icons.Outlined.FolderOpen, stringResource(Res.string.storage_group_paths), stringResource(Res.string.storage_paths_hint), listOf(Res.string.place_downloads, Res.string.place_backups, Res.string.place_manga, Res.string.place_novels) + listOfNotNull(Res.string.place_library.takeIf { libraryPlace() != null }), SettingsTarget.Locations))
         add(page(SettingsGroup.Data, Icons.Outlined.SwapHoriz, stringResource(Res.string.mig_title), stringResource(Res.string.mig_subtitle), listOf(Res.string.mig_rule_strictness, Res.string.mig_rule_chapters, Res.string.mig_rule_compare_all, Res.string.mig_rule_try_address, Res.string.mig_rule_keep_old), SettingsTarget.Migration))
         if (now.unreachable > 0) add(page(SettingsGroup.Data, Icons.Outlined.LinkOff, stringResource(Res.string.settings_missing_sources), unreachable, emptyList(), SettingsTarget.MissingSources))
 

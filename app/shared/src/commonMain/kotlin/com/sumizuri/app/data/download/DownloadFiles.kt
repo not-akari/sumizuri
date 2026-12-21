@@ -1,14 +1,20 @@
 package com.sumizuri.app.data.download
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.db.download.DownloadEntity
 import com.sumizuri.app.data.local.localFileAddress
+import com.sumizuri.app.data.storage.places.PlaceFiles
+import com.sumizuri.app.data.storage.places.isInside
 import com.sumizuri.app.source.model.Descramble
 import com.sumizuri.app.source.model.SourcePage
 import com.sumizuri.app.source.model.SourceTrack
 import com.sumizuri.app.source.model.SourceVideo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 
@@ -29,15 +35,32 @@ data class SavedTrack(val file: String, val label: String, val language: String?
 private val Format = Json { ignoreUnknownKeys = true }
 
 // Where saved chapters are kept: a folder for each title, and in it a folder for each chapter with its pictures and a list of its pages. A chapter is saved into a folder of its own first and moved to its place only when it is whole, so a save that stops never leaves half a chapter that looks saved.
-class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSystem.SYSTEM) {
-    fun folderOf(titleId: Long, chapterId: Long): Path = root / titleId.toString() / chapterId.toString()
+// They may be in several folders for a while: new ones are saved into the first, and the others hold those that did not move there yet.
+class DownloadFiles(
+    private val databases: Path?,
+    private val fs: FileSystem = PlaceFiles,
+    private val isThere: () -> Boolean = { true },
+    private val roots: () -> List<Path>,
+) {
+    // Whether the place new chapters are saved to is there now. It is not when its drive is out or the system took the folder back.
+    val ready: Boolean get() = isThere()
 
-    private fun partOf(titleId: Long, chapterId: Long): Path = root / titleId.toString() / "$chapterId.part"
+    private fun folderIn(root: Path, titleId: Long, chapterId: Long): Path =
+        root / titleId.toString() / chapterId.toString()
+
+    private fun partIn(root: Path, titleId: Long, chapterId: Long): Path = root / titleId.toString() / "$chapterId.part"
+
+    // The folder a chapter is saved in, wherever it is, or null when it is in none that is there.
+    private fun savedIn(titleId: Long, chapterId: Long): Path? =
+        roots().map { folderIn(it, titleId, chapterId) }.firstOrNull { fs.exists(it / Manifest) }
 
     // An empty folder to save a chapter into, with what a save that stopped left in it cleared.
     fun begin(titleId: Long, chapterId: Long): Path {
-        val part = partOf(titleId, chapterId)
-        fs.deleteRecursively(part)
+        if (!ready) throw IOException("The place downloads are kept in is not there")
+        val all = roots()
+        for (root in all) fs.deleteRecursively(partIn(root, titleId, chapterId))
+        val part = partIn(all.first(), titleId, chapterId)
+        SavingParts.add(part)
         fs.createDirectories(part)
         return part
     }
@@ -47,41 +70,48 @@ class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSys
     // Writes the list of pages and moves the chapter to its place. A chapter saved before is replaced.
     fun finish(titleId: Long, chapterId: Long, part: Path, chapter: SavedChapter) {
         fs.write(part / Manifest) { writeUtf8(Format.encodeToString(SavedChapter.serializer(), chapter)) }
-        val folder = folderOf(titleId, chapterId)
-        fs.deleteRecursively(folder)
-        fs.atomicMove(part, folder)
+        for (root in roots()) fs.deleteRecursively(folderIn(root, titleId, chapterId))
+        // The place may have changed while the chapter was saved, so it stays in the one it was begun in and moves on from there.
+        fs.atomicMove(part, part.parent!! / chapterId.toString())
+        SavingParts.remove(part)
     }
 
-    fun abandon(titleId: Long, chapterId: Long) = fs.deleteRecursively(partOf(titleId, chapterId))
+    fun abandon(titleId: Long, chapterId: Long) {
+        for (root in roots()) {
+            val part = partIn(root, titleId, chapterId)
+            quietly { fs.deleteRecursively(part) }
+        }
+        SavingParts.forget(titleId, chapterId)
+    }
 
     // Gives a saved chapter to another chapter, also one of another title.
     fun move(fromTitle: Long, fromChapter: Long, toTitle: Long, toChapter: Long) {
-        val from = folderOf(fromTitle, fromChapter)
-        if (!fs.exists(from)) return
-        val target = folderOf(toTitle, toChapter)
-        fs.deleteRecursively(target)
+        val from = savedIn(fromTitle, fromChapter) ?: return
+        val root = from.parent!!.parent!!
+        for (each in roots()) fs.deleteRecursively(folderIn(each, toTitle, toChapter))
         fs.createDirectories(root / toTitle.toString())
-        fs.atomicMove(from, target)
-        clearEmpty(fromTitle)
+        fs.atomicMove(from, folderIn(root, toTitle, toChapter))
+        clearEmpty(root, fromTitle)
     }
 
     fun delete(titleId: Long, chapterId: Long) {
-        fs.deleteRecursively(folderOf(titleId, chapterId))
-        fs.deleteRecursively(partOf(titleId, chapterId))
-        clearEmpty(titleId)
+        for (root in roots()) {
+            fs.deleteRecursively(folderIn(root, titleId, chapterId))
+            fs.deleteRecursively(partIn(root, titleId, chapterId))
+            clearEmpty(root, titleId)
+        }
     }
 
     // A title with nothing saved any more leaves no empty folder behind.
-    private fun clearEmpty(titleId: Long) {
+    private fun clearEmpty(root: Path, titleId: Long) {
         val title = root / titleId.toString()
         if (fs.exists(title) && fs.list(title).isEmpty()) fs.delete(title)
     }
 
     // The pages of a saved chapter in the shape a source gives them, with its pictures as addresses on the device, or null when it is not saved or its files are gone.
     fun read(titleId: Long, chapterId: Long): List<SourcePage>? {
-        val folder = folderOf(titleId, chapterId)
+        val folder = savedIn(titleId, chapterId) ?: return null
         val manifest = folder / Manifest
-        if (!fs.exists(manifest)) return null
         val chapter =
             runCatching {
                 Format.decodeFromString(
@@ -90,7 +120,8 @@ class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSys
                 )
             }.getOrNull()
                 ?: return null
-        if (chapter.pages.any { page -> page.file != null && !fs.exists(folder / page.file) }) return null
+        val there = fs.list(folder).mapTo(HashSet()) { it.name }
+        if (chapter.pages.any { page -> page.file != null && page.file !in there }) return null
         return chapter.pages.mapIndexed { index, page ->
             SourcePage(
                 index,
@@ -105,9 +136,8 @@ class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSys
 
     // The saved video of an episode, as a video the players open from the device, or null when it is not saved or its file is gone.
     fun readVideo(titleId: Long, chapterId: Long, quality: String, sound: String): SourceVideo? {
-        val folder = folderOf(titleId, chapterId)
+        val folder = savedIn(titleId, chapterId) ?: return null
         val manifest = folder / Manifest
-        if (!fs.exists(manifest)) return null
         val video = runCatching { Format.decodeFromString(SavedChapter.serializer(), fs.read(manifest) { readUtf8() }) }
             .getOrNull()
             ?.video ?: return null
@@ -127,28 +157,29 @@ class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSys
     }
 
     // The folders of saved chapters on the device, by title and chapter, for clearing those the library no longer has.
-    fun saved(): List<Pair<Long, Long>> {
-        if (!fs.exists(root)) return emptyList()
-        return fs.list(root).flatMap { title ->
+    fun saved(): List<Pair<Long, Long>> = roots()
+        .flatMap { fs.listOrNull(it).orEmpty() }
+        .flatMap { title ->
             val titleId = title.name.toLongOrNull() ?: return@flatMap emptyList()
-            fs.list(title).mapNotNull { chapter -> chapter.name.toLongOrNull()?.let { titleId to it } }
-        }
-    }
+            fs.listOrNull(title).orEmpty().mapNotNull { chapter -> chapter.name.toLongOrNull()?.let { titleId to it } }
+        }.distinct()
 
     // Takes back saved chapters that an older version left under the name the profile had before it was renamed. Only folders no profile uses any more are looked at, and only a chapter that is the same as the library remembers it is taken. Gives how many came back.
     fun takeBack(rows: List<DownloadEntity>): Int {
-        val missing = rows.filterNot { fs.exists(folderOf(it.titleId, it.chapterId)) }
-        val home = root.parent
-        if (missing.isEmpty() || home == null || !fs.exists(home)) return 0
-        val unused = fs.list(home).filter { it != root && !fs.exists(home.parent!! / "${it.name}.db") }
+        val missing = rows.filter { savedIn(it.titleId, it.chapterId) == null }
+        if (missing.isEmpty() || databases == null) return 0
+        return roots().sumOf { root -> takeBackIn(root, databases, missing) }
+    }
+
+    private fun takeBackIn(root: Path, databases: Path, missing: List<DownloadEntity>): Int {
+        val unused = fs.listOrNull(root.parent!!).orEmpty().filter {
+            it != root && !fs.exists(databases / "${it.name}.db")
+        }
         return missing.count { row ->
-            val target = folderOf(row.titleId, row.chapterId)
-            val found = unused.map { it / row.titleId.toString() / row.chapterId.toString() }.firstOrNull {
-                same(
-                    it,
-                    row,
-                )
-            }
+            val target = folderIn(root, row.titleId, row.chapterId)
+            val found = unused
+                .map { it / row.titleId.toString() / row.chapterId.toString() }
+                .firstOrNull { same(it, row) }
             if (found != null) {
                 fs.createDirectories(target.parent!!)
                 fs.atomicMove(found, target)
@@ -175,7 +206,25 @@ class DownloadFiles(private val root: Path, private val fs: FileSystem = FileSys
     }
 }
 
-// The folder of saved chapters of a profile: beside its database, named after it, or in the temporary folder when there is no database file.
+// The chapters being saved now, so moving the downloads leaves them alone.
+internal object SavingParts {
+    private val parts = MutableStateFlow(emptySet<Path>())
+
+    fun add(part: Path) = parts.update { it + part }
+
+    fun remove(part: Path) = parts.update { it - part }
+
+    fun forget(titleId: Long, chapterId: Long) = parts.update { now ->
+        now.filterNot { it.name == "$chapterId.part" && it.parent?.name == titleId.toString() }.toSet()
+    }
+
+    fun has(part: Path): Boolean = part in parts.value
+
+    fun anyIn(homes: Pair<Path, Path>): Boolean =
+        parts.value.any { isInside(it, homes.first) || isInside(it, homes.second) }
+}
+
+// The usual folder of saved chapters of a profile: beside its database, named after it, or in the temporary folder when there is no database file.
 fun downloadFolder(databasePath: String): Path {
     if (databasePath.isBlank()) return FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri-downloads"
     val database = databasePath.toPath()

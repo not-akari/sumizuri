@@ -4,17 +4,23 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.sumizuri.app.AndroidApp
+import com.sumizuri.app.data.storage.places.pickedAddress
+import okio.Path.Companion.toPath
 import java.io.ByteArrayOutputStream
 import java.io.File
 
 // How wide a page is drawn, in pixels, which fills the screen of a phone or a TV.
 private const val PageWidth = 1400
 
-private fun <T> pdf(path: String, use: (PdfRenderer) -> T): T = ParcelFileDescriptor
-    .open(
-        File(path),
-        ParcelFileDescriptor.MODE_READ_ONLY,
-    ).use { file -> PdfRenderer(file).use(use) }
+private fun <T> pdf(path: String, use: (PdfRenderer) -> T): T = opened(path).use { file -> PdfRenderer(file).use(use) }
+
+private fun opened(path: String): ParcelFileDescriptor {
+    val picked =
+        pickedAddress(path.toPath())
+            ?: return ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY)
+    return AndroidApp.context.contentResolver.openFileDescriptor(picked, "r") ?: error("The file could not be read")
+}
 
 actual fun pdfPageCount(path: String): Int = pdf(path) { it.pageCount }
 

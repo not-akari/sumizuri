@@ -55,6 +55,7 @@ import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.text.agoText
 import com.sumizuri.app.ui.text.byteSizeText
 import kotlinx.coroutines.launch
+import okio.Path
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -66,7 +67,7 @@ private val KeepChoices = listOf(3, 5, 10, 20)
 
 // The backups the app makes by itself: how often and how many it keeps, one made now, and the list of the ones it kept, each of which can be restored, saved somewhere else or deleted.
 @Composable
-internal fun AutoBackupSections(onRestore: (SavedBackup) -> Unit) {
+internal fun AutoBackupSections(onRestore: (Path) -> Unit) {
     val container = LocalAppContainer.current
     val backups = container.autoBackups
     val settings = container.settings
@@ -168,11 +169,11 @@ internal fun AutoBackupSections(onRestore: (SavedBackup) -> Unit) {
                     Text(stringResource(Res.string.backup_saved_line, agoText(backup.at), byteSizeText(backup.bytes)))
                     InkTextButton({
                         open = null
-                        onRestore(backup)
+                        scope.launch { onRestore(backups.readable(backup)) }
                     }) { Text(stringResource(Res.string.backup_saved_restore)) }
                     InkTextButton({
                         open = null
-                        save(backup.name, backup.path)
+                        scope.launch { save(backup.name, backups.readable(backup)) }
                     }) { Text(stringResource(Res.string.backup_saved_save)) }
                     InkTextButton({
                         open = null

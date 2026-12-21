@@ -31,6 +31,7 @@ enum class SettingsTarget {
     StorageImages,
     StorageReader,
     StorageData,
+    Locations,
     Backup,
     Import,
     Sync,

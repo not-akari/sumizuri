@@ -1,13 +1,8 @@
 package com.sumizuri.app.feature.settings.data
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,15 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -57,24 +44,17 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.storage_copy_path
 import com.sumizuri.app.shared.resources.storage_free
 import com.sumizuri.app.shared.resources.storage_gigabytes
-import com.sumizuri.app.shared.resources.storage_group_paths
 import com.sumizuri.app.shared.resources.storage_megabytes
 import com.sumizuri.app.shared.resources.storage_open_folder
-import com.sumizuri.app.shared.resources.storage_path_data
-import com.sumizuri.app.shared.resources.storage_path_database
-import com.sumizuri.app.shared.resources.storage_path_images
-import com.sumizuri.app.shared.resources.storage_paths_hint
 import com.sumizuri.app.shared.resources.storage_used
 import com.sumizuri.app.ui.kit.canOpenFolder
 import com.sumizuri.app.ui.kit.card.AppCard
-import com.sumizuri.app.ui.kit.card.Hairline
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.image.PageImages
 import com.sumizuri.app.ui.kit.input.rememberCopyText
 import com.sumizuri.app.ui.kit.openFolder
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
-import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.motion.motionMs
@@ -82,7 +62,6 @@ import com.sumizuri.app.ui.text.byteSizeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // One kind of file in the usage bar, with its color.
@@ -196,56 +175,15 @@ internal fun sizeLabel(megabytes: Int): String = if (megabytes >= 1024) {
     stringResource(Res.string.storage_megabytes, megabytes)
 }
 
-// The places the app keeps its files, folded away under one row until asked for.
+// A place where the app keeps files, written out in full unless it has a name. Tapping the row copies it, and on a computer a button opens the folder.
 @Composable
-internal fun LocationsFold(database: String, dataFolder: String, imageFolder: String) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val turn by animateFloatAsState(if (open) 180f else 0f, tween(motionMs(AppMotion.Fast)), label = "fold")
-    val ms = motionMs(AppMotion.Medium)
-    SettingsSection {
-        row {
-            Column {
-                SettingRow(
-                    stringResource(Res.string.storage_group_paths),
-                    subtitle = stringResource(Res.string.storage_paths_hint),
-                    leading = { SettingIcon(Icons.Outlined.FolderOpen) },
-                    trailing = {
-                        Icon(
-                            Icons.Outlined.ExpandMore,
-                            null,
-                            Modifier.rotate(turn),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    onClick = { open = !open },
-                )
-                AnimatedVisibility(
-                    open,
-                    enter = expandVertically(tween(ms)) + fadeIn(tween(ms)),
-                    exit = shrinkVertically(tween(ms)) + fadeOut(tween(ms)),
-                ) {
-                    Column {
-                        PathRow(Res.string.storage_path_database, database, Icons.Outlined.Description)
-                        PathRow(Res.string.storage_path_data, dataFolder, Icons.Outlined.Folder)
-                        PathRow(Res.string.storage_path_images, imageFolder, Icons.Outlined.PhotoLibrary)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// A place where the app keeps files, written out in full. Tapping the row copies it, and on a computer a button opens the folder.
-@Composable
-private fun PathRow(title: StringResource, path: String, icon: ImageVector) {
-    if (path.isBlank()) return
+internal fun PathRow(path: String, icon: ImageVector, hint: String? = null, title: String? = null) {
     val copy = rememberCopyText()
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
-    Hairline(Modifier.padding(horizontal = 14.dp))
     SettingRow(
-        stringResource(title),
-        subtitle = path,
-        subtitleLines = 3,
+        title ?: path,
+        subtitle = hint?.ifEmpty { null },
+        subtitleLines = 5,
         leading = { SettingIcon(icon) },
         trailing = {
             Row {

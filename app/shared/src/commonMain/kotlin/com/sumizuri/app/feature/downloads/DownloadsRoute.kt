@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.downloads
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
@@ -38,6 +40,8 @@ import com.sumizuri.app.data.db.download.DownloadState
 import com.sumizuri.app.data.db.download.progress
 import com.sumizuri.app.data.db.download.status
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.feature.settings.data.rememberPlaceFacts
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.download_cancel
 import com.sumizuri.app.shared.resources.download_delete
@@ -54,11 +58,14 @@ import com.sumizuri.app.shared.resources.download_summary
 import com.sumizuri.app.shared.resources.download_title
 import com.sumizuri.app.shared.resources.download_waiting
 import com.sumizuri.app.shared.resources.download_wifi_waiting
+import com.sumizuri.app.shared.resources.place_downloads_missing
 import com.sumizuri.app.shared.resources.settings_title
 import com.sumizuri.app.shared.resources.try_again
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
+import com.sumizuri.app.ui.kit.art.Notice
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
@@ -67,16 +74,17 @@ import com.sumizuri.app.ui.text.numberedUnit
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import com.sumizuri.app.ui.kit.page.HidingBarFrame
 
 // The chapters saved to the device and those on the way: the queue with how far each one is, the ones that failed with why, and the saved ones by title with how much room they take. The queue can be paused, a chapter taken out, and the failed ones asked for again.
 @Composable
-fun DownloadsRoute(onBack: () -> Unit, onOptions: () -> Unit) {
+fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOptions: () -> Unit) {
     val downloads = LocalAppContainer.current.downloads
     // Asked for once, so drawing the page again does not start the query again.
     val rows by remember(downloads) { downloads.observeAll() }.collectAsStateWithLifecycle(emptyList())
     val paused by downloads.paused.collectAsStateWithLifecycle(false)
     val waitingForWifi by downloads.waitingForWifi.collectAsStateWithLifecycle()
+    // Looked at again now and then, so the note goes once the drive is back.
+    val place = rememberPlaceFacts(PlaceKind.Downloads)
     val scope = rememberCoroutineScope()
     // The rows come in order, the one being saved first and the saved ones by title last, so each part keeps its order.
     val byState = remember(rows) { rows.groupBy { it.download.status } }
@@ -101,6 +109,17 @@ fun DownloadsRoute(onBack: () -> Unit, onOptions: () -> Unit) {
             PageList(Modifier.fillMaxSize()) {
                 if (rows.isEmpty()) {
                     item { Text(stringResource(Res.string.download_empty), Modifier.padding(vertical = 24.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline) }
+                }
+                if (place?.there == false) {
+                    item(key = "place") {
+                        Notice(
+                            stringResource(Res.string.place_downloads_missing),
+                            Modifier.clickable(onClick = onOpenPlaces),
+                            icon = Icons.Outlined.FolderOff,
+                            tint = MaterialTheme.colorScheme.error,
+                            fill = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                        )
+                    }
                 }
                 if (queue.isNotEmpty()) {
                     item {

@@ -22,6 +22,7 @@ import com.sumizuri.app.data.account.SyncPlan
 import com.sumizuri.app.data.account.SyncPlatform
 import com.sumizuri.app.data.account.SyncWhy
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.data.storage.places.PlaceMoves
 import com.sumizuri.app.data.sync.UpdatePlan
 import com.sumizuri.app.data.sync.UpdatePlatform
 import com.sumizuri.app.data.sync.rememberNoticePermission
@@ -77,6 +78,13 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
             ) {
                 UpdatePlatform.showNews(container.sync.lastNews(), hideNames = container.lock.hidesNames)
             }
+            delay(DueLookEveryMs.milliseconds)
+        }
+    }
+    // Goes on moving files to a place chosen for them, after the app was closed in the middle or once a drive is back.
+    LaunchedEffect(Unit) {
+        while (true) {
+            PlaceMoves.goOn()
             delay(DueLookEveryMs.milliseconds)
         }
     }

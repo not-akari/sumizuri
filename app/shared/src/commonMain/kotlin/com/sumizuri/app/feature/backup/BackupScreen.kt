@@ -77,7 +77,7 @@ internal fun BackupScreen(state: BackupState, make: MakeState, choices: MakeChoi
                 }
             }
         }
-        AutoBackupSections(onRestore = { calls.onPicked(it.path) })
+        AutoBackupSections(onRestore = calls.onPicked)
         SettingsSection(Res.string.backup_section) {
             row { RestoreRow(calls.onPicked) }
         }

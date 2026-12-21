@@ -11,7 +11,6 @@ import com.sumizuri.app.data.backup.AutoBackups
 import com.sumizuri.app.data.backup.BackupRestorer
 import com.sumizuri.app.data.backup.BackupWriter
 import com.sumizuri.app.data.backup.SourceMatcher
-import com.sumizuri.app.data.backup.backupFolder
 import com.sumizuri.app.data.blocks.ProfileBlocksRepository
 import com.sumizuri.app.data.browse.BrowseLayouts
 import com.sumizuri.app.data.db.AppDatabase
@@ -20,7 +19,6 @@ import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.DownloadFiles
 import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.download.SavedChapterMoves
-import com.sumizuri.app.data.download.downloadFolder
 import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.CategoryRepository
 import com.sumizuri.app.data.library.ChapterCarry
@@ -31,7 +29,6 @@ import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.library.StatisticsRepository
 import com.sumizuri.app.data.library.coverFolder
 import com.sumizuri.app.data.lists.ListRepository
-import com.sumizuri.app.data.local.localFolder
 import com.sumizuri.app.data.migration.MigrationPrefsRepository
 import com.sumizuri.app.data.migration.MigrationSession
 import com.sumizuri.app.data.migration.TitleMigration
@@ -57,6 +54,8 @@ import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sources.SourceUpdates
 import com.sumizuri.app.data.storage.DatabaseLogSink
 import com.sumizuri.app.data.storage.StorageRepository
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.data.sync.TitleSync
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.tracker.AniListClient
@@ -89,6 +88,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import okio.FileSystem
+import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.milliseconds
 
 // How often the page cache is looked through for pages to let go.
@@ -128,18 +128,21 @@ class AppContainer(
     val catalogs = CatalogRepository(database)
     val sources = SourceRepository(database, session)
     val hostStore = DatabaseHostStore(database)
-    val manager = SourceManager(pages, hostStore, hostStore, localFolder(databasePath), opener)
+    val manager = SourceManager(pages, hostStore, hostStore, opener)
 
     // A bot check a person passes in a window they can see.
     val solver: ChallengeSolver get() = manager.solver
 
     val repos = RepoRepository(database, manager.repos)
-    private val downloadFiles = DownloadFiles(downloadFolder(databasePath))
+    private val downloadFiles = DownloadFiles(
+        databasePath.takeIf { it.isNotBlank() }?.toPath()?.parent,
+        isThere = { Places.isThere(PlaceKind.Downloads) },
+    ) { Places.folders(PlaceKind.Downloads, databasePath) }
     private val savedMoves = SavedChapterMoves(database, downloadFiles)
     val carry = ChapterCarry(database, savedMoves)
     private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Saved chapters are kept next to the database of the profile, in a folder of their own for each profile.
+    // Saved chapters are kept next to the database of the profile or in the place the person chose, in a folder of their own for each profile.
     val downloads =
         Downloader(
             database,
@@ -196,7 +199,7 @@ class AppContainer(
     val matcher = SourceMatcher(database, library, sources, manager, carry, migration, repos)
 
     // The backups the app makes by itself, in a folder beside the library.
-    val autoBackups = AutoBackups(backupWriter, settings, backupFolder(databasePath))
+    val autoBackups = AutoBackups(backupWriter, settings, databasePath)
 
     // Writes what a sync settled into this profile, for the sync with a server and with nearby devices.
     val syncApply = SyncApply(database, categories, carry, restorer)

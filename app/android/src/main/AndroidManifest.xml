@@ -17,6 +17,13 @@
     <!-- A TV has an app of its own in app/tv, so this one is not in the launcher of a TV. It still runs where there is no touch screen, such as a tablet with a keyboard. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- Without this Android hides from the app whether there is a chooser of folders. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+        </intent>
+    </queries>
+
     <application
             android:allowBackup="true"
             android:enableOnBackInvokedCallback="true"
