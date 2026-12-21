@@ -64,6 +64,8 @@ data class ImportedShelf(
     val sort: LibrarySortField? = null,
     val ascending: Boolean = true,
     val status: Status? = null,
+    // One shelf for every kind of title on it, where a shelf is else made for each kind.
+    val shared: Boolean = false,
     // The whole shelf as this app keeps it, rules and kind included, from backups of this app.
     val stored: CategoryEntity? = null,
 )
