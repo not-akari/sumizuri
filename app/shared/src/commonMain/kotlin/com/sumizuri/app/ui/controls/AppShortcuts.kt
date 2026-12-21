@@ -2,6 +2,7 @@ package com.sumizuri.app.ui.controls
 
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,6 +26,7 @@ import com.sumizuri.app.data.model.controls.AppShortcut
 import com.sumizuri.app.data.model.controls.KeyBind
 import com.sumizuri.app.data.model.controls.KeyPlace
 import com.sumizuri.app.data.model.controls.appShortcutOf
+import com.sumizuri.app.ui.kit.input.SearchFocus
 import com.sumizuri.app.ui.tv.LocalTv
 import com.sumizuri.app.ui.tv.TvFocusMemory
 import kotlinx.coroutines.delay
@@ -57,6 +59,10 @@ fun Modifier.appShortcuts(onShortcut: (AppShortcut) -> Boolean): Modifier {
     var lost by remember { mutableIntStateOf(0) }
     // Keys only reach a window that holds the focus somewhere, so this holds it until a page takes it.
     LaunchedEffect(lost) { quietly { focus.requestFocus() } }
+    DisposableEffect(focus, tv) {
+        if (!tv) SearchFocus.home = focus
+        onDispose { if (SearchFocus.home === focus) SearchFocus.home = null }
+    }
     // On a TV the focus goes back by itself once the screen has settled, such as after going back from a page, to where it last was or else to the first place on the page.
     LaunchedEffect(tv && holding) {
         if (!tv || !holding) return@LaunchedEffect

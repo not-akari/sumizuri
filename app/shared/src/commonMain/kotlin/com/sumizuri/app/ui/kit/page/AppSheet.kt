@@ -32,6 +32,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sumizuri.app.ui.kit.dialog.DialogShape
 import com.sumizuri.app.ui.kit.dock.PanelHead
+import com.sumizuri.app.ui.kit.input.closesKeyboard
 
 // A window at least this wide shows a sheet as a panel in the middle, as a sheet across a wide window leaves its words far apart.
 private val PanelFrom = 600.dp
@@ -83,7 +84,7 @@ fun AppSheet(
                 shape = DialogShape,
                 color = colors.surfaceContainerHigh,
                 border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
-            ) { Column { body() } }
+            ) { Column(Modifier.closesKeyboard()) { body() } }
         }
         return
     }
@@ -93,5 +94,5 @@ fun AppSheet(
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = colors.surfaceContainerHigh,
-    ) { body() }
+    ) { Column(Modifier.closesKeyboard()) { body() } }
 }

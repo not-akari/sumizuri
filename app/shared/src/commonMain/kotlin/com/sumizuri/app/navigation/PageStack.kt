@@ -5,7 +5,6 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -33,10 +32,12 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationEventState
+import com.sumizuri.app.ui.kit.input.SearchFocus
+import com.sumizuri.app.ui.kit.input.closesKeyboard
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.ui.motion.LocalPageLeaving
@@ -83,6 +84,10 @@ internal fun PageStack(
     val shift = rememberMotionShift()
     val shown = Shown(place.top, place.pages.size)
     val seekable = remember { SeekableTransitionState(shown) }
+    // The tabs stay under the pages, so a field left there would keep its cursor, and the keyboard would stay up over the new page.
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(shown, place.tab) { if (SearchFocus.typing || ime.getBottom(density) > 0) SearchFocus.leave() }
     // A page opened or closed: the layer moves to it, from wherever a gesture left it.
     LaunchedEffect(shown) {
         if (seekable.currentState != shown || seekable.targetState != shown) seekable.animateTo(shown)
@@ -134,12 +139,12 @@ internal fun PageStack(
         HideBackdropBehind(settled)
         // The page has a background of its own, which a page part that draws its own background over all of it can hide in turn.
         val pageSlot = remember { BackdropSlot() }
-        // The page covers the tabs, so it also takes the touches that would reach them.
+        // The page covers the tabs, so it also takes the touches that would reach them, and a tap on an empty place closes the keyboard.
         Surface(
             Modifier
                 .fillMaxSize()
                 .ambientBackground(pageSlot, onPage = true)
-                .pointerInput(Unit) { detectTapGestures { } },
+                .closesKeyboard(),
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
