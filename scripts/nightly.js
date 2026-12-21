@@ -21,12 +21,27 @@ async function newestRelease(github, owner, repo) {
   return shown.sort(compareVersions).at(-1) || "0.0.0";
 }
 
+// The pull requests still open, leaving out drafts, Dependabot updates and the one just merged, which can show as open for a moment.
+async function openPulls(github, owner, repo, merged) {
+  const just = /^Merge pull request #(\d+)/.exec(merged || "")?.[1];
+  const pulls = await github.paginate(github.rest.pulls.list, { owner, repo, state: "open", per_page: 100 });
+  return pulls.filter((pull) => !pull.draft && pull.user?.login !== "dependabot[bot]" && String(pull.number) !== just);
+}
+
 // Decides whether to build and with which version. A nightly is the next version after the newest release, such as 0.5.7-nightly.42, so it always counts as newer than that release, and the number of the run keeps nightlies in order.
-async function pick({ github, core, owner, repo, sha, run, force }) {
+async function pick({ github, core, owner, repo, sha, run, force, merged }) {
   const last = await lastCommit(github);
   if (last === sha && !force) {
     core.info(`Main is still at ${sha.slice(0, 7)}, the commit of the last nightly, so there is nothing to build`);
     return { build: false };
+  }
+  // A row of merges makes one nightly, built once the last open pull request is in. A run by hand builds anyway, to test while pull requests are open.
+  if (!force) {
+    const open = await openPulls(github, owner, repo, merged);
+    if (open.length > 0) {
+      core.info(`Waiting for ${open.length} open pull requests first: ${open.map((pull) => "#" + pull.number).join(", ")}`);
+      return { build: false };
+    }
   }
   const newest = await newestRelease(github, owner, repo);
   const [major, minor, patch] = newest.split("-")[0].split(".").map((part) => parseInt(part, 10) || 0);
