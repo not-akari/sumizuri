@@ -111,6 +111,7 @@ internal fun TvStorageRoute() {
             Modifier.padding(top = 4.dp).focusRequester(first),
             valueColor = if (sure) colors.error else Color.Unspecified,
         )
+        TvDownloadPlace()
         TvInfoRow(
             imagesLabel,
             stringResource(Res.string.storage_usage, byteSizeText(images), byteSizeText(diskMb * 1024L * 1024L)) +

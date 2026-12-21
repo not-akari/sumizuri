@@ -12,10 +12,12 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MergingMediaSource
+import com.sumizuri.app.data.storage.places.pickedAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.milliseconds
 
 // How often the position is read while a video plays, in milliseconds.
@@ -92,10 +95,18 @@ class ExoEngine(context: Context) : PlayerEngine {
 
     override fun open(media: PlayerMedia, startMs: Long, play: Boolean) {
         // Sites go through OkHttp with their headers, and a saved episode is read from its files.
-        val factory = DefaultDataSource.Factory(
+        val sites = DefaultDataSource.Factory(
             appContext,
             OkHttpDataSource.Factory(OkHttpClient()).setDefaultRequestProperties(media.headers),
         )
+        // An episode in a picked folder has no path, so each of its files is asked of the system by its address there.
+        val factory = ResolvingDataSource.Factory(sites) { spec ->
+            val picked = spec.uri
+                .takeIf { it.scheme == "file" }
+                ?.path
+                ?.let { pickedAddress(it.toPath()) }
+            if (picked == null) spec else spec.withUri(picked)
+        }
         val subtitles = media.subtitles.mapNotNull { track ->
             val address = track.url ?: return@mapNotNull null
             MediaItem.SubtitleConfiguration

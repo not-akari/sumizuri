@@ -3,16 +3,21 @@ package com.sumizuri.app.data.profile
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.backup.backupFolder
-import com.sumizuri.app.data.download.downloadFolder
 import com.sumizuri.app.data.library.coverFolder
 import com.sumizuri.app.data.local.localFileAddress
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.ui.kit.image.snapshotFolder
 import okio.FileSystem
 import okio.Path
 
 // The folders named after the database of a profile that go with it: its downloads, its chosen covers and its page pictures.
-private fun ownFolders(database: Path): List<Path> =
-    listOf(downloadFolder(database.toString()), coverFolder(database.toString()), snapshotFolder(database.toString()))
+private fun ownFolders(database: Path): List<Path> = Places.allFolders(PlaceKind.Downloads, database.toString()) +
+    listOf(coverFolder(database.toString()), snapshotFolder(database.toString()))
+
+// The folders of its automatic backups, in every place that has some.
+private fun backupFolders(database: Path): List<Path> =
+    (Places.allFolders(PlaceKind.Backups, database.toString()) + backupFolder(database.toString())).distinct()
 
 // The files beside a database that belong to it: its journal, its lock, and what the syncs remember of it.
 private fun sideFiles(database: Path, system: FileSystem): List<Path> =
@@ -23,7 +28,7 @@ private fun sideFiles(database: Path, system: FileSystem): List<Path> =
 // The names a new profile may not use, since something of another profile is still kept under them, such as the backups of one that was deleted. What the given database owns is left out.
 internal fun leftoverFileNames(folder: Path, own: String?, system: FileSystem): List<String> {
     val sample = folder / "sample.db"
-    val holders = (ownFolders(sample) + backupFolder(sample.toString())).mapNotNull { it.parent }.distinct()
+    val holders = (ownFolders(sample) + backupFolders(sample)).mapNotNull { it.parent }.distinct()
     val names = holders.flatMap { system.listOrNull(it).orEmpty() }.map { "${it.name}.db" } +
         system
             .listOrNull(folder)
@@ -35,8 +40,10 @@ internal fun leftoverFileNames(folder: Path, own: String?, system: FileSystem): 
 
 // Gives everything of a profile that is not open the name of its new database. Either all of it moves or none, and nothing that is already there is replaced.
 internal fun moveProfileFiles(from: Path, to: Path, system: FileSystem): Boolean {
-    val folders = (ownFolders(from) + backupFolder(from.toString()))
-        .zip(ownFolders(to) + backupFolder(to.toString()))
+    // While a drive with files of the profile is out, the profile keeps its file names, so nothing on the drive is left behind.
+    if (!Places.allThere()) return false
+    val folders = (ownFolders(from) + backupFolders(from))
+        .zip(ownFolders(to) + backupFolders(to))
         .filter { (old, _) -> system.exists(old) }
     val sides = sideFiles(from, system).map { it to to.parent!! / (to.name + it.name.removePrefix(from.name)) }
     // The database goes last, so a move that is cut short is finished at the next start.

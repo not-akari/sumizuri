@@ -12,6 +12,7 @@ import com.sumizuri.app.data.settings.CatalogRepository
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.settings.catalogKey
 import com.sumizuri.app.data.sources.SourceRepository
+import com.sumizuri.app.data.storage.places.placeText
 import com.sumizuri.app.feature.browse.repo.RemovePrompt
 import com.sumizuri.app.source.Source
 import com.sumizuri.app.source.SourceError
@@ -51,9 +52,10 @@ class SourceBrowseViewModel(
     private val mutableState = MutableStateFlow(
         SourceBrowseState(
             source,
-            localFolder = LocalSources.folderOf(manager.localFolder, source.id).toString().takeIf {
-                LocalSources.isLocal(source.id)
-            },
+            localFolder = source.id
+                .takeIf(
+                    LocalSources::isLocal,
+                )?.let { placeText(LocalSources.folderOf(it).toString()) },
             // The page is loading from the start, while the source starts, so it shows its places and never a word that nothing was found.
             loading = true,
             feed = feed,
@@ -278,7 +280,6 @@ class SourceBrowseViewModel(
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 importLocalFiles(
-                    manager.localFolder,
                     mutableState.value.source.id,
                     files.map {
                         LocalImport(it.name, it.path, it.temporary)

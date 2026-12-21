@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.local
 
+import com.sumizuri.app.data.storage.places.PlaceFiles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import okio.FileSystem
@@ -17,9 +18,9 @@ private val kept = MutableStateFlow(emptyList<OpenArchive>())
 
 private fun open(archive: String): FileSystem {
     val path = archive.toPath()
-    val stamp = FileSystem.SYSTEM.metadataOrNull(path).let { it?.lastModifiedAtMillis to it?.size }
+    val stamp = PlaceFiles.metadataOrNull(path).let { it?.lastModifiedAtMillis to it?.size }
     kept.value.firstOrNull { it.path == archive && it.stamp == stamp }?.let { return it.files }
-    val opened = OpenArchive(archive, stamp, FileSystem.SYSTEM.openZip(path))
+    val opened = OpenArchive(archive, stamp, PlaceFiles.openZip(path))
     kept.update { list -> (listOf(opened) + list.filter { it.path != archive }).take(KeptArchives) }
     return opened.files
 }

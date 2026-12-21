@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Downloading
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,10 @@ import com.sumizuri.app.data.download.downloadPrefs
 import com.sumizuri.app.data.download.shelfText
 import com.sumizuri.app.data.security.DeviceUnlock
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.storage.places.Places
+import com.sumizuri.app.data.storage.places.isSharedPlace
+import com.sumizuri.app.data.storage.places.placeText
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.chapters_count
@@ -55,6 +60,7 @@ import com.sumizuri.app.shared.resources.download_pages_at_once
 import com.sumizuri.app.shared.resources.download_pause
 import com.sumizuri.app.shared.resources.download_paused
 import com.sumizuri.app.shared.resources.download_place
+import com.sumizuri.app.shared.resources.download_place_card
 import com.sumizuri.app.shared.resources.download_place_computer
 import com.sumizuri.app.shared.resources.download_place_phone
 import com.sumizuri.app.shared.resources.download_queue_open
@@ -65,6 +71,9 @@ import com.sumizuri.app.shared.resources.download_skip_shelves_hint
 import com.sumizuri.app.shared.resources.download_title
 import com.sumizuri.app.shared.resources.download_wifi_only
 import com.sumizuri.app.shared.resources.download_wifi_only_hint
+import com.sumizuri.app.shared.resources.place_downloads_missing
+import com.sumizuri.app.shared.resources.place_shared_now
+import com.sumizuri.app.shared.resources.place_usual
 import com.sumizuri.app.ui.kit.card.ListChevron
 import com.sumizuri.app.ui.kit.chips.SoftChip
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
@@ -80,7 +89,7 @@ import org.jetbrains.compose.resources.stringResource
 // The choices of saving chapters to the device: the queue and how it runs, saving new chapters on its own, saving ahead while reading, and taking read chapters off the device. The queue itself is a page of its own.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DownloadSettingsRoute(onBack: () -> Unit, onOpenQueue: () -> Unit) {
+fun DownloadSettingsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOpenQueue: () -> Unit) {
     val container = LocalAppContainer.current
     val prefs = container.settings
     val downloads = container.downloads
@@ -105,9 +114,27 @@ fun DownloadSettingsRoute(onBack: () -> Unit, onOpenQueue: () -> Unit) {
         prefs.reset("downloads.", except = SettingKey.DownloadsPaused)
     }) {
         SettingsSection(Res.string.download_place) {
-            // The app of a computer keeps them in a folder its user can open.
-            val place = if (DeviceUnlock.usesSystem) Res.string.download_place_phone else Res.string.download_place_computer
-            padded { NoteText(stringResource(place)) }
+            row {
+                val places by Places.setting.collectAsStateWithLifecycle()
+                val chosen = places[PlaceKind.Downloads]?.now
+                val missing = rememberPlaceFacts(PlaceKind.Downloads)?.there == false
+                // The app of a computer keeps them in a folder its user can open, and so may a place chosen on a phone.
+                val line = when {
+                    missing -> Res.string.place_downloads_missing
+                    !DeviceUnlock.usesSystem -> Res.string.download_place_computer
+                    chosen == null -> Res.string.download_place_phone
+                    isSharedPlace(chosen) -> Res.string.place_shared_now
+                    else -> Res.string.download_place_card
+                }
+                SettingRow(
+                    chosen?.let(::placeText) ?: stringResource(Res.string.place_usual),
+                    subtitle = stringResource(line),
+                    subtitleLines = 5,
+                    leading = { SettingIcon(Icons.Outlined.Folder) },
+                    trailing = { ListChevron() },
+                    onClick = onOpenPlaces,
+                )
+            }
         }
         SettingsSection(Res.string.download_group_queue) {
             row {

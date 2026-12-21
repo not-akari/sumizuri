@@ -44,6 +44,20 @@ internal object SingleInstance {
         }.getOrDefault(false).also { if (it) AppLog.info("app", "handed the start to the copy that runs") }
     }
 
+    // Whether a copy of either kind has the library open. It hears a start without the secret, which it leaves alone.
+    fun isOpen(folder: File): Boolean = listOf(AppFile, BuildFile).any { name ->
+        val port = runCatching {
+            file(folder, name)
+                .readText()
+                .substringBefore(' ')
+                .trim()
+                .toInt()
+        }.getOrNull()
+        port != null && runCatching {
+            Socket().use { it.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), port), AnswerMs) }
+        }.isSuccess
+    }
+
     // Listens for later starts on this computer only. Each one that knows the secret is passed on with the link it brought, which is empty when it had none.
     fun listen(folder: File, name: String = AppFile, onStart: (String) -> Unit) {
         val server = runCatching { ServerSocket(0, 8, InetAddress.getLoopbackAddress()) }.getOrElse {

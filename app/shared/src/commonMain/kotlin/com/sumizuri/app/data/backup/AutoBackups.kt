@@ -5,6 +5,9 @@ import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.share.ShareEnding
+import com.sumizuri.app.data.storage.places.PlaceFiles
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.data.text.localOffsetMillis
 import com.sumizuri.app.data.text.nowMillis
@@ -48,7 +51,19 @@ fun backupFolder(databasePath: String): Path {
 data class SavedBackup(val path: Path, val name: String, val bytes: Long, val at: Long)
 
 // Makes a backup by itself every few days, packed small, into the folder of backups beside the library, and keeps only the newest few. The person can also make one there at any time, and each one can be restored, saved somewhere else or deleted.
-class AutoBackups(private val writer: BackupWriter, private val settings: SettingsRepository, val folder: Path) {
+class AutoBackups(
+    private val writer: BackupWriter,
+    private val settings: SettingsRepository,
+    private val databasePath: String,
+) {
+    // The folder new backups go to: the place the person chose, or the usual one while that is not there, so a drive that is out never leaves the library without a backup.
+    val folder: Path
+        get() = Places.folder(PlaceKind.Backups, databasePath).takeIf { Places.isThere(PlaceKind.Backups) }
+            ?: backupFolder(databasePath)
+
+    private fun folders(): List<Path> =
+        (Places.folders(PlaceKind.Backups, databasePath) + backupFolder(databasePath)).distinct()
+
     private val lock = Mutex()
     private val mutableSaved = MutableStateFlow<List<SavedBackup>>(emptyList())
     val saved: StateFlow<List<SavedBackup>> = mutableSaved
@@ -61,11 +76,11 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
     // Reads the folder again, newest first.
     suspend fun refresh() = withContext(Dispatchers.IO) {
         val files = runCatching {
-            FileSystem.SYSTEM.list(folder)
+            folders().flatMap { PlaceFiles.listOrNull(it).orEmpty() }.distinctBy { it.name }
         }.getOrDefault(emptyList()).filter { it.name.endsWith(BackupEnding) }
         mutableSaved.value = files
             .mapNotNull { path ->
-                val meta = runCatching { FileSystem.SYSTEM.metadata(path) }.getOrNull() ?: return@mapNotNull null
+                val meta = runCatching { PlaceFiles.metadata(path) }.getOrNull() ?: return@mapNotNull null
                 SavedBackup(path, path.name, meta.size ?: 0, meta.lastModifiedAtMillis ?: 0)
             }.sortedByDescending { it.name }
     }
@@ -83,14 +98,15 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
     // Makes a backup now, with the sources, their settings and the app settings but never the sign ins of sites. Gives null when it was stopped or failed.
     suspend fun makeNow(): SavedBackup? = lock.withLock {
         withContext(Dispatchers.IO) {
-            FileSystem.SYSTEM.createDirectories(folder)
+            val folder = folder
+            PlaceFiles.createDirectories(folder)
             val final = folder / backupFileName()
             val part = folder / (final.name + ".part")
             stopped = false
             mutableMaking.value = 0 to 0
             try {
                 BusyWork.keep(BusyKind.Backup, { mutableMaking.value }, ::stop) {
-                    writePackedBackup(part, BackupPacking(BackupCompression.Small, null)) { sink ->
+                    writePackedBackup(part, BackupPacking(BackupCompression.Small, null), PlaceFiles) { sink ->
                         writer.write(
                             sink,
                             setOf(
@@ -107,24 +123,33 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
                     }
                 }
                 // Written under another name first, so a backup cut off halfway never looks like a whole one.
-                FileSystem.SYSTEM.atomicMove(part, final)
+                PlaceFiles.atomicMove(part, final)
                 settings.setText(SettingKey.AutoBackupLast, nowMillis().toString())
                 prune()
                 refresh()
                 AppLog.info("backup", "made a backup in the folder of backups, ${final.name}")
                 mutableSaved.value.firstOrNull { it.path == final }
             } catch (error: CancellationException) {
-                quietly { FileSystem.SYSTEM.delete(part) }
+                quietly { PlaceFiles.delete(part) }
                 if (!stopped) throw error
                 null
             } catch (error: Exception) {
                 AppLog.error("backup", "the backup could not be made", error)
-                quietly { FileSystem.SYSTEM.delete(part) }
+                quietly { PlaceFiles.delete(part) }
                 null
             } finally {
                 mutableMaking.value = null
             }
         }
+    }
+
+    // A file of a backup that every reader can open: the backup itself, or a copy of one in a folder picked on a phone.
+    suspend fun readable(backup: SavedBackup): Path = withContext(Dispatchers.IO) {
+        if (FileSystem.SYSTEM.exists(backup.path)) return@withContext backup.path
+        val copy = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri-restore" / backup.name
+        FileSystem.SYSTEM.createDirectories(copy.parent!!)
+        PlaceFiles.copy(backup.path, copy)
+        copy
     }
 
     // Stops the backup being made. Nothing of it is kept.
@@ -133,7 +158,7 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
     }
 
     suspend fun delete(backup: SavedBackup) = withContext(Dispatchers.IO) {
-        quietly { FileSystem.SYSTEM.delete(backup.path) }
+        quietly { PlaceFiles.delete(backup.path) }
         refresh()
     }
 
@@ -141,7 +166,7 @@ class AutoBackups(private val writer: BackupWriter, private val settings: Settin
     private suspend fun prune() {
         val keep = (settings.textNow(SettingKey.AutoBackupKeep)?.toIntOrNull() ?: DefaultKeep).coerceAtLeast(1)
         refresh()
-        mutableSaved.value.drop(keep).forEach { quietly { FileSystem.SYSTEM.delete(it.path) } }
+        mutableSaved.value.drop(keep).forEach { quietly { PlaceFiles.delete(it.path) } }
     }
 
     companion object {

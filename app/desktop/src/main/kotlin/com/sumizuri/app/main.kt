@@ -34,6 +34,7 @@ import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.data.share.Incoming
+import com.sumizuri.app.data.storage.places.LibraryHome
 import com.sumizuri.app.data.sync.DesktopFront
 import com.sumizuri.app.feature.rescue.StartGate
 import com.sumizuri.app.feature.rescue.windowTitle
@@ -44,6 +45,7 @@ import com.sumizuri.app.setup.BuildLinks
 import com.sumizuri.app.setup.ClassArchive
 import com.sumizuri.app.setup.LaunchSplash
 import com.sumizuri.app.setup.SetupMode
+import com.sumizuri.app.setup.readyLibrary
 import com.sumizuri.app.setup.refreshAppLinks
 import com.sumizuri.app.setup.runSetup
 import com.sumizuri.app.setup.warmUp
@@ -106,18 +108,21 @@ fun main(args: Array<String>) {
     if ("--uninstall" in args) runSetup(SetupMode.Uninstall)
     // A hidden run that only loads the code of the app and ends, which the archive of classes is made from.
     if ("--warm" in args) warmUp()
-    val folder = InstallSettings.dataFolder()
+    val usual = InstallSettings.dataFolder()
+    val placed = LibraryHome.folderOf(usual)
     // A sumizuri link the app was opened with, such as from an Open in Sumizuri button, or a file of the app, such as one double clicked. When a copy already runs on this library, it gets the link or the full path of the file and comes forward, and this start ends. A run from the build always opens its own window.
     val link = args.firstOrNull { it.startsWith("${AppLinks.Scheme}:", ignoreCase = true) } ?: openedFileOf(args)
     // A start with --safe opens safe mode. When a copy already runs, its library is open, so the next start is asked for it instead.
     val askedSafe = "--safe" in args
-    if (askedSafe) StartGuard.askNextStart(true, folder.absolutePath.toPath())
+    if (askedSafe && placed.isDirectory) StartGuard.askNextStart(true, placed.absolutePath.toPath())
     if (AppBuild.isDebug) {
         // A run of the build that a link started, while another run of the build is open, gives it the link and ends.
-        if (link != null && SingleInstance.handOver(folder, link, SingleInstance.BuildFile)) exitProcess(0)
-    } else if (SingleInstance.handOver(folder, link)) {
+        if (link != null && SingleInstance.handOver(placed, link, SingleInstance.BuildFile)) exitProcess(0)
+    } else if (SingleInstance.handOver(placed, link)) {
         exitProcess(0)
     }
+    // The library moves to a folder chosen for it here, before anything of it is open.
+    val folder = readyLibrary(usual, SingleInstance::isOpen)
     openStart(link)
     val sink = FileLogSink(File(folder, "logs/sumizuri.log"))
     AppLog.sink = sink

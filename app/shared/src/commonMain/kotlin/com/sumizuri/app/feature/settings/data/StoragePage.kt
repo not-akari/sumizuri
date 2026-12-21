@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.settings.SettingsPageFrame
@@ -31,16 +31,19 @@ import com.sumizuri.app.shared.resources.settings_storage_hint
 import com.sumizuri.app.shared.resources.storage_clear_all
 import com.sumizuri.app.shared.resources.storage_downloads_none
 import com.sumizuri.app.shared.resources.storage_downloads_summary
+import com.sumizuri.app.shared.resources.storage_group_paths
 import com.sumizuri.app.shared.resources.storage_library_data
 import com.sumizuri.app.shared.resources.storage_library_data_hint
 import com.sumizuri.app.shared.resources.storage_part_downloads
 import com.sumizuri.app.shared.resources.storage_part_images
 import com.sumizuri.app.shared.resources.storage_part_reader
+import com.sumizuri.app.shared.resources.storage_paths_hint
 import com.sumizuri.app.shared.resources.storage_usage
 import com.sumizuri.app.ui.kit.card.PageTile
 import com.sumizuri.app.ui.kit.card.TileGrid
 import com.sumizuri.app.ui.kit.image.PageCache
 import com.sumizuri.app.ui.kit.setting.SettingIcon
+import com.sumizuri.app.ui.kit.setting.SettingLinkRow
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.motion.entrance
@@ -61,16 +64,6 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
     // Counted again after each clear.
     var round by remember { mutableIntStateOf(0) }
     val (images, data, saved, downloads, pages, free) = rememberStorageCounts(round, diskMb)
-    val database = container.databasePath
-    val imageFolder = remember(diskMb) {
-        SingletonImageLoader
-            .get(context)
-            .diskCache
-            ?.directory
-            ?.toString()
-            .orEmpty()
-    }
-    val dataFolder = remember(database) { database.substringBeforeLast('/', database.substringBeforeLast('\\', "")) }
     val colors = MaterialTheme.colorScheme
     val downloadsLabel = stringResource(Res.string.storage_part_downloads)
     val imagesLabel = stringResource(Res.string.storage_part_images)
@@ -154,6 +147,14 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                 )
             }
         }
-        LocationsFold(database, dataFolder, imageFolder)
+        SettingsSection {
+            row {
+                SettingLinkRow(
+                    Icons.Outlined.FolderOpen,
+                    stringResource(Res.string.storage_group_paths),
+                    stringResource(Res.string.storage_paths_hint),
+                ) { onOpen(SettingsTarget.Locations) }
+            }
+        }
     }
 }

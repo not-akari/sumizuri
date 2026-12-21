@@ -1,6 +1,7 @@
 package com.sumizuri.app.setup
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.storage.places.LibraryHome
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -42,7 +43,11 @@ internal object WindowsSetup {
     fun installed(): Installed? {
         val folder =
             WinRegistry.text(OurKey, "InstallLocation")?.let(::File)?.takeIf { File(it, Exe).isFile } ?: return null
-        return Installed(folder, WinRegistry.text(OurKey, "DisplayVersion"), dataFolderOf(folder))
+        return Installed(
+            folder,
+            WinRegistry.text(OurKey, "DisplayVersion"),
+            dataFolderOf(folder)?.let(LibraryHome::folderOf),
+        )
     }
 
     // The library folder an install chose, from the file beside the app.
@@ -157,6 +162,7 @@ internal object WindowsSetup {
 
     // Writes the choices the app reads when it starts: for now the folder of its library.
     fun writeSettings(folder: File, dataFolder: File) {
+        LibraryHome.settle(dataFolder)
         File(
             folder,
             SettingsFile,

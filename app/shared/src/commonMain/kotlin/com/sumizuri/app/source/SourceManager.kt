@@ -45,8 +45,6 @@ class SourceManager(
     pages: RenderPageFactory,
     private val values: ValueStore,
     private val cookies: CookieStore,
-    // Where the built in sources of files on the device read them.
-    val localFolder: Path,
     // Opens a site in a window a person can see.
     private val opener: ChallengeSolver = ChallengeSolver {},
 ) {
@@ -94,7 +92,7 @@ class SourceManager(
                 installed.id,
             )
         ) {
-            return@withLock SourceResult.Ok(LocalSources.open(installed.id, localFolder))
+            return@withLock SourceResult.Ok(LocalSources.open(installed.id))
         }
         val current = running[installed.id]
         if (current != null && current.runs(installed)) return@withLock SourceResult.Ok(current.source)

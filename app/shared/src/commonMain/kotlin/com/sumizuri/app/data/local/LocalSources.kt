@@ -1,7 +1,9 @@
 package com.sumizuri.app.data.local
 
-import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.storage.places.Places
+import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.InstalledSource
 import okio.FileSystem
@@ -26,17 +28,19 @@ object LocalSources {
     // The kinds of files a local source reads, by the end of their names. The same go in its folder as titles, in a title folder as chapters, and through Add files.
     fun readableFiles(novels: Boolean): Set<String> = if (novels) NovelFiles else ComicFiles
 
-    // The folder a local source reads, inside the folder of local files.
-    fun folderOf(root: Path, id: String): Path = root / if (id == NovelId) "Novels" else "Manga"
+    private fun placeOf(id: String): PlaceKind = if (id == NovelId) PlaceKind.Novels else PlaceKind.Manga
 
-    fun open(id: String, root: Path): LocalSource = LocalSource(
+    // The folder a local source keeps its files in.
+    fun folderOf(id: String): Path = Places.folder(placeOf(id))
+
+    fun open(id: String): LocalSource = LocalSource(
         name = (all.firstOrNull { it.id == id } ?: all.first()).name,
         novels = id == NovelId,
-        folder = folderOf(root, id),
+        folders = { Places.folders(placeOf(id)) },
     )
 }
 
-// The folder of local files: in the folder the person sees in the files app when the device has one, else beside the database of the main profile, so every profile sees the same files, or in the temporary folder when there is no database file.
+// The usual folder of local files: in the folder the person sees in the files app when the device has one, else beside the database of the main profile, so every profile sees the same files, or in the temporary folder when there is no database file.
 fun localFolder(databasePath: String): Path {
     visibleFolder()?.let { return it / "Local" }
     val parent = databasePath.takeIf { it.isNotBlank() }?.toPath()?.parent ?: return FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri-local"

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sumizuri.app.BuildInfo
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.storage.places.LibraryHome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -63,7 +64,7 @@ internal class SetupModel(val mode: SetupMode, private val scope: CoroutineScope
     )
     var dataFolder by mutableStateOf(
         installed?.dataFolder ?: (if (mode == SetupMode.Uninstall) source?.let(WindowsSetup::dataFolderOf) else null)
-            ?: WindowsSetup.defaultDataFolder(),
+            ?.let(LibraryHome::folderOf) ?: LibraryHome.folderOf(WindowsSetup.defaultDataFolder()),
     )
     var menu by mutableStateOf(true)
     var desktop by mutableStateOf(if (updating) WindowsSetup.hasShortcut("desktop") else true)
