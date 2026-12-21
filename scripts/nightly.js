@@ -14,6 +14,13 @@ async function lastCommit(github) {
   return match ? match[1] : null;
 }
 
+// The newest release that is shown to everyone, or 0.0.0 when there is none.
+async function newestRelease(github, owner, repo) {
+  const releases = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 100 });
+  const shown = releases.filter((release) => !release.draft && !release.prerelease).map((release) => release.tag_name);
+  return shown.sort(compareVersions).at(-1) || "0.0.0";
+}
+
 // Decides whether to build and with which version. A nightly is the next version after the newest release, such as 0.5.7-nightly.42, so it always counts as newer than that release, and the number of the run keeps nightlies in order.
 async function pick({ github, core, owner, repo, sha, run, force }) {
   const last = await lastCommit(github);
@@ -21,9 +28,7 @@ async function pick({ github, core, owner, repo, sha, run, force }) {
     core.info(`Main is still at ${sha.slice(0, 7)}, the commit of the last nightly, so there is nothing to build`);
     return { build: false };
   }
-  const releases = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 100 });
-  const shown = releases.filter((release) => !release.draft && !release.prerelease).map((release) => release.tag_name);
-  const newest = shown.sort(compareVersions).at(-1) || "0.0.0";
+  const newest = await newestRelease(github, owner, repo);
   const [major, minor, patch] = newest.split("-")[0].split(".").map((part) => parseInt(part, 10) || 0);
   const version = `${major}.${minor}.${patch + 1}-nightly.${run}`;
   // Android only installs a build over one with a lower number, and the release apps stay far below this one.
@@ -34,15 +39,18 @@ async function pick({ github, core, owner, repo, sha, run, force }) {
 
 // Puts the files on a new release of the nightly repo, marked as its latest, and removes the oldest ones past the few that stay.
 async function publish({ github, core, owner, repo, sha, version, last }) {
+  // The changes since the last nightly, or for the first one since the newest release.
+  const since = last || (await newestRelease(github, owner, repo));
+  const heading = last ? "Since the last nightly" : `Since ${since}`;
   let changes = "";
   try {
-    changes = last ? notesSince(last) : "";
+    changes = since === "0.0.0" ? "" : notesSince(since);
   } catch {
     changes = "";
   }
   const body = [
     "A debug build of main, made every night when main changed. It installs as its own app beside the release one and updates only from here.",
-    changes ? `## Since the last nightly\n\n${changes.replace(/^## /gm, "### ")}` : "",
+    changes ? `## ${heading}\n\n${changes.replace(/^## /gm, "### ")}` : "",
     `Built from ${owner}/${repo}@${sha}`,
   ].filter(Boolean).join("\n\n");
   const made = await github.rest.repos.createRelease({
